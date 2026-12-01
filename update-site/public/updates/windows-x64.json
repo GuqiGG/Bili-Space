@@ -2,17 +2,21 @@
   "schema": 1,
   "appId": "bili-space",
   "platform": "windows-x64",
-  "version": "0.1.83",
+  "version": "0.1.84",
   "minimumSupportedVersion": "0.1.0",
   "force": false,
   "silent": true,
-  "downloadUrl": "https://bili.gvqi.top/releases/Bili-Space-0.1.83-win64.zip",
-  "sha256": "fa80ca2b21030c5576dabdc538a4461330d9dbbae3aee2131e0495aa7617bac6",
-  "size": 45552513,
-  "setupUrl": "https://github.com/GuqiGG/Bili-Space/releases/download/v0.1.83/Bili-Space-0.1.83-Setup.exe",
-  "setupSha256": "9caad51beb70bbf3665929d37039d9ff75ef70d191ca1dffc810257d9843619b",
-  "setupSize": 36946604,
+  "downloadUrl": "https://bili.gvqi.top/releases/Bili-Space-0.1.84-win64.zip",
+  "sha256": "b64414f3ea833e89f9cacfac6e7964dd18cff5bb35aabb3c03cc54a11ed89fab",
+  "size": 45876672,
+  "setupUrl": "https://github.com/GuqiGG/Bili-Space/releases/download/v0.1.84/Bili-Space-0.1.84-Setup.exe",
+  "setupSha256": "f683ecf19d0d310777ac6d36718ab8faa7bd8cd256cc50d6a8b63e103a11570b",
+  "setupSize": 37274543,
   "changelog": [
-    "点头像进关注列表改成了一个设置（设置 → 顶栏与首页 → 点头像进关注列表），默认打开，关掉后点头像进个人空间"
+    "修复深色模式下动态页整页黑屏、什么都看不见",
+    "动态页发布框的输入框不再是两条黑块",
+    "动态卡片圆角外面不再露出方角",
+    "去掉动态页右边那块灰色长方形",
+    "断网时不再显示系统自带的错误页，换成「网络被抓走啦！！」页面，网络恢复后自动重新打开"
   ]
 }
