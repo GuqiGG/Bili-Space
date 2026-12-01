@@ -1704,9 +1704,18 @@ html[data-bs-page=home][data-bs-hide-course=true] .bili-feed4-layout :is(.floor-
 html[data-bs-page=home][data-bs-hide-manga=true] .bili-feed4-layout :is(.floor-single-card,.feed-card,.bili-video-card):has(a[href*="manga.bilibili.com"]){display:none!important}
 /* 动态页底下有一层浅色插画背景（.bg），深色模式下不会跟着变，去掉 */
 html[data-bs-theme=dark][data-bs-page=dynamic] :is(.bg,.bili-dyn-home__bg,.bili-dyn-home--member>.bg){background:#161618!important;background-image:none!important}
-/* 只给最底层上深色。给 #app 里的容器刷不透明底色会盖住动态内容（0.1.81 回归：深色模式动态页一片黑） */
-html[data-bs-theme=dark][data-bs-page=dynamic],html[data-bs-theme=dark][data-bs-page=dynamic] body{background-color:#161618!important;background-image:none!important}
+/* 只给最底层上深色，且排除顶栏视图：顶栏 html 透明时 body 底色会铺满整个画布，把动态页整个盖黑（0.1.83 回归）。给 #app 里的容器刷不透明底色会盖住动态内容（0.1.81 回归：深色模式动态页一片黑） */
+html[data-bs-theme=dark][data-bs-page=dynamic]:not([data-bs-chrome-view]),html[data-bs-theme=dark][data-bs-page=dynamic]:not([data-bs-chrome-view]) body{background-color:#161618!important;background-image:none!important}
 html[data-bs-theme=dark][data-bs-page=dynamic]{--graph_bg_regular:#202023;--graph_bg_thin:#1b1b1e;--graph_bg_thick:#29292e;--bg1_float:#202023}
+/* 发布框的标题和正文输入框被刷成页面底色，在卡片里成了两条黑块：改成透明，跟发布框同色 */
+html[data-bs-theme=dark][data-bs-page=dynamic] .bili-dyn-publishing :is(.bili-dyn-publishing__title__input,.bili-rich-textarea__inner){background:transparent!important}
+/* 卡片网格：外层格子是方角浅底，会从圆角卡片四角露出来；外层去底色，卡片自己用比页面亮一点的底色 */
+html[data-bs-page=dynamic][data-bs-dyn-cards=true] .bili-dyn-list__item{background:transparent!important}
+html[data-bs-theme=dark][data-bs-page=dynamic][data-bs-dyn-cards=true] .bili-dyn-list__item>.bili-dyn-item{background:#202023!important}
+/* 右侧「回顶部」侧栏：按钮没出现时外壳还留着一块灰长方形 */
+html[data-bs-page=dynamic] .bili-dyn-sidebar{background:transparent!important;box-shadow:none!important}
+html[data-bs-page=dynamic] .bili-dyn-sidebar__btn{border-radius:12px!important;overflow:hidden}
+html[data-bs-theme=dark][data-bs-page=dynamic] .bili-dyn-sidebar__btn{background:#202023!important}
 /* Space backgrounds deliberately use negative layers; isolate them above the document surface. */
 html[data-bs-page=space] #app{isolation:isolate;background-color:transparent!important}html[data-bs-page=space] .space-header{isolation:isolate;background-color:transparent!important}html[data-bs-page=space] .space-theme-bg{pointer-events:none}html[data-bs-page=space] .header-toutu{display:block!important}
 html[data-bs-theme=light]{color-scheme:light;--bg1:#fafafa;--bg2:#f1f1f3;--text1:#202024;--text2:#67676e}
@@ -1801,7 +1810,7 @@ html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(.b
 html[data-bs-page=video] :is([data-screen=mini],.bpx-state-mini,.bpx-state-miniscreen) .bpx-player-video-area{width:100%!important;height:100%!important;aspect-ratio:16/9}
 
 html[data-bs-theme=dark] :is(.search-content,.search-layout,.search-header,.search-page,.history-record,.history-page,.bili-footer-overseas){background:#161618!important;color:var(--text1)!important}
-html[data-bs-theme=dark] :is(.channel-link,.channel-link__right,.channel-items__left>a,.channel-items__right>a,.vui_button,.vui_button--default,.history-filter,.history-filter-bar,.filter-item,.filter-select,.vui_popover__content,.vui_select__dropdown,.vui_dropdown__menu,.bili-dyn-list__item,.bili-dyn-publishing,.bili-dyn-sidebar,.bili-dyn-my-info,.bili-dyn-up-list,.bili-dyn-topic-box){background:#26262b!important;color:#d4d4dc!important;border-color:#38383f!important}
+html[data-bs-theme=dark] :is(.channel-link,.channel-link__right,.channel-items__left>a,.channel-items__right>a,.vui_button,.vui_button--default,.history-filter,.history-filter-bar,.filter-item,.filter-select,.vui_popover__content,.vui_select__dropdown,.vui_dropdown__menu,.bili-dyn-list__item,.bili-dyn-publishing,.bili-dyn-my-info,.bili-dyn-up-list,.bili-dyn-topic-box){background:#26262b!important;color:#d4d4dc!important;border-color:#38383f!important}
 html[data-bs-theme=dark] :is(.vui_button--blue,.vui_button--primary,.vui_button--active,.filter-item.active){background:#35303a!important;color:#ff9fbb!important}
 html[data-bs-theme=dark] :is(#bilibili-player,#bilibili-player-wrap,#playerWrap,.player-wrap,.player-container,.video-container-v1,.video-container-v2,.bpx-player-container,.bpx-player-video-wrap){box-shadow:none!important;outline:none!important;border-color:#303034!important}
 html[data-bs-theme=dark] :is(#bilibili-player,.bpx-player-container,.bpx-player-video-wrap){background:#000!important}
