@@ -2,7 +2,6 @@
   <img src="assets/branding/bili-space.png" width="112" alt="Bili-Space 小电视 Logo">
 </p>
 <h1 align="center">Bili-Space</h1>
-<h1 align="center">我家里神秘小光猫四了，所以网站也四了几天😒，坐等维修中...</h1>
 <p align="center"><strong>你的最后一款B站客户端</strong></p>
 <p align="center">熟悉的 B 站，属于你的空间。</p>
 <p align="center">
