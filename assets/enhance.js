@@ -73,8 +73,8 @@ async function sponsorLoad(ids){
 }
 function sponsorTick(){
   if(CHROME_VIEW||!PREFS.sponsorSkip||pageKind()!=='video')return;const ids=sponsorIds();if(!ids)return;
-  if(sponsor.key!==ids.bv+':'+ids.cid){sponsorLoad(ids);return;}
-  const v=playbackVideo();if(!v||v.paused||v.seeking)return;const t=v.currentTime;
+  const v=playbackVideo();if(!v||v.paused||v.seeking||v.readyState<2)return; // 真开始播放才去查，光打开页面不发请求
+  if(sponsor.key!==ids.bv+':'+ids.cid){sponsorLoad(ids);return;}const t=v.currentTime;
   for(const seg of sponsor.segs){if(sponsor.done.has(seg.id))continue;if(t>=seg.start&&t<seg.end-.5&&t<seg.start+2){sponsor.done.add(seg.id);v.currentTime=seg.end;sponsorNotice(v,seg);break;}}
 }
 function sponsorNotice(v,seg){
