@@ -1283,7 +1283,7 @@ function applyPreferences() {root?.style.setProperty('--bs-settings-zoom',String
   html.classList.toggle('bili_dark',dark);
   html.dataset.bsFont=String(PREFS.font);
   html.dataset.bsChannels=String(PREFS.showChannels);{const m=['64','32','16','8'].includes(String(PREFS.feedMargin))?String(PREFS.feedMargin):'auto';html.dataset.bsFeedMargin=m;if(m!=='auto')html.style.setProperty('--bs-feed-margin',m+'px');else html.style.removeProperty('--bs-feed-margin');}html.dataset.bsBlacklist=String(PREFS.blacklistButtons!==false);if(shadow)shadow.host.dataset.cornerHide=String(PREFS.cornerAutoHide!==false);
-  html.dataset.bsDynCards=String(PREFS.dynamicCards!==false);html.dataset.bsSwipeBorderless=String(PREFS.swipeBorderless!==false);if(CHROME_VIEW&&swipeOn)swipeTuck(PREFS.swipeBorderless!==false);html.dataset.bsHomeBanner=String(!!PREFS.homeBanner);html.dataset.bsHideLive=String(!!PREFS.feedHideLive);html.dataset.bsHideBangumi=String(!!PREFS.feedHideBangumi);html.dataset.bsHideCourse=String(!!PREFS.feedHideCourse);html.dataset.bsHideManga=String(!!PREFS.feedHideManga);
+  html.dataset.bsVer=String(APP_META?.version||'');html.dataset.bsDynCards=String(PREFS.dynamicCards!==false);html.dataset.bsSwipeBorderless=String(PREFS.swipeBorderless!==false);if(CHROME_VIEW&&swipeOn)swipeTuck(PREFS.swipeBorderless!==false);html.dataset.bsHomeBanner=String(!!PREFS.homeBanner);html.dataset.bsHideLive=String(!!PREFS.feedHideLive);html.dataset.bsHideBangumi=String(!!PREFS.feedHideBangumi);html.dataset.bsHideCourse=String(!!PREFS.feedHideCourse);html.dataset.bsHideManga=String(!!PREFS.feedHideManga);
   html.dataset.bsAds=String(PREFS.hideAds);
   html.dataset.bsAlways=String(PREFS.progressAlways);
   html.dataset.bsThumb=String(PREFS.progressThumb);
@@ -1694,6 +1694,8 @@ html[data-bs-page=home] .bili-video-card__image{position:relative}
 .bs-pw-badge[data-state=ready]{background:#22c55e}
 @keyframes bs-pw-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bs-pw-badge[data-state=loading]::after{animation:none}}
+/* 首页右下角的版本号：15% 不透明，不挡点击 */
+html[data-bs-page=home]:not([data-bs-chrome-view])::after{content:'Bili-Space ' attr(data-bs-ver);position:fixed;right:14px;bottom:10px;z-index:2147483000;font-size:12px;font-weight:600;color:currentColor;opacity:.15;pointer-events:none;letter-spacing:.02em}
 /* 首页顶部横幅关掉：整块去掉，不留空 */
 html[data-bs-page=home][data-bs-home-banner=false] .bili-header__banner{display:none!important}
 /* 首页卡片过滤 */
@@ -2171,6 +2173,7 @@ let whatsNewTimer=0,whatsNewTries=0;
 // 不走缓存：更新后 WebView 缓存里可能还是上个版本的公告文件，读到旧版本号就会被当成「这版没有公告」直接跳过
 function loadWhatsNew(){return fetch(localAsset('whats-new/whats-new.json'),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);}
 function scheduleWhatsNew(delay=1200){
+  return; // 更新公告不再自动弹出（用户反馈每次更新都弹太烦）；版本号改成首页右下角淡淡显示
   if(CONTENT_VIEW||typeof RUNTIME==='undefined'||PREFS.whatsNewSeen===APP_META.version)return;
   clearTimeout(whatsNewTimer);whatsNewTimer=setTimeout(async()=>{
     if(PREFS.whatsNewSeen===APP_META.version||!shadow||$('#whats-new',shadow))return;
