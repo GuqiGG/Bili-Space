@@ -60,7 +60,7 @@ const $$ = (q, root=document) => [...root.querySelectorAll(q)];
 // 精选 plays its videos inside frames; while it is open the picture enhancer works on its current one.
 var swipeCurrentVideo=()=>null;
 function enhanceTarget(){return swipeCurrentVideo()||playbackVideo();}
-function playbackVideo(){const main=[...new Set($$('.bpx-player-video-wrap video,#bilibili-player video,.bilibili-player-video video'))],all=main.length?main:$$('video');return all.sort((a,b)=>{const score=v=>{const r=v.getBoundingClientRect();return (!v.hidden&&getComputedStyle(v).display!=='none'&&r.width>1&&r.height>1?100:0)+v.readyState;};return score(b)-score(a);})[0]||null;}
+function playbackVideo(){const main=[...new Set($$('.bpx-player-video-wrap video,#bilibili-player video,.bilibili-player-video video'))],all=main.length?main:$$('video').filter(v=>!v.closest('.video-page-card-small,.bili-video-card,.feed-card,.card-box,.rec-list,.recommend-list-v1'));return all.sort((a,b)=>{const score=v=>{const r=v.getBoundingClientRect();return (!v.hidden&&getComputedStyle(v).display!=='none'&&r.width>1&&r.height>1?100:0)+v.readyState;};return score(b)-score(a);})[0]||null;}
 const AD_SELECTORS = [
   '.recommended-swipe','.bili-feed4-layout .recommended-swipe',
   '.ad-report','.ad-floor-exp','.ad-floor-cover','.video-page-card-small.ad',
@@ -2227,6 +2227,7 @@ function showWhatsNew(data){
 const SHARE_TEXT='推荐一个 B 站电脑客户端 Bili-Space：保留官方播放器和弹幕，界面更清爽，还有内置下载、无边框画中画、200% 音量和一大堆自定义。免费下载：https://bili.gvqi.top';
 let shareTimer=0;
 function scheduleShare(delay=700){
+  return; // 更新后不再弹「分享给一个朋友」（用户反馈每次更新都弹，太打扰）
   if(!CHROME_VIEW||PREFS.shareSeen===APP_META.version||PREFS.shareSeen==='never')return;
   clearTimeout(shareTimer);shareTimer=setTimeout(()=>{
     if(PREFS.shareSeen===APP_META.version||PREFS.shareSeen==='never'||!shadow)return;
@@ -2294,7 +2295,7 @@ ${item.text?`<p class="share-lead news-text">${escapeHtml(item.text)}</p>`:''}
   if(!still){layer.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'});card.animate([{opacity:0,transform:'translateY(14px) scale(.97)'},{opacity:1,transform:'none'}],{duration:440,easing:'cubic-bezier(.32,.72,0,1)'});}
   requestAnimationFrame(()=>$('.wn-primary',card)?.focus({preventScroll:true}));
 }
-function startNews(){if(!CHROME_VIEW)return;if(PREFS.officialVideoStyle)update({videoDock:false,officialVideoStyle:false});setTimeout(()=>native('crash-check'),4000);setTimeout(()=>native('news'),5000);setInterval(()=>native('news'),3*3600*1000);}
+function startNews(){if(!CHROME_VIEW)return;if(PREFS.officialVideoStyle)update({videoDock:false,officialVideoStyle:false});setTimeout(()=>native('crash-check'),4000);native('news');setInterval(()=>native('news'),3*3600*1000);}
 // 精选: recommended videos one at a time over the home page, switched with the wheel, ↑/↓ or the side arrows, like the
 // official desktop client's 精选. Each video is the real video page in a same-origin frame, reduced to its player, so
 // quality, danmaku (sending included) and the account all behave as usual; the neighbours are preloaded and kept paused.
@@ -3442,6 +3443,8 @@ class VideoEnhancer {
     this.canvas=document.createElement('canvas');this.canvas.className='bs-gpu-canvas bs-enhance-canvas';this.canvas.style.visibility='hidden';
     if(getComputedStyle(this.parent).position==='static')this.parent.style.position='relative';this.parent.append(this.canvas);
     this.onFrame=this.onFrame.bind(this);this.onDisplay=this.onDisplay.bind(this);
+    // 点推荐视频时 B 站在同一个 <video> 里换片源：旧的补帧/超分画布停在黑帧上、原视频又被藏着，看起来就是播放不了，要刷新才好。换源就整个重建。
+    this.onReset=()=>{if(this.stopped)return;setTimeout(()=>{if(!this.stopped&&gpu===this)startEnhancer();},0);};video.addEventListener('emptied',this.onReset);
     this.start().catch(e=>this.fail(e.message));
   }
   async start(){
@@ -3557,7 +3560,7 @@ class VideoEnhancer {
   stop(){
     if(this.stopped)return;this.stopped=true;cancelAnimationFrame(this.raf);if(this.frameHandle!=null)this.video.cancelVideoFrameCallback?.(this.frameHandle);
     try{this.releaseSlots();this.context?.unconfigure();this.device?.destroy();}catch{}
-    this.canvas.remove();restoreVideo(this.video,this);
+    this.video.removeEventListener('emptied',this.onReset);this.canvas.remove();restoreVideo(this.video,this);
   }
 }
 function updateStatus(){
