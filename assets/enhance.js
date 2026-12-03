@@ -1085,6 +1085,8 @@ function rollFeed(){if(!PAGE_VIEW)return;try{sessionStorage.removeItem('bs-feed-
   // 刷新不再整页一闪：屏幕上的卡片依次往上一缩、淡出，走完了再换页（这时屏幕本来就是空的）。
   const cards=rollCards();let last=0;cards.forEach((c,i)=>{const delay=Math.min(i,14)*22;last=Math.max(last,delay);
     c.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-18px) scale(.94)'}],{duration:220,delay,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});});
+  // 换页时 WebView2 有约半秒不出画面（旧页面拆了、新页面还没画）。横幅也一起淡出，那段暗下来就是动画的一部分，不是突然一闪。
+  const bn=document.querySelector('.bili-header__banner');if(bn&&bn.getBoundingClientRect().bottom>0){bn.animate([{opacity:1},{opacity:0}],{duration:200,delay:Math.max(0,last-60),easing:'ease-in',fill:'forwards'});last=Math.max(last,last-60+200);}
   try{sessionStorage.setItem('bs-roll-in','1');}catch{}setTimeout(go,last+200);}
 function rollCards(){const grid=document.querySelector('.bili-feed4-layout .container.is-version8')||document.querySelector('.container.is-version8');if(!grid)return [];
   return [...grid.children].filter(c=>{const r=c.getBoundingClientRect();return r.width>40&&r.height>40&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(c).display!=='none';});}
@@ -1100,7 +1102,13 @@ function rollCards(){const grid=document.querySelector('.bili-feed4-layout .cont
   const html=()=>document.documentElement;const mark=()=>{if(html())html().dataset.bsRollIn='hold';else requestAnimationFrame(mark);};mark();
   const play=()=>{if(html()?.dataset.bsRollIn!=='hold')return;html().dataset.bsRollIn='play';setTimeout(()=>{if(html()?.dataset.bsRollIn==='play')delete html().dataset.bsRollIn;},1400);};
   let last=-1,same=0,n=0;const wait=()=>{const cards=rollCards(),k=cards.length,loaded=cards.filter(c=>c.querySelector('img')?.complete).length;
-    same=k===last?same+1:0;last=k;if((k>=4&&loaded>=Math.min(4,k)&&same>=4)||++n>60)play();else setTimeout(wait,60);};setTimeout(wait,100);setTimeout(play,3500);})();
+    same=k===last?same+1:0;last=k;if((k>=4&&same>=1)||++n>20)play();else setTimeout(wait,50);};setTimeout(wait,50);setTimeout(play,1200);})();
+// 首页横幅：整页刷新后 B 站的横幅图要过一会儿才出来，这段时间是一块浅灰（#e3e5e7），看起来就是顶上闪了几帧。
+// 记住上次显示的横幅图，页面一创建就把它垫在横幅底下（图在缓存里，第一帧就能画出来）。
+(()=>{if(CHROME_VIEW)return;let src='';try{src=localStorage.getItem('bs-banner')||'';}catch{}
+  if(/^https:\/\/i\d\.hdslb\.com\/bfs\//.test(src)){const put=()=>{const h=document.documentElement;if(h)h.style.setProperty('--bs-banner','url("'+src.replace(/["\\]/g,'')+'")');else requestAnimationFrame(put);};put();}
+  const remember=()=>{const img=document.querySelector('.bili-header__banner .banner-img img');const u=img?.currentSrc||'';if(img?.complete&&img.naturalWidth>0&&/^https:\/\/i\d\.hdslb\.com\/bfs\//.test(u)){try{if(localStorage.getItem('bs-banner')!==u)localStorage.setItem('bs-banner',u);}catch{}return true;}return false;};
+  let n=0;const poll=()=>{if(!remember()&&++n<40)setTimeout(poll,500);};setTimeout(poll,800);})();
 // The search box's left edge is a grip: drag it to make the box wider or narrower (remembered; double-click resets).
 // While it moves the box squashes like jelly with the speed of the drag, and on release it springs back with a wobble.
 function installSearchGrip(){
@@ -1750,6 +1758,9 @@ html[data-bs-roll-in=hold] .container.is-version8>*{opacity:0!important}
 html[data-bs-roll-in=play] .container.is-version8>*{animation:bs-roll-in .64s cubic-bezier(.22,1,.36,1) backwards;animation-delay:532ms}
 html[data-bs-roll-in=play] .container.is-version8>:nth-child(1){animation-delay:0ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(2){animation-delay:38ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(3){animation-delay:76ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(4){animation-delay:114ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(5){animation-delay:152ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(6){animation-delay:190ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(7){animation-delay:228ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(8){animation-delay:266ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(9){animation-delay:304ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(10){animation-delay:342ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(11){animation-delay:380ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(12){animation-delay:418ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(13){animation-delay:456ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(14){animation-delay:494ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(15){animation-delay:532ms}
 @keyframes bs-roll-in{0%{opacity:0;transform:translateY(70px) scale(.92)}62%{opacity:1;transform:translateY(-8px) scale(1.015)}84%{transform:translateY(2px) scale(.997)}100%{opacity:1;transform:none}}
+/* 横幅图出来之前先垫上次的同一张图，底色用深色，不再闪一块浅灰 */
+.bili-header__banner{background:var(--bs-banner,none) center/cover no-repeat,#161618!important}
+html[data-bs-theme=light] .bili-header__banner{background:var(--bs-banner,none) center/cover no-repeat,#e3e5e7!important}
 /* 首页右下角的版本号：15% 不透明，不挡点击 */
 html[data-bs-page=home]:not([data-bs-chrome-view])::after{content:'Bili-Space ' attr(data-bs-ver);position:fixed;right:14px;bottom:10px;z-index:2147483000;font-size:12px;font-weight:600;color:currentColor;opacity:.15;pointer-events:none;letter-spacing:.02em}
 /* 首页顶部横幅关掉：整块去掉，不留空 */
