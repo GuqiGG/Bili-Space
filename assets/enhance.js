@@ -1080,11 +1080,27 @@ function scrollPageTop(){if(CONTENT_VIEW)scrollTo({top:0,behavior:matchMedia('(p
 function rollFeed(){if(!PAGE_VIEW)return;try{sessionStorage.removeItem('bs-feed-log');sessionStorage.removeItem('bs-feed-pos');}catch{}
   history.scrollRestoration='manual';scrollTo(0,0);
   // 带上 bs-roll：客户端看到它就不用本地缓存的首页（缓存里的首页自带前几个推荐，刷新也不会变）
-  const u=new URL(location.href);u.searchParams.set('bs-roll',Date.now().toString(36));location.replace(u.href);}
+  const u=new URL(location.href);u.searchParams.set('bs-roll',Date.now().toString(36));const go=()=>location.replace(u.href);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){go();return;}
+  // 刷新不再整页一闪：屏幕上的卡片依次往上一缩、淡出，走完了再换页（这时屏幕本来就是空的）。
+  const cards=rollCards();let last=0;cards.forEach((c,i)=>{const delay=Math.min(i,14)*22;last=Math.max(last,delay);
+    c.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-18px) scale(.94)'}],{duration:220,delay,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});});
+  try{sessionStorage.setItem('bs-roll-in','1');}catch{}setTimeout(go,last+200);}
+function rollCards(){const grid=document.querySelector('.bili-feed4-layout .container.is-version8')||document.querySelector('.container.is-version8');if(!grid)return [];
+  return [...grid.children].filter(c=>{const r=c.getBoundingClientRect();return r.width>40&&r.height>40&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(c).display!=='none';});}
 // 换一换带的标记用完就从地址栏去掉
 (()=>{try{const u=new URL(location.href);if(u.searchParams.has('bs-roll')){u.searchParams.delete('bs-roll');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
   // 服务器直出的首页自带最上面一批推荐，几分钟内重新载入还是同一批（反馈：前六个不换）；再按一次 B 站自己的换一换，把这一批也换掉
-  if(PAGE_VIEW){let tries=0;const roll=()=>{const b=document.querySelector('.feed-roll-btn button,.feed-roll-btn,.roll-btn');if(b){b.click();return;}if(++tries<40)setTimeout(roll,150);};setTimeout(roll,400);}}}catch{}})();
+  if(PAGE_VIEW){let tries=0;const roll=()=>{const b=document.querySelector('.feed-roll-btn button,.feed-roll-btn,.roll-btn');if(b&&rollCards().length){b.click();return;}if(++tries<40)setTimeout(roll,150);};setTimeout(roll,400);}}}catch{}})();
+// 刷新后的新页面：卡片先藏着，等这一批稳定下来（数量不再变、几张封面到了），再从下面依次弹上来。
+// 用 CSS 动画挂在网格上：B 站加载完会把卡片整批重建，挂在元素上的动画会跟着旧元素一起丢掉。
+(()=>{let on=false;try{on=sessionStorage.getItem('bs-roll-in')==='1';sessionStorage.removeItem('bs-roll-in');}catch{}
+  if(!on||CHROME_VIEW||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  // 脚本在文档刚创建时就跑了，那时还没有 <html>：直接用会报错，整个脚本都停掉（刷新后变回 B 站原版页面就是这个）。等它出现再标记。
+  const html=()=>document.documentElement;const mark=()=>{if(html())html().dataset.bsRollIn='hold';else requestAnimationFrame(mark);};mark();
+  const play=()=>{if(html()?.dataset.bsRollIn!=='hold')return;html().dataset.bsRollIn='play';setTimeout(()=>{if(html()?.dataset.bsRollIn==='play')delete html().dataset.bsRollIn;},1400);};
+  let last=-1,same=0,n=0;const wait=()=>{const cards=rollCards(),k=cards.length,loaded=cards.filter(c=>c.querySelector('img')?.complete).length;
+    same=k===last?same+1:0;last=k;if((k>=4&&loaded>=Math.min(4,k)&&same>=4)||++n>60)play();else setTimeout(wait,60);};setTimeout(wait,100);setTimeout(play,3500);})();
 // The search box's left edge is a grip: drag it to make the box wider or narrower (remembered; double-click resets).
 // While it moves the box squashes like jelly with the speed of the drag, and on release it springs back with a wobble.
 function installSearchGrip(){
@@ -1373,13 +1389,13 @@ function markAds(scope=document){
     for(const node of $$(selector,scope)){
       if(node.closest('#bilibili-player,.bpx-player-video-area'))continue;
       const inner=node.closest(AD_CONTAINER)||node;
-      const card=inner.closest('.feed-card,.floor-single-card')||inner;
+      const card=inner.closest('.feed-card')||inner.closest('.bili-feed-card,.floor-single-card')||inner;
       card.dataset.bsAd='true';
     }
   }
   for(const el of $$('.bili-video-card__info--text-ad,.bili-video-card__stats--text,[data-ad-label]',scope)){
     if(['广告','推广'].includes(el.textContent.trim())){
-      const inner=el.closest(AD_CONTAINER),card=inner?.closest('.feed-card,.floor-single-card')||inner;if(card)card.dataset.bsAd='true';
+      const inner=el.closest(AD_CONTAINER),card=inner?.closest('.feed-card')||inner?.closest('.bili-feed-card,.floor-single-card')||inner;if(card)card.dataset.bsAd='true';
     }
   }
 }
@@ -1729,16 +1745,21 @@ html[data-bs-page=home] .bili-video-card__image{position:relative}
 .bs-sponsor-pill button:hover{filter:brightness(1.08)}
 @keyframes bs-sponsor-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.bs-sponsor-pill{animation:none;transition:none}}
+/* 刷新推荐时，新一批到之前先把卡片藏住，稳定了再依次从下面弹上来（冲过头一点再回弹） */
+html[data-bs-roll-in=hold] .container.is-version8>*{opacity:0!important}
+html[data-bs-roll-in=play] .container.is-version8>*{animation:bs-roll-in .64s cubic-bezier(.22,1,.36,1) backwards;animation-delay:532ms}
+html[data-bs-roll-in=play] .container.is-version8>:nth-child(1){animation-delay:0ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(2){animation-delay:38ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(3){animation-delay:76ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(4){animation-delay:114ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(5){animation-delay:152ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(6){animation-delay:190ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(7){animation-delay:228ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(8){animation-delay:266ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(9){animation-delay:304ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(10){animation-delay:342ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(11){animation-delay:380ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(12){animation-delay:418ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(13){animation-delay:456ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(14){animation-delay:494ms}html[data-bs-roll-in=play] .container.is-version8>:nth-child(15){animation-delay:532ms}
+@keyframes bs-roll-in{0%{opacity:0;transform:translateY(70px) scale(.92)}62%{opacity:1;transform:translateY(-8px) scale(1.015)}84%{transform:translateY(2px) scale(.997)}100%{opacity:1;transform:none}}
 /* 首页右下角的版本号：15% 不透明，不挡点击 */
 html[data-bs-page=home]:not([data-bs-chrome-view])::after{content:'Bili-Space ' attr(data-bs-ver);position:fixed;right:14px;bottom:10px;z-index:2147483000;font-size:12px;font-weight:600;color:currentColor;opacity:.15;pointer-events:none;letter-spacing:.02em}
 /* 首页顶部横幅关掉：整块去掉，不留空 */
 html[data-bs-page=home][data-bs-home-banner=false] .bili-header__banner{display:none!important}
 /* 首页卡片过滤 */
 html[data-bs-page=home] [data-bs-stuck=true]{display:none!important}
-html[data-bs-page=home][data-bs-hide-live=true] .bili-feed4-layout :is(.bili-live-card,.floor-single-card,.feed-card,.bili-video-card):has(a[href*="live.bilibili.com"]){display:none!important}
-html[data-bs-page=home][data-bs-hide-bangumi=true] .bili-feed4-layout :is(.floor-single-card,.feed-card,.bili-video-card):has(a[href*="/bangumi/"]){display:none!important}
-html[data-bs-page=home][data-bs-hide-course=true] .bili-feed4-layout :is(.floor-single-card,.feed-card,.bili-video-card):has(a[href*="/cheese/"]){display:none!important}
-html[data-bs-page=home][data-bs-hide-manga=true] .bili-feed4-layout :is(.floor-single-card,.feed-card,.bili-video-card):has(a[href*="manga.bilibili.com"]){display:none!important}
+html[data-bs-page=home][data-bs-hide-live=true] .bili-feed4-layout :is(.bili-live-card,.floor-single-card,.feed-card,.bili-feed-card,.bili-video-card):has(a[href*="live.bilibili.com"]){display:none!important}
+html[data-bs-page=home][data-bs-hide-bangumi=true] .bili-feed4-layout :is(.floor-single-card,.feed-card,.bili-feed-card,.bili-video-card):has(a[href*="/bangumi/"]){display:none!important}
+html[data-bs-page=home][data-bs-hide-course=true] .bili-feed4-layout :is(.floor-single-card,.feed-card,.bili-feed-card,.bili-video-card):has(a[href*="/cheese/"]){display:none!important}
+html[data-bs-page=home][data-bs-hide-manga=true] .bili-feed4-layout :is(.floor-single-card,.feed-card,.bili-feed-card,.bili-video-card):has(a[href*="manga.bilibili.com"]){display:none!important}
 /* 动态页底下有一层浅色插画背景（.bg），深色模式下不会跟着变，去掉 */
 html[data-bs-theme=dark][data-bs-page=dynamic] :is(.bg,.bili-dyn-home__bg,.bili-dyn-home--member>.bg){background:#161618!important;background-image:none!important}
 /* 只给最底层上深色，且排除顶栏视图：顶栏 html 透明时 body 底色会铺满整个画布，把动态页整个盖黑（0.1.83 回归）。给 #app 里的容器刷不透明底色会盖住动态内容（0.1.81 回归：深色模式动态页一片黑） */
@@ -1777,6 +1798,8 @@ html[data-bs-page=home][data-bs-banner-underlap=true] .bs-banner-brand{top:calc(
 .bs-banner-brand{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;z-index:5;font:clamp(26px,2.5vw,38px)/1.2 BiliDouyin,sans-serif!important;letter-spacing:-1px;color:#fff!important;text-shadow:0 2px 12px #082c22,0 1px 3px #0009;text-decoration:none!important;white-space:nowrap;pointer-events:none!important}
 .bs-banner-brand b{color:var(--bs-accent)!important;font-weight:400}
 html[data-bs-ads=true] [data-bs-ad=true]{display:none!important}
+/* 首页的格子有时是两层壳（.feed-card 里套 .bili-feed-card）：里层被当广告藏了，外层要一起藏，不然网格里空一格 */
+html[data-bs-ads=true] .feed-card:has(>[data-bs-ad=true]){display:none!important}
 html[data-bs-channels=false] :is(.bili-header__channel,.channel-container,.channel-floor,.channel-fixed,.channel-fixed-container,.channel-header){display:none!important}
 html[data-bs-page=home] .bili-feed4-layout{width:auto!important;margin-left:clamp(20px,3vw,48px)!important;margin-right:clamp(20px,3vw,48px)!important}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid]{display:grid!important;position:relative!important;grid-template-columns:repeat(var(--bs-feed-columns),minmax(0,1fr))!important;grid-template-rows:none!important;grid-template-areas:none!important;grid-auto-flow:row dense!important;grid-auto-rows:auto!important;gap:28px 20px!important;align-items:start!important;align-content:start!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:20px 0 0!important}
@@ -1786,7 +1809,7 @@ html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=wrapper]{display:content
 html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=wrapper]::before,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=wrapper]::after{content:none!important}
 /* Text follows the card's width: with more cards per row the covers shrink, and titles at a fixed 15px would crowd them. Full size from about 240px wide cards, smaller below, never under a readable floor. */html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card]{container-type:inline-size}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--tit,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--tit a{font-size:clamp(11px,6.25cqi,15px)!important;line-height:1.45!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--tit{min-height:0!important;height:auto!important;max-height:2.9em!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--bottom,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--bottom *{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__stats,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__stats *{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title a,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title span{font-size:clamp(11px,6.25cqi,15px)!important;line-height:1.45!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .sub-title,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .sub-title span{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .badge .floor-title{font-size:clamp(11px,6.25cqi,15px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--date{white-space:nowrap!important}@container (max-width:170px){html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--icon-text{display:none!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__stats--left .bili-video-card__stats--item:nth-child(2){display:none!important}}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card]{position:relative!important;inset:auto!important;grid-area:auto!important;order:0!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;align-self:start!important}
-html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid] .load-more-anchor{display:block!important;position:absolute!important;bottom:0!important;left:0!important;width:100%!important;height:1px!important;overflow:hidden!important;margin:0!important}
+html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid] .load-more-anchor{opacity:0!important;pointer-events:none!important;display:block!important;position:absolute!important;bottom:0!important;left:0!important;width:100%!important;height:1px!important;overflow:hidden!important;margin:0!important}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid][data-bs-prefetch=true] .load-more-anchor{bottom:min(140vh,80%)!important}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-ad=true]{display:none!important}
 html[data-bs-page=home] :is(.bili-feed4-layout .container,.bili-feed4-layout .feed2){min-width:0!important}
