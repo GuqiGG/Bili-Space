@@ -1723,7 +1723,7 @@ html[data-bs-page=home] .bili-video-card__image{position:relative}
 @keyframes bs-pw-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bs-pw-badge[data-state=loading]::after{animation:none}}
 /* 跳过恰饭片段的提示：跟客户端的播放器工具一个样子，全屏时也在 */
-.bs-sponsor-pill{position:absolute;right:16px;bottom:64px;z-index:120;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:8px;background:rgba(22,22,24,.78);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.35);color:#f5f5f7;font-size:13px;font-weight:600;line-height:1;animation:bs-sponsor-in .28s cubic-bezier(.23,1,.32,1);transition:opacity .3s,transform .3s}
+.bs-sponsor-pill{position:absolute;right:16px;bottom:84px;z-index:120;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:8px;background:rgba(22,22,24,.78);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.35);color:#f5f5f7;font-size:13px;font-weight:600;line-height:1;animation:bs-sponsor-in .28s cubic-bezier(.23,1,.32,1);transition:opacity .3s,transform .3s}
 .bs-sponsor-pill.out{opacity:0;transform:translateY(6px)}
 .bs-sponsor-pill button{font:inherit;border:0;border-radius:5px;padding:6px 12px;background:var(--bs-accent,#fb7299);color:#fff;cursor:pointer}
 .bs-sponsor-pill button:hover{filter:brightness(1.08)}
