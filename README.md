@@ -1,6 +1,13 @@
 <p align="center">
   <img src="assets/branding/bili-space.png" width="112" alt="Bili-Space 小电视 Logo">
 </p>
+<div align="center">
+
+> 🚧 **重大更新公告**
+> 软件即将进行大重置！
+> 预计耗时 **2–3 周**，届时将抛弃 WebView2，全面转向 **Rust 原生架构**。
+
+</div>
 <h1 align="center">Bili-Space</h1>
 <p align="center"><strong>你的最后一款B站客户端</strong></p>
 <p align="center">熟悉的 B 站，属于你的空间。</p>
