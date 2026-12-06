@@ -121,3 +121,9 @@ python scripts/package.py
 ## 许可
 
 自有代码与资产采用 **[PolyForm Noncommercial 1.0.0](LICENSE)**，不授权商业使用。第三方组件遵循各自许可，见 [第三方声明](THIRD_PARTY_NOTICES.md)。作者未署名。
+
+## 赞赏
+
+觉得好用的话，可以请作者喝杯奶茶，你的支持就是继续更新的动力。
+
+<p align="center"><img src="docs/media/reward.jpg" alt="微信赞赏码" width="280"></p>
