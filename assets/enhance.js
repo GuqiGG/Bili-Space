@@ -3,13 +3,14 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {sponsorSkip:true,sponsorSelfPromo:false,swipeBorderless:true,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:60,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedMargin:'auto',experimentalBounce:true,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:60,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
 const CHROME_HOST=typeof RUNTIME!=='undefined'&&!!RUNTIME.chromeHost,CHROME_VIEW=CHROME_HOST&&location.pathname==='/__bili_space_chrome__',CONTENT_VIEW=CHROME_HOST&&!CHROME_VIEW,PAGE_VIEW=!CHROME_VIEW;
 let chromeLocation=null;
 const NATIVE_PLATFORM=typeof RUNTIME!=='undefined'?RUNTIME.platform||'windows':'windows';
+const WINDOWS_NATIVE_PIP=NATIVE_PLATFORM==='windows'&&!(typeof RUNTIME!=='undefined'&&RUNTIME.legacyWin7);
 if(NATIVE_PLATFORM!=='windows'){PREFS.srMode='off';PREFS.fiMode='off';PREFS.downloader=false;}else if(typeof RUNTIME!=='undefined'&&RUNTIME.legacyWin7){PREFS.srMode='off';PREFS.fiMode='off';}
 /* PiP-only renderer. Protocol fields are independently parsed; no third-party parser code. */
 function parsePipDanmaku(buffer){
@@ -57,22 +58,23 @@ function syncPipPlayback(){const button=$('.bs-pip-play');if(!button)return;cons
 
 const $ = (q, root=document) => root.querySelector(q);
 const $$ = (q, root=document) => [...root.querySelectorAll(q)];
-// 跳过恰饭片段：B 站版 SponsorBlock（bsbsb.top，社区标注）。按 BV 号查一次，拿到要跳过的时间段；
+// 跳过恰饭片段：B 站版 SponsorBlock（bsb.prts.cc，社区标注）。按 BV 号查一次，拿到要跳过的时间段；
 // 播到某段开头就跳到结尾，播放器里冒出一个能撤销的小提示。一段只自动跳一次，撤销后这段不再跳。
 const sponsor={key:'',segs:[],done:new Set(),pending:null,video:null};
 function sponsorIds(){const bv=(location.pathname.match(/\/video\/(BV[0-9A-Za-z]{10})/)||[])[1];if(!bv)return null;let cid='';try{cid=String(window.player?.getManifest?.()?.cid||window.__INITIAL_STATE__?.cid||window.__INITIAL_STATE__?.videoData?.cid||'');}catch{}return {bv,cid};}
 async function sponsorLoad(ids){
   const key=ids.bv+':'+ids.cid;if(sponsor.key===key)return;sponsor.key=key;sponsor.segs=[];sponsor.done=new Set();
   const wanted=new Set(['sponsor',...(PREFS.sponsorSelfPromo?['selfpromo']:[])]);
-  try{const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),8000);
-    const r=await fetch('https://www.bsbsb.top/api/skipSegments?videoID='+ids.bv,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});clearTimeout(timer);
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch('https://bsb.prts.cc/api/skipSegments?videoID='+encodeURIComponent(ids.bv),{credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});
     if(!r.ok||sponsor.key!==key)return;const list=await r.json();if(!Array.isArray(list)||sponsor.key!==key)return;
     sponsor.segs=list.filter(x=>x&&x.actionType==='skip'&&wanted.has(x.category)&&Array.isArray(x.segment)&&(!x.cid||!ids.cid||String(x.cid)===ids.cid))
       .map(x=>({start:+x.segment[0],end:+x.segment[1],id:String(x.UUID||x.segment.join('-')),cat:x.category})).filter(x=>isFinite(x.start)&&isFinite(x.end)&&x.end-x.start>=1).sort((a,b)=>a.start-b.start);
-  }catch{}
+  }catch{}finally{clearTimeout(timer);}
 }
 function sponsorTick(){
-  if(CHROME_VIEW||!PREFS.sponsorSkip||pageKind()!=='video')return;const ids=sponsorIds();if(!ids)return;
+  if(CHROME_VIEW||!PREFS.sponsorCommunityLookup||pageKind()!=='video')return;const ids=sponsorIds();if(!ids)return;
   const v=playbackVideo();if(!v||v.paused||v.seeking||v.readyState<2)return; // 真开始播放才去查，光打开页面不发请求
   if(sponsor.key!==ids.bv+':'+ids.cid){sponsorLoad(ids);return;}const t=v.currentTime;
   for(const seg of sponsor.segs){if(sponsor.done.has(seg.id))continue;if(t>=seg.start&&t<seg.end-.5&&t<seg.start+2){sponsor.done.add(seg.id);v.currentTime=seg.end;sponsorNotice(v,seg);break;}}
@@ -394,7 +396,7 @@ function syncRoute(){
   if(shadow){syncNavigationControls();syncHeaderBrand();$('.upload',shadow).hidden=!PREFS.headerUpload||kind!=='home';
     // 左下角设置按钮只在首页显示（手机上它是底部标签栏的一格，一直在）
     {const gear=$('#settings-trigger',shadow);if(gear){gear.hidden=kind!=='home'&&deviceKind()==='desktop';if(CHROME_VIEW)reportChromeLayout();}}}
-  mountVideoHome();
+  mountVideoHome();syncVideoCommentsTabs(kind);
   if(kind==='video'&&key!==routeKey)scheduleVideoAlign();
   else{const toolbar=$('.video-toolbar-container');if(toolbar)toolbar.style.removeProperty('margin-top');}
   mountHomeBanner();
@@ -408,7 +410,9 @@ function syncRoute(){
   });
   const currentRoute=$('nav a[aria-current=page]',shadow);if(routeArrived&&currentRoute&&currentRoute!==formerRoute)slideRouteIndicator(formerRoute,currentRoute);syncRouteRefreshLabels();
   if(key!==routeKey){
-    const previous=routeKey;routeKey=key;native('navigation-state',{action:'read'});if(previous&&kind==='video'){beginVideoLoading();setTimeout(()=>settleVideoLoading(),200);}else if(kind!=='video')cancelVideoLoading();
+    routeKey=key;native('navigation-state',{action:'read'});
+    if(kind==='video'&&PAGE_VIEW)reportTabInfo();
+    else if(kind!=='video')cancelVideoLoading();
     const query=new URLSearchParams(location.search).get('keyword');
     if(query!==null)$('.search input',shadow).value=query;
   }
@@ -444,6 +448,11 @@ const setData=(el,key,value)=>{if(el.dataset[key]!==value)el.dataset[key]=value;
 const skeletonSince=new WeakMap();let stuckCheckTimer=0;
 function compactHomeFeed(){
   if(pageKind()!=='home'||document.documentElement.dataset.bsSwipe)return;
+  const channelButton=$('.header-channel .header-channel-fixed-arrow');
+  if(channelButton&&!channelButton.hasAttribute('aria-expanded')){
+    channelButton.setAttribute('role','button');channelButton.tabIndex=0;
+    channelButton.setAttribute('aria-label','展开分区');channelButton.setAttribute('aria-expanded','false');
+  }
   markAds();const inners=[],grids=[];
   const cardSelector='.feed-card,.bili-feed-card,.bili-video-card,.floor-single-card';
   for(const layout of $$('.bili-feed4-layout')){
@@ -454,7 +463,7 @@ function compactHomeFeed(){
       setData(host,'bsPrefetch',String(!navigator.connection?.saveData));
       for(const card of $$(cardSelector,host)){
         // A promotion may itself contain video-card markup; never flatten its clipping box.
-        if(card.closest('[data-bs-ad=true]'))continue;
+        if(PREFS.hideAds&&card.closest('[data-bs-ad=true]'))continue;
         const sentinel=card.closest('.load-more-anchor');
         if(sentinel){setData(sentinel,'bsFeed','sentinel');continue;}
         // Keep Vue-owned nodes and their event handlers; flatten layout boxes only.
@@ -481,6 +490,30 @@ function compactHomeFeed(){
       if(r.bottom>=0){img.loading='eager';img.decoding='async';if(r.top>innerHeight)img.fetchPriority='low';budget--;}
     }
   }
+}
+function setFloatingChannels(panel,open){
+  const button=panel?.querySelector('.header-channel-fixed-arrow');if(!button)return;
+  panel.dataset.bsExpanded=String(open);
+  button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'收起分区':'展开分区');
+}
+function installFloatingChannels(){
+  if(!PAGE_VIEW)return;
+  function toggle(event){
+    const button=event.target.closest?.('.header-channel .header-channel-fixed-arrow');
+    if(button&&PREFS.showChannels&&pageKind()==='home'){
+      event.preventDefault();const panel=button.closest('.header-channel-fixed');
+      setFloatingChannels(panel,panel?.dataset.bsExpanded!=='true');
+    }
+  }
+  document.addEventListener('click',event=>{
+    const open=$('.header-channel-fixed[data-bs-expanded=true]');
+    if(open&&!open.contains(event.target))setFloatingChannels(open,false);
+    toggle(event);
+  });
+  document.addEventListener('keydown',event=>{
+    if(!event.repeat&&['Enter',' '].includes(event.key))toggle(event);
+    if(event.key==='Escape')setFloatingChannels($('.header-channel-fixed[data-bs-expanded=true]'),false);
+  });
 }
 function wakeHomeLoader(host){
   if(!PREFS.hideAds||navigator.connection?.saveData)return;
@@ -754,13 +787,19 @@ const OFFICIAL_SPACE_BANNERS={1:"https://i0.hdslb.com/bfs/static/jinkela/long/im
 function profileMediaUrl(value){if(typeof value!=='string'||!value||value.length>4096)return '';try{const url=new URL(value.startsWith('bfs/')?'https://i0.hdslb.com/'+value:value,location.href);if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!/(^|\.)(hdslb|bilibili|bilivideo)\.com$/i.test(url.hostname))return '';url.protocol='https:';return url.href;}catch{return '';}}
 function setProfileImage(host,className,url,alt){let image=$('.'+className,host);if(!url){image?.remove();return;}if(!image){image=document.createElement('img');image.className=className;image.alt=alt;image.referrerPolicy='no-referrer';image.onerror=()=>image.hidden=true;host.append(image);}if(image.getAttribute('src')!==url){image.hidden=false;image.src=url;}}
 const PROFILE_MEDIA_CACHE='bili-space-backgrounds-v1',PROFILE_MEDIA_LIMIT=8*1024*1024,PROFILE_MEDIA_ENTRIES=12;const profileMediaBlobs=new Map(),profileMediaPending=new Map();
+let profileMediaDisposed=false;
+window.addEventListener('pagehide',event=>{
+  if(event.persisted)return;
+  profileMediaDisposed=true;
+  for(const object of profileMediaBlobs.values())URL.revokeObjectURL(object);
+  profileMediaBlobs.clear();
+});
 async function boundedProfileBlob(response){const type=response.headers.get('content-type')||'';if(!/^(image\/|video\/(mp4|webm))/.test(type)||Number(response.headers.get('content-length')||0)>PROFILE_MEDIA_LIMIT)return null;if(!response.body?.getReader){const blob=await response.blob();return blob.size<=PROFILE_MEDIA_LIMIT?blob:null;}const reader=response.body.getReader(),chunks=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>PROFILE_MEDIA_LIMIT){await reader.cancel();return null;}chunks.push(value);}return new Blob(chunks,{type});}
-function cachedProfileMedia(value){const url=profileMediaUrl(value);if(!url)return Promise.resolve('');if(profileMediaBlobs.has(url))return Promise.resolve(profileMediaBlobs.get(url));if(profileMediaPending.has(url))return profileMediaPending.get(url);if(typeof caches==='undefined'||!URL.createObjectURL)return Promise.resolve(url);
+function cachedProfileMedia(value){const url=profileMediaUrl(value);if(!url||profileMediaDisposed)return Promise.resolve(url);if(profileMediaBlobs.has(url))return Promise.resolve(profileMediaBlobs.get(url));if(profileMediaPending.has(url))return profileMediaPending.get(url);if(typeof caches==='undefined'||!URL.createObjectURL)return Promise.resolve(url);
   const task=(async()=>{try{const cache=await caches.open(PROFILE_MEDIA_CACHE);let response=await cache.match(url),blob;if(response){blob=await boundedProfileBlob(response);}else{response=await fetch(url,{mode:'cors',credentials:'omit',cache:'force-cache',referrerPolicy:'no-referrer'});if(!response.ok||Number(response.headers.get('content-length')||0)>PROFILE_MEDIA_LIMIT)return url;blob=await boundedProfileBlob(response);if(!blob)return url;try{await cache.put(url,new Response(blob,{headers:{'Content-Type':blob.type}}));const keys=await cache.keys();for(const key of keys.slice(0,Math.max(0,keys.length-PROFILE_MEDIA_ENTRIES)))await cache.delete(key);}catch{}}
-    if(!blob||blob.size>PROFILE_MEDIA_LIMIT||!/^(image\/|video\/(mp4|webm))/.test(blob.type))return url;const object=URL.createObjectURL(blob);profileMediaBlobs.set(url,object);return object;
+    if(profileMediaDisposed||!blob||blob.size>PROFILE_MEDIA_LIMIT||!/^(image\/|video\/(mp4|webm))/.test(blob.type))return url;const object=URL.createObjectURL(blob);profileMediaBlobs.set(url,object);return object;
   }catch{return url;}finally{profileMediaPending.delete(url);}})();profileMediaPending.set(url,task);return task;
 }
-async function warmProfileMediaCache(){if(typeof caches==='undefined'||!URL.createObjectURL)return;try{const cache=await caches.open(PROFILE_MEDIA_CACHE),keys=await cache.keys();await Promise.all(keys.slice(-PROFILE_MEDIA_ENTRIES).map(key=>cachedProfileMedia(key.url)));cacheSpaceBackgrounds();}catch{}}
 function cachedProfileBanner(mid){try{const record=JSON.parse(localStorage.getItem('bili-space:background:'+mid)||'null');if(record?.mid!==String(mid)||Date.now()-record.updated>30*86400000)return {};return {banner:profileMediaUrl(record.banner),bannerStatic:profileMediaUrl(record.bannerStatic)};}catch{return {};}}
 function rememberProfileBanner(profile){if(!profile?.banner)return;try{localStorage.setItem('bili-space:background:'+profile.mid,JSON.stringify({mid:String(profile.mid),banner:profileMediaUrl(profile.banner),bannerStatic:profileMediaUrl(profile.bannerStatic),updated:Date.now()}));}catch{}}
 function bindCachedProfileMedia(media,source,ready){if(media.dataset.bsBackgroundSource===source)return;media.dataset.bsBackgroundSource=source;const apply=url=>{if(media.dataset.bsBackgroundSource!==source)return;if(media.getAttribute('src')!==url)media.src=url;ready?.();};if(profileMediaBlobs.has(source))apply(profileMediaBlobs.get(source));else cachedProfileMedia(source).then(apply);}
@@ -907,7 +946,7 @@ function setLanguage(lang){
   searchQuips=null;searchQuipDeck=[];
   // Pages are only rescanned for the client's own elements while a translation is active (Simplified Chinese needs none).
   clearInterval(i18nPageTimer);i18nPageTimer=0;if(CONTENT_VIEW&&lang!=='zh-CN')i18nPageTimer=setInterval(watchPageI18n,1500);
-  const apply=()=>{if(shadow)translateTree(shadow);if(CONTENT_VIEW)watchPageI18n(true);};
+  const apply=()=>{if(shadow)translateTree(shadow);if(CONTENT_VIEW)watchPageI18n(true);translateTree(accessibleCc?.select);};
   if(lang==='zh-CN'){i18nLang=lang;i18nDict=null;i18nRe=null;apply();return Promise.resolve();}
   const ticket=i18nLoading=loadDictionary(lang).then(d=>{if(i18nLoading!==ticket)return;i18nLang=lang;i18nDict=d?.dict||null;i18nRe=d?.re||null;apply();});
   return ticket;
@@ -1074,17 +1113,27 @@ function setPageScrolled(on){if(!CHROME_VIEW)return;pageScrolled=!!on;syncFeedRo
 function watchPageScroll(){if(!CONTENT_VIEW)return;let was=null,frame=0;const check=()=>{frame=0;const past=scrollY>innerHeight*.6;if(past!==was){was=past;native('page-scrolled',{past});}};
   addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(check);},{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden){was=null;check();}});check();}
 function scrollPageTop(){if(CONTENT_VIEW)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
-// In the page: roll the feed the way Bilibili's own button does (scrolled down, its floating button also brings the top back).
-// 刷新首页推荐：B 站自己的「换一换」只换最上面那一块，下面刷过的一整片都不变；这里整页重新载入，换一整批新的。
-// 记下的推荐回放（bridge.js）遇到手动刷新不会回放，所以一定是新内容。
-function rollFeed(){if(!PAGE_VIEW)return;try{sessionStorage.removeItem('bs-feed-log');sessionStorage.removeItem('bs-feed-pos');}catch{}
+// B 站自己的「换一换」只换头部。整页重新载入，从源站获取下一批推荐。
+function rollFeed(){if(!PAGE_VIEW||pageKind(location)!=='home')return;try{sessionStorage.removeItem('bs-feed-log');sessionStorage.removeItem('bs-feed-pos');}catch{}
   history.scrollRestoration='manual';scrollTo(0,0);
-  // 带上 bs-roll：客户端看到它就不用本地缓存的首页（缓存里的首页自带前几个推荐，刷新也不会变）
   const u=new URL(location.href);u.searchParams.set('bs-roll',Date.now().toString(36));location.replace(u.href);}
-// 换一换带的标记用完就从地址栏去掉
-(()=>{try{const u=new URL(location.href);if(u.searchParams.has('bs-roll')){u.searchParams.delete('bs-roll');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
-  // 服务器直出的首页自带最上面一批推荐，几分钟内重新载入还是同一批（反馈：前六个不换）；再按一次 B 站自己的换一换，把这一批也换掉
-  if(PAGE_VIEW){let tries=0;const roll=()=>{const b=document.querySelector('.feed-roll-btn button,.feed-roll-btn,.roll-btn');if(b){b.click();return;}if(++tries<40)setTimeout(roll,150);};setTimeout(roll,400);}}}catch{}})();
+function finishHomeRoll(){
+  if(!PAGE_VIEW||pageKind(location)!=='home')return;
+  const u=new URL(location.href);if(!u.searchParams.has('bs-roll'))return;
+  u.searchParams.delete('bs-roll');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
+  // 服务端直出的头部可能还是上一批。点站点的实际按钮，外层 .feed-roll-btn 只是容器。
+  let tries=0;
+  const roll=()=>{
+    if(pageKind(location)!=='home')return;
+    const button=$('.feed-roll-btn button')||$('button.feed-roll-btn,button.roll-btn');
+    if(button&&!button.disabled){button.click();return;}
+    if(++tries<40)setTimeout(roll,150);
+  };
+  // SSR may already contain an inert button. Give the site's scripts time to hydrate it first.
+  const start=()=>setTimeout(roll,400);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+}
+try{finishHomeRoll();}catch{}
 // The search box's left edge is a grip: drag it to make the box wider or narrower (remembered; double-click resets).
 // While it moves the box squashes like jelly with the speed of the drag, and on release it springs back with a wobble.
 function installSearchGrip(){
@@ -1310,9 +1359,12 @@ function applyPreferences() {root?.style.setProperty('--bs-settings-zoom',String
   html.classList.toggle('night-mode',dark);
   html.classList.toggle('bili_dark',dark);
   html.dataset.bsFont=String(PREFS.font);
-  html.dataset.bsChannels=String(PREFS.showChannels);{const m=['64','32','16','8'].includes(String(PREFS.feedMargin))?String(PREFS.feedMargin):'auto';html.dataset.bsFeedMargin=m;if(m!=='auto')html.style.setProperty('--bs-feed-margin',m+'px');else html.style.removeProperty('--bs-feed-margin');}html.dataset.bsBlacklist=String(PREFS.blacklistButtons!==false);if(shadow)shadow.host.dataset.cornerHide=String(PREFS.cornerAutoHide!==false);
+  html.dataset.bsChannels=String(PREFS.showChannels);if(!PREFS.showChannels)setFloatingChannels($('.header-channel-fixed[data-bs-expanded=true]'),false);{const m=['64','32','16','8'].includes(String(PREFS.feedMargin))?String(PREFS.feedMargin):'auto';html.dataset.bsFeedMargin=m;if(m!=='auto')html.style.setProperty('--bs-feed-margin',m+'px');else html.style.removeProperty('--bs-feed-margin');}html.dataset.bsBlacklist=String(PREFS.blacklistButtons!==false);if(shadow)shadow.host.dataset.cornerHide=String(PREFS.cornerAutoHide!==false);
   html.dataset.bsVer=String(APP_META?.version||'');html.dataset.bsDynCards=String(PREFS.dynamicCards!==false);html.dataset.bsSwipeBorderless=String(PREFS.swipeBorderless!==false);if(CHROME_VIEW&&swipeOn)swipeTuck(PREFS.swipeBorderless!==false);html.dataset.bsHomeBanner=String(!!PREFS.homeBanner);html.dataset.bsHideLive=String(!!PREFS.feedHideLive);html.dataset.bsHideBangumi=String(!!PREFS.feedHideBangumi);html.dataset.bsHideCourse=String(!!PREFS.feedHideCourse);html.dataset.bsHideManga=String(!!PREFS.feedHideManga);
   html.dataset.bsAds=String(PREFS.hideAds);
+  html.dataset.bsFixedFeed=String(Number.isInteger(PREFS.feedFixedColumns)&&PREFS.feedFixedColumns>=2&&PREFS.feedFixedColumns<=8);
+  if(PAGE_VIEW&&pageKind()==='video'&&(PREFS.fixedPlaybackSpeed||fixedPlaybackVideo))syncVideoPlaybackRate();
+  if(swipe)swipeApplyPreferences();else syncAccessibleCc();
   html.dataset.bsAlways=String(PREFS.progressAlways);
   html.dataset.bsThumb=String(PREFS.progressThumb);
   html.style.removeProperty('--bs-feed-columns');applyUiScale();
@@ -1322,6 +1374,7 @@ function applyPreferences() {root?.style.setProperty('--bs-settings-zoom',String
   html.style.setProperty('--bs-progress-height',`${PREFS.progressHeight}px`);
   html.style.setProperty('--bs-progress-radius',`${PREFS.progressRadius}px`);
   if(root){root.dataset.mode=CHROME_VIEW?'chrome':CHROME_HOST?'content':'page';root.dataset.frost=String(!!PREFS.experimentalFrost);root.dataset.bounce=String(!!PREFS.experimentalBounce);root.style.setProperty('--accent',PREFS.accent);root.style.setProperty('--font',PREFS.font?'BiliDouyin,"Microsoft YaHei UI",sans-serif':'"Microsoft YaHei UI",sans-serif');root.dataset.theme=dark?'dark':'light';}
+  if(PREFS.saveCommentImages!==true)closeCommentImageMenu?.();
   if(!PREFS.clipboardAutoOpen)shadow?.querySelector('#clipboard-video-prompt')?.remove();
   applyHeaderPreferences();accountsController?.applyTheme();
   if(shadow)renderSettings();
@@ -1430,8 +1483,25 @@ function linkifyDescriptions(){
 // Each watched element's endless animations are remembered; they are listed again only once one of them has gone away.
 const loopAnims=new WeakMap();
 const loopList=t=>{let list=loopAnims.get(t);if(!list||list.some(a=>a.playState==='idle')){list=t.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming?.().iterations===Infinity);loopAnims.set(t,list);}return list;};
-const loopObserver=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(entries=>{for(const e of entries)for(const a of e.target.getAnimations?loopList(e.target):[]){if(e.isIntersecting){if(a.__bsPaused){a.__bsPaused=false;a.play();}}else if(a.playState==='running'){a.__bsPaused=true;a.pause();}}},{rootMargin:'200px'}):null;
-const loopTargets=new WeakSet();
+const loopTargets=new Set();
+const loopObserver=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(entries=>{
+  for(const e of entries){
+    if(!loopTargets.has(e.target)||!e.target.isConnected)continue;
+    for(const a of loopList(e.target)){
+      if(e.isIntersecting){if(a.__bsPaused){a.__bsPaused=false;a.play();}}else if(a.playState==='running'){a.__bsPaused=true;a.pause();}
+    }
+  }
+},{rootMargin:'200px'}):null;
+function releaseDetachedLoops(records){
+  if(!loopTargets.size||!records.some(record=>Array.prototype.some.call(record.removedNodes,node=>node.nodeType===1)))return;
+  // Check the final DOM state so moving a watched node within the same mutation batch keeps it observed.
+  for(const target of loopTargets){
+    if(target.isConnected&&target.ownerDocument===document)continue;
+    loopObserver.unobserve(target);
+    loopTargets.delete(target);
+    loopAnims.delete(target);
+  }
+}
 function watchLoop(t){
   if(!loopObserver||!t?.getAnimations||!t.isConnected||loopTargets.has(t)||t.closest?.('#bili-space-root'))return;
   // Shimmers usually run on ::before/::after, which an element's own animation list leaves out without subtree.
@@ -1490,7 +1560,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 function scheduleScan(){
   if(scanTimer)return;
-  scanTimer=setTimeout(()=>{scanTimer=0;pauseOffscreenLoops();syncRoute();markAds();linkifyDescriptions();cacheSpaceBackgrounds();applyAudioBoost();watchVideoLoading();const launcher=$('#__bilibili_thread_ripper_launcher__');if(launcher)launcher.style.setProperty('display','none','important');mountPlayerTools();if(PREFS.fiMode!=='off'&&(!interpolator||interpolator.video!==enhanceTarget()))startInterpolation();if(PREFS.srMode!=='off'&&(!gpu||gpu.video!==enhanceTarget()))startGpu();},180);
+  scanTimer=setTimeout(()=>{scanTimer=0;pauseOffscreenLoops();syncRoute();markAds();linkifyDescriptions();cacheSpaceBackgrounds();applyAudioBoost();watchVideoLoading();syncAccessibleCc();const launcher=$('#__bilibili_thread_ripper_launcher__');if(launcher)launcher.style.setProperty('display','none','important');mountPlayerTools();if(PREFS.fiMode!=='off'&&(!interpolator||interpolator.video!==enhanceTarget()))startInterpolation();if(PREFS.srMode!=='off'&&(!gpu||gpu.video!==enhanceTarget()))startGpu();},180);
 }
 
 // Short wheel easing only: precision gestures retain the OS's own momentum.
@@ -1515,7 +1585,7 @@ function setCornerReveal(on){window.__bsCornerShow?.(!!on);}
 const MOBILE_SHELL_CSS=":host([data-mobile=true]) #chrome{display:flex!important;align-items:center;gap:8px;height:auto!important;min-height:52px;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px!important;box-sizing:border-box}:host([data-mobile=true]) :is(.window-actions,.lights,.history-controls,.brand,.header-clock,.video-link,.upload,.favorites,.watchlater,#header-categories,.category-links){display:none!important}:host([data-mobile=true]) .header-left{flex:0 0 0;width:0;min-width:0;overflow:visible}:host([data-mobile=true]) .header-left>:not(.nav-lane){display:none!important}:host([data-mobile=true]) .account :is(button,a){height:36px!important;min-height:36px!important;padding:0 12px!important;font-size:13px!important;border-radius:18px!important}:host([data-mobile=true]) .header-right{flex:1;gap:4px;min-width:0}:host([data-mobile=true]) .search{flex:1;min-width:0;max-width:none!important;width:auto!important}:host([data-mobile=true]) :is(.messages,.account){min-width:44px;min-height:44px;display:grid;place-items:center}:host([data-mobile=true]) .nav-lane{position:fixed!important;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;display:flex;align-items:stretch;transform:none!important;overflow:visible;background:var(--bg);background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border-top:1px solid var(--line);z-index:5}:host([data-mobile=true]) .primary-nav{display:flex!important;flex:1;height:56px;margin-right:64px;transform:none!important;gap:0}:host([data-mobile=true]) .primary-nav a{flex:1;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:56px;padding:0!important;font-size:11px;font-weight:600;line-height:13px;letter-spacing:.2px;color:var(--muted)!important;background:none!important}:host([data-mobile=true]) .primary-nav a::before{content:'';width:24px;height:24px;background:currentColor;-webkit-mask:var(--tab-icon) center/contain no-repeat;mask:var(--tab-icon) center/contain no-repeat}:host([data-mobile=true]) .primary-nav a::after{display:none!important}:host([data-mobile=true]) .primary-nav a[aria-current=page]{color:var(--accent)!important}:host([data-mobile=true]) .primary-nav .route-refresh{display:none!important}:host([data-mobile=true]) .primary-nav .route-text{transform:none!important;opacity:1!important}:host([data-mobile=true]) .primary-nav a[data-route=home]{--tab-icon:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5 9.5V20h5v-6h4v6h5V9.5'/%3E%3C/svg%3E\")}:host([data-mobile=true]) .primary-nav a[data-route=swipe]{--tab-icon:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='3' width='12' height='18' rx='3'/%3E%3Cpath d='m10 10 2-2 2 2'/%3E%3Cpath d='m10 14 2 2 2-2'/%3E%3C/svg%3E\")}:host([data-mobile=true]) .primary-nav a[data-route=dynamic]{--tab-icon:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5'/%3E%3Cpath d='M16 4.5a3.5 3.5 0 0 1 0 7'/%3E%3Cpath d='M18.5 14.8c1.7.8 2.7 2.5 3 5.2'/%3E%3C/svg%3E\")}:host([data-mobile=true]) .primary-nav a[data-route=history]{--tab-icon:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E\")}:host([data-mobile=true]) #settings-trigger{position:fixed!important;right:0!important;left:auto!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 3px)!important;width:64px!important;height:56px!important;margin:0!important;padding:0!important;font-size:11px!important;line-height:13px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--muted)!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;z-index:6;transform:none!important}:host([data-mobile=true]) #settings-trigger>*:not(.tab-label){display:none!important}:host([data-mobile=true]) #settings-trigger>.tab-label{display:block!important;font-size:11px;font-weight:600;line-height:13px;letter-spacing:.2px}:host([data-mobile=true]) #settings-trigger::before{content:'';width:24px;height:24px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1'/%3E%3Ccircle cx='15' cy='6' r='2'/%3E%3Ccircle cx='9' cy='12' r='2'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3C/svg%3E\") center/contain no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1'/%3E%3Ccircle cx='15' cy='6' r='2'/%3E%3Ccircle cx='9' cy='12' r='2'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3C/svg%3E\") center/contain no-repeat}:host([data-mobile=true]) a.account:not(:has(img)){height:34px!important;min-height:34px!important;padding:0 12px!important;font-size:13px!important;font-weight:600!important;border-radius:17px!important}:host([data-mobile=true]) a.account img{width:32px!important;height:32px!important}:host([data-mobile=true]) .primary-nav a[data-route=home]{display:flex!important}:host([data-mobile=true][data-swipe]) .header-right{display:none!important}:host([data-mobile=true][data-swipe]) #chrome{min-height:0!important;height:0!important;padding:0!important;background:none!important;box-shadow:none!important}";
 // 平板和电视：没有窗口可以最小化/关闭，去掉这几个按钮
 const TOUCH_SHELL_CSS=":host(:is([data-device=tablet],[data-device=tv],[data-device=phone])) :is(.window-actions,.lights){display:none!important}:host([data-mobile=true]) #chrome{min-height:60px!important;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px!important;gap:8px!important}:host([data-mobile=true]) .header-right{gap:8px!important;align-items:center!important}:host([data-mobile=true]) .favorites-wrap{display:none!important}:host([data-mobile=true]) .search{height:40px!important;min-height:40px!important;border-radius:20px!important;margin:0!important}:host([data-mobile=true]) .search input{font-size:15px!important;height:40px!important;line-height:40px!important}:host([data-mobile=true]) .messages{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;margin:0!important;padding:0!important;border-radius:20px!important;background:rgba(127,127,127,.14)!important;display:grid!important;place-items:center!important}:host([data-mobile=true]) .messages svg{width:22px!important;height:22px!important}:host([data-mobile=true]) .account-wrap{margin:0!important}:host([data-mobile=true]) a.account:not(:has(img)){height:40px!important;min-height:40px!important;padding:0 16px!important;font-size:14px!important;font-weight:600!important;border-radius:20px!important;display:flex!important;align-items:center!important}:host([data-mobile=true]) a.account img{width:36px!important;height:36px!important}:host([data-mobile=true]) .nav-lane{height:calc(60px + env(safe-area-inset-bottom,0px))!important}:host([data-mobile=true]) .primary-nav{height:60px!important;margin-right:calc(20vw / var(--bs-ui-scale,1))!important}:host([data-mobile=true]) .primary-nav a{height:60px!important;min-height:0!important;max-height:60px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;gap:4px!important;font-size:11px!important;line-height:13px!important;align-self:flex-start!important}:host([data-mobile=true]) .primary-nav .route-text{display:block!important;line-height:13px!important;height:13px!important;font-size:11px!important;font-weight:600!important;padding:0!important;margin:0!important}:host([data-mobile=true]) .primary-nav{align-items:flex-start!important}:host([data-mobile=true]) #settings-trigger{zoom:var(--bs-ui-scale,1);width:calc(20vw / var(--bs-ui-scale,1))!important;height:60px!important;bottom:calc(env(safe-area-inset-bottom,0px) / var(--bs-ui-scale,1))!important;gap:4px!important}:host([data-mobile=true]) #settings-trigger>.tab-label{font-size:11px!important;line-height:13px!important;font-weight:600!important}:host([data-mobile=true]) #settings>.dialog{margin:0!important;border-radius:0!important;padding-top:env(safe-area-inset-top,0px)!important}:host([data-device=tv]) #chrome{font-size:110%}";
-const MOBILE_PAGE_CSS="html[data-bs-mobile=true] :is(body,#app,#i_cecream,.bili-feed4,.bili-feed4-layout,.bili-header,.bili-header__bar){min-width:0!important}html[data-bs-mobile=true]:root{--bs-header-height:calc(56px + env(safe-area-inset-top,0px))!important}html[data-bs-mobile=true] body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;-webkit-text-size-adjust:100%}html[data-bs-mobile=true] :is([data-bs-banner=true],.bili-header__channel,.header-channel,.channel-container,.home-card-blacklist-overlay,.palette-button-outer,.palette-button-wrap){display:none!important}html[data-bs-mobile=true][data-bs-page=home] .bili-feed4-layout{padding:8px 12px 0!important;margin:0!important;width:auto!important;max-width:none!important}html[data-bs-mobile=true][data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid]{gap:18px 12px!important}html[data-bs-mobile=true][data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] :is(.bili-video-card__info--tit,.bili-video-card__info--tit a,.info-container .title,.info-container .title a,.info-container .title span){font-size:14px!important;line-height:1.4!important;font-weight:500!important}html[data-bs-mobile=true][data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] :is(.bili-video-card__info--bottom,.bili-video-card__info--bottom *,.info-container .sub-title,.info-container .sub-title span){font-size:12px!important}html[data-bs-mobile=true][data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] :is(.bili-video-card__stats,.bili-video-card__stats *){font-size:11px!important}html[data-bs-mobile=true][data-bs-page=home] :is(.bili-video-card__image,.bili-video-card__cover,.floor-card .cover-container){border-radius:10px!important;overflow:hidden}html[data-bs-mobile=true][data-bs-page=dynamic] :is(.bili-dyn-home--member,.bili-dyn-home--visitor){display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:8px 12px 0!important}html[data-bs-mobile=true][data-bs-page=dynamic] :is(aside.left,aside.right,.bili-dyn-sidebar,.bg,.bili-dyn-publishing,.bili-dyn-live-users){display:none!important}html[data-bs-mobile=true][data-bs-page=dynamic] main{width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;flex:none!important}html[data-bs-mobile=true][data-bs-page=dynamic][data-bs-dyn-cards=true] .bili-dyn-list__items{grid-template-columns:1fr!important;gap:12px!important}html[data-bs-mobile=true] #bs-swipe{top:0!important;bottom:calc(56px + env(safe-area-inset-bottom,0px))!important;height:auto!important}";
+const MOBILE_PAGE_CSS="html[data-bs-mobile=true] :is(body,#app,#i_cecream,.bili-feed4,.bili-feed4-layout,.bili-header,.bili-header__bar){min-width:0!important}html[data-bs-mobile=true]:root{--bs-header-height:calc(56px + env(safe-area-inset-top,0px))!important}html[data-bs-mobile=true] body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;-webkit-text-size-adjust:100%}html[data-bs-mobile=true] :is([data-bs-banner=true],.bili-header__channel,.header-channel,.channel-container,.home-card-blacklist-overlay,.palette-button-outer,.palette-button-wrap){display:none!important}html[data-bs-mobile=true][data-bs-page=home] .bili-feed4-layout{padding:8px 12px 0!important;margin:0!important;width:auto!important;max-width:none!important}html[data-bs-mobile=true][data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=grid]{gap:18px 12px!important}html[data-bs-mobile=true][data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] :is(.bili-video-card__info--tit,.bili-video-card__info--tit a,.info-container .title,.info-container .title a,.info-container .title span){font-size:14px!important;line-height:1.4!important;font-weight:500!important}html[data-bs-mobile=true][data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] :is(.bili-video-card__info--bottom,.bili-video-card__info--bottom *,.info-container .sub-title,.info-container .sub-title span){font-size:12px!important}html[data-bs-mobile=true][data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] :is(.bili-video-card__stats,.bili-video-card__stats *){font-size:11px!important}html[data-bs-mobile=true][data-bs-page=home] :is(.bili-video-card__image,.bili-video-card__cover,.floor-card .cover-container){border-radius:10px!important;overflow:hidden}html[data-bs-mobile=true][data-bs-page=dynamic] :is(.bili-dyn-home--member,.bili-dyn-home--visitor){display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:8px 12px 0!important}html[data-bs-mobile=true][data-bs-page=dynamic] :is(aside.left,aside.right,.bili-dyn-sidebar,.bg,.bili-dyn-publishing,.bili-dyn-live-users){display:none!important}html[data-bs-mobile=true][data-bs-page=dynamic] main{width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;flex:none!important}html[data-bs-mobile=true][data-bs-page=dynamic][data-bs-dyn-cards=true] .bili-dyn-list__items{grid-template-columns:1fr!important;gap:12px!important}html[data-bs-mobile=true] #bs-swipe{top:0!important;bottom:calc(56px + env(safe-area-inset-bottom,0px))!important;height:auto!important}";
 function deviceKind(){if(typeof RUNTIME==='undefined'||!['android','ios'].includes(RUNTIME.platform))return 'desktop';if(RUNTIME.device)return RUNTIME.device;return Math.min(innerWidth,screen.width||innerWidth)<600?'phone':'tablet';}
 function applyMobile(){const device=deviceKind(),on=device==='phone';
   const html=document.documentElement;if(!html)return;html.dataset.bsMobile=String(on);html.dataset.bsDevice=device;if(shadow){shadow.host.dataset.mobile=String(on);shadow.host.dataset.device=device;}
@@ -1564,17 +1634,18 @@ function installTV(){if(deviceKind()!=='tv'||window.__bsTV)return;window.__bsTV=
     if(k==='ArrowLeft'||k==='ArrowRight'){v.currentTime=Math.max(0,Math.min(v.duration||1e9,v.currentTime+(k==='ArrowRight'?10:-10)));return true;}
     if(k==='Enter'){if(v.paused)v.play().catch(()=>{});else v.pause();return true;}
     return false;}
-  function swipeKey(k){const btn=l=>[...document.querySelectorAll('#bs-swipe button,button')].find(b=>b.getAttribute('aria-label')===l);
-    if(k==='ArrowDown'){btn('下一个')?.click();return true;}if(k==='ArrowUp'){btn('上一个')?.click();return true;}
-    if(k==='ArrowLeft'||k==='ArrowRight')return true; // 精选自己的快进快退处理（按住 → 加速）
-    if(k==='Enter'){swipeTogglePlay?.();return true;}
-    return playerKey(k);}
   document.addEventListener('keydown',e=>{const k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(k))return;
     const typing=document.activeElement?.matches?.('input,textarea')||shadow?.activeElement?.matches?.('input,textarea');
     if(typing&&(k==='ArrowLeft'||k==='ArrowRight'))return;
     if(!ring.isConnected){document.documentElement.append(st,ring);}
     // 精选：上下切条，左右快进，确认暂停
-    if(document.getElementById('bs-swipe')&&zone!=='header'){if(k==='ArrowUp'&&e.repeat)return;e.preventDefault();e.stopPropagation();if(!swipeKey(k)&&k==='ArrowUp')toHeader();return;}
+    if(swipe&&(zone!=='header'||swipe.layer.contains(document.activeElement))){
+      if(swipeTyping(e))return;
+      if(k==='Enter'&&!e.target.closest?.('button,a')){
+        e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)swipeTogglePlay();
+      }
+      return;
+    }
     // 视频页：还没选中页面元素时，方向键和确认交给播放器
     if(pageKind()==='video'&&zone==='player'){e.preventDefault();e.stopPropagation();if(k==='ArrowUp'){toHeader();return;}if(k==='ArrowDown'){const p=document.querySelector('.bpx-player-container')||video(),next=p&&nearest(pageItems(),p,'down');if(next){zone='page';show(next);}else toPage();return;}playerKey(k);return;}
     e.preventDefault();e.stopPropagation();
@@ -1616,10 +1687,41 @@ function syncPrewarmBadges(){if(!PAGE_VIEW||pageKind()!=='home')return;const on=
 
 function installMobile(){applyMobile();let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(applyMobile,150);});}
 // 长按快进：B 站播放器按住 → 键会切到 3 倍；按住期间它切到 3 倍时改成设置里的倍速，松开后由播放器自己恢复。
-let holdingRight=false;
-document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!e.target?.closest?.('input,textarea,[contenteditable=true]'))holdingRight=true;},true);
-document.addEventListener('keyup',e=>{if(e.key==='ArrowRight')holdingRight=false;},true);window.addEventListener('blur',()=>{holdingRight=false;});
-document.addEventListener('ratechange',e=>{const v=e.target,want=(Number(PREFS.holdSpeed)||200)/100;if(!holdingRight||!(v instanceof HTMLMediaElement)||v.playbackRate!==3||want===3)return;v.playbackRate=want;},true);
+const playbackRatesBeforeLock=new WeakMap();
+function syncFixedPlaybackRate(video,temporarilyHeld=false){
+  if(!video||temporarilyHeld)return;
+  if(PREFS.fixedPlaybackSpeed){
+    if(!playbackRatesBeforeLock.has(video))playbackRatesBeforeLock.set(video,video.playbackRate);
+    if(video.playbackRate!==2)video.playbackRate=2;
+  }else if(playbackRatesBeforeLock.has(video)){
+    video.playbackRate=playbackRatesBeforeLock.get(video);
+    playbackRatesBeforeLock.delete(video);
+  }
+}
+let fixedPlaybackVideo,holdingRight=false;
+function syncVideoPlaybackRate(video=playbackVideo()){
+  if(fixedPlaybackVideo&&fixedPlaybackVideo!==video){
+    if(playbackRatesBeforeLock.has(fixedPlaybackVideo)){
+      fixedPlaybackVideo.playbackRate=playbackRatesBeforeLock.get(fixedPlaybackVideo);
+      playbackRatesBeforeLock.delete(fixedPlaybackVideo);
+    }
+  }
+  fixedPlaybackVideo=PREFS.fixedPlaybackSpeed?video:null;
+  syncFixedPlaybackRate(video,holdingRight&&PREFS.fixedPlaybackSpeed);
+}
+function releasePlaybackRight(){
+  if(!holdingRight)return;
+  holdingRight=false;
+  if(PREFS.fixedPlaybackSpeed)setTimeout(()=>syncVideoPlaybackRate(),0);
+}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.composedPath().some(el=>el.matches?.('input,textarea,select,[contenteditable]:not([contenteditable=false])')))holdingRight=true;},true);
+document.addEventListener('keyup',e=>{if(e.key==='ArrowRight')releasePlaybackRight();},true);window.addEventListener('blur',releasePlaybackRight);
+for(const type of ['loadedmetadata','playing','ratechange'])document.addEventListener(type,e=>{
+  const v=e.target;if(!(v instanceof HTMLMediaElement))return;
+  const want=(Number(PREFS.holdSpeed)||200)/100;
+  if(type==='ratechange'&&holdingRight&&v.playbackRate===3&&want!==3)v.playbackRate=want;
+  if((PREFS.fixedPlaybackSpeed||fixedPlaybackVideo)&&pageKind()==='video'&&v===playbackVideo())syncVideoPlaybackRate(v);
+},true);
 function installWheelInertia(){
   // macOS scrolls with its own momentum for both mice and trackpads; taking the wheel over there only gets in the way.
   if(NATIVE_PLATFORM==='macos')return;
@@ -1706,7 +1808,7 @@ html[data-bs-frost=true] :is(button,.bs-player-tool){border-color:transparent!im
 @media(prefers-reduced-transparency:reduce){html[data-bs-frost=true] :is(button,.bs-player-tool,.feed-card,.bili-video-card,.floor-single-card){backdrop-filter:none;-webkit-backdrop-filter:none}}
 
 @font-face{font-family:BiliDouyin;src:url("https://bili-space.local/fonts/DouyinSansBold.ttf") format("truetype"),local("DouyinSans Bold"),local("DOUYINSANSBOLD-GB"),local("抖音美好体 Bold");font-display:swap}
-#bs-video-loading{position:fixed;inset:var(--bs-header-height,58px) 0 0;z-index:2147483000;display:grid;place-items:center;text-align:center;background:var(--bg1,#161618);color:var(--text1,#eeeef0);animation:bs-loading-in 120ms cubic-bezier(.23,1,.32,1) both}#bs-video-loading svg{width:56px;height:56px;color:var(--bs-accent,#fb7299);animation:bs-loading-spin 700ms cubic-bezier(.77,0,.175,1) infinite}#bs-video-loading.leaving{animation:bs-loading-out 120ms cubic-bezier(.23,1,.32,1) forwards;pointer-events:none}@keyframes bs-loading-in{from{opacity:0}to{opacity:1}}@keyframes bs-loading-out{to{opacity:0}}@keyframes bs-loading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#bs-video-loading,#bs-video-loading svg{animation:none!important}#bs-video-loading.leaving{opacity:0}}
+#bs-video-loading{position:fixed;inset:var(--bs-header-height,58px) 0 0;z-index:2147483000;pointer-events:none;display:grid;place-items:center;text-align:center;background:var(--bg1,#161618);color:var(--text1,#eeeef0);animation:bs-loading-in 120ms cubic-bezier(.23,1,.32,1) both}#bs-video-loading svg{width:56px;height:56px;color:var(--bs-accent,#fb7299);animation:bs-loading-spin 700ms cubic-bezier(.77,0,.175,1) infinite}#bs-video-loading.leaving{animation:bs-loading-out 120ms cubic-bezier(.23,1,.32,1) forwards;pointer-events:none}@keyframes bs-loading-in{from{opacity:0}to{opacity:1}}@keyframes bs-loading-out{to{opacity:0}}@keyframes bs-loading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#bs-video-loading,#bs-video-loading svg{animation:none!important}#bs-video-loading.leaving{opacity:0}}
 #bs-close-animation{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg1,#161618);color:var(--bs-accent,#fb7299);text-align:center;animation:bs-close-in 180ms cubic-bezier(.23,1,.32,1) both}#bs-close-animation svg{width:64px;height:64px;animation:bs-tv-exit 240ms cubic-bezier(.77,0,.175,1) both}#bs-close-animation p{color:var(--text1,#eeeef0)}@keyframes bs-close-in{from{opacity:0}to{opacity:1}}@keyframes bs-tv-exit{to{transform:rotate(360deg) scale(.96)}}@media(prefers-reduced-motion:reduce){#bs-close-animation,#bs-close-animation svg{animation:none!important}}
 :root{--bs-accent:#fb7299;--bs-progress:#fb7299;--bs-progress-height:4px;--bs-progress-radius:6px;--bs-feed-columns:4;--bs-header-height:58px;scroll-padding-top:70px}
 html[data-bs-font=true] body,html[data-bs-font=true] button,html[data-bs-font=true] input,html[data-bs-font=true] textarea{font-family:BiliDouyin,"Microsoft YaHei UI",sans-serif!important}
@@ -1782,15 +1884,22 @@ html[data-bs-page=home][data-bs-banner-underlap=true] .bs-banner-brand{top:calc(
 html[data-bs-ads=true] [data-bs-ad=true]{display:none!important}
 /* 首页的格子有时是两层壳（.feed-card 里套 .bili-feed-card）：里层被当广告藏了，外层要一起藏，不然网格里空一格 */
 html[data-bs-ads=true] .feed-card:has(>[data-bs-ad=true]){display:none!important}
-html[data-bs-channels=false] :is(.bili-header__channel,.channel-container,.channel-floor,.channel-fixed,.channel-fixed-container,.channel-header){display:none!important}
+html[data-bs-channels=false] :is(.bili-header__channel,.header-channel,.channel-container,.channel-floor,.channel-fixed,.channel-fixed-container,.channel-header){display:none!important}
+html[data-bs-page=home] .header-channel{top:var(--bs-header-height,58px)!important}
+html[data-bs-page=home] .header-channel .header-channel-fixed{transition:none!important}
+html[data-bs-page=home] .header-channel .header-channel-fixed:not([data-bs-expanded=true]){--wrap-max-height:calc(var(--item-height) + var(--vertical-wrap-padding) * 2)!important}
+html[data-bs-page=home] .header-channel .header-channel-fixed[data-bs-expanded=true]{--wrap-max-height:400px!important}
+html[data-bs-page=home] .header-channel .header-channel-fixed-arrow-icon{transform:none!important}
+html[data-bs-page=home] .header-channel .header-channel-fixed[data-bs-expanded=true] .header-channel-fixed-arrow-icon{transform:rotate(180deg)!important}
+html[data-bs-page=home] .header-channel .header-channel-fixed[data-bs-expanded=true] .header-channel-fixed-list-center::after{max-height:var(--wrap-max-height)}
 html[data-bs-page=home] .bili-feed4-layout{width:auto!important;margin-left:clamp(20px,3vw,48px)!important;margin-right:clamp(20px,3vw,48px)!important}
-html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid]{display:grid!important;position:relative!important;grid-template-columns:repeat(var(--bs-feed-columns),minmax(0,1fr))!important;grid-template-rows:none!important;grid-template-areas:none!important;grid-auto-flow:row dense!important;grid-auto-rows:auto!important;gap:28px 20px!important;align-items:start!important;align-content:start!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:20px 0 0!important}
+html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=grid]{display:grid!important;position:relative!important;grid-template-columns:repeat(var(--bs-feed-columns),minmax(0,1fr))!important;grid-template-rows:none!important;grid-template-areas:none!important;grid-auto-flow:row dense!important;grid-auto-rows:auto!important;gap:28px 20px!important;align-items:start!important;align-content:start!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:20px 0 0!important}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card][data-bs-empty=true]{display:none!important}
 html[data-bs-page=home][data-bs-ads=true] .fixed-channel-shim{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;pointer-events:none!important}
-html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=wrapper]{display:contents!important}
-html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=wrapper]::before,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=wrapper]::after{content:none!important}
-/* Text follows the card's width: with more cards per row the covers shrink, and titles at a fixed 15px would crowd them. Full size from about 240px wide cards, smaller below, never under a readable floor. */html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card]{container-type:inline-size}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--tit,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--tit a{font-size:clamp(11px,6.25cqi,15px)!important;line-height:1.45!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--tit{min-height:0!important;height:auto!important;max-height:2.9em!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--bottom,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--bottom *{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__stats,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__stats *{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title a,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title span{font-size:clamp(11px,6.25cqi,15px)!important;line-height:1.45!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .title{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .sub-title,html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .info-container .sub-title span{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .badge .floor-title{font-size:clamp(11px,6.25cqi,15px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--date{white-space:nowrap!important}@container (max-width:170px){html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__info--icon-text{display:none!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .bili-video-card__stats--left .bili-video-card__stats--item:nth-child(2){display:none!important}}
-html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card]{position:relative!important;inset:auto!important;grid-area:auto!important;order:0!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;align-self:start!important}
+html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=wrapper]{display:contents!important}
+html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=wrapper]::before,html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=wrapper]::after{content:none!important}
+/* Text follows the card's width: with more cards per row the covers shrink, and titles at a fixed 15px would crowd them. Full size from about 240px wide cards, smaller below, never under a readable floor. */html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card]{container-type:inline-size}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__info--tit,html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__info--tit a{font-size:clamp(11px,6.25cqi,15px)!important;line-height:1.45!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__info--tit{min-height:0!important;height:auto!important;max-height:2.9em!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__info--bottom,html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__info--bottom *{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__stats,html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__stats *{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .info-container .title,html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .info-container .title a,html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .info-container .title span{font-size:clamp(11px,6.25cqi,15px)!important;line-height:1.45!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .info-container .title{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .info-container .sub-title,html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .info-container .sub-title span{font-size:clamp(10px,5.4cqi,13px)!important}html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=card] .badge .floor-title{font-size:clamp(11px,6.25cqi,15px)!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__info--date{white-space:nowrap!important}@container (max-width:170px){html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__info--icon-text{display:none!important}html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card] .bili-video-card__stats--left .bili-video-card__stats--item:nth-child(2){display:none!important}}
+html[data-bs-page=home]:is([data-bs-ads=true],[data-bs-fixed-feed=true]) [data-bs-feed=card]{position:relative!important;inset:auto!important;grid-area:auto!important;order:0!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;align-self:start!important}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid] .load-more-anchor{opacity:0!important;pointer-events:none!important;display:block!important;position:absolute!important;bottom:0!important;left:0!important;width:100%!important;height:1px!important;overflow:hidden!important;margin:0!important}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-feed=grid][data-bs-prefetch=true] .load-more-anchor{bottom:min(140vh,80%)!important}
 html[data-bs-page=home][data-bs-ads=true] [data-bs-ad=true]{display:none!important}
@@ -1821,6 +1930,13 @@ html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#b
    floats (mini, web fullscreen) so the page does not jump; only the wide mode keeps Bilibili's own size. */
 html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#playerWrap,#bilibili-player,.bpx-docker:not(.bpx-docker-minor)):not(:has(.bpx-player-container[data-screen=wide])){height:auto!important;aspect-ratio:16/9}
 html[data-bs-page=video] .video-toolbar-container{flex-wrap:wrap!important;gap:12px!important}
+/* Video comments tabs sit above the existing right column. Keep its layout and components in place. */
+#bili-space-comment-tabs{display:flex;gap:16px;margin:0 0 12px;border-bottom:1px solid var(--line_regular,#bbb);color:var(--text1,inherit)}
+#bili-space-comment-tabs>button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:inherit;cursor:pointer;padding:8px 12px;font:inherit}
+#bili-space-comment-tabs>button[aria-selected=true]{border-bottom-color:var(--bs-accent);font-weight:600}
+#bs-video-comments-panel[hidden],#bili-space-comment-tabs[data-tab=comments]~:not(#bs-video-comments-panel){display:none!important}
+#bs-video-comments-panel{min-width:0;overflow-wrap:anywhere}
+#bs-video-comments-panel #commentapp{box-sizing:border-box;width:100%;min-width:0;margin:0}
 /* Keep each recommendation metric intact; wrap whole metrics, never the unit suffix. */
 html[data-bs-page=video] .video-page-card-small .playinfo{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;column-gap:8px!important;row-gap:4px!important;height:auto!important;min-width:0!important;line-height:18px!important}
 html[data-bs-page=video] .video-page-card-small .playinfo-item{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;padding:0!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important;height:auto!important;margin:0!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important}
@@ -2341,8 +2457,13 @@ ${item.text?`<p class="share-lead news-text">${escapeHtml(item.text)}</p>`:''}
 function startNews(){if(!CHROME_VIEW)return;if(PREFS.officialVideoStyle)update({videoDock:false,officialVideoStyle:false});setTimeout(()=>native('crash-check'),4000);native('news');setInterval(()=>native('news'),3*3600*1000);}
 // 精选: recommended videos one at a time over the home page, switched with the wheel, ↑/↓ or the side arrows, like the
 // official desktop client's 精选. Each video is the real video page in a same-origin frame, reduced to its player, so
-// quality, danmaku (sending included) and the account all behave as usual; the neighbours are preloaded and kept paused.
-let swipe=null;
+// Quality, danmaku and the account run in the original player. Only the next page is preloaded.
+let swipe=null,memoryPressure=typeof RUNTIME!=='undefined'&&RUNTIME.memoryPressure===true;
+function setMemoryPressure(low){
+  if(memoryPressure===(low===true))return;
+  memoryPressure=low===true;
+  if(swipe)swipeEnsure();
+}
 swipeCurrentVideo=()=>swipe?swipeVideo(swipe.slots.get(swipe.index)):null;
 const SWIPE_EASE='cubic-bezier(.32,.72,0,1)';
 const swipeCookie=name=>(document.cookie.match(new RegExp('(?:^|;\\s*)'+name+'=([^;]+)'))||[])[1]||'';
@@ -2352,11 +2473,18 @@ async function swipeApi(url,body){
   if(body){opt.method='POST';opt.headers={'Content-Type':'application/x-www-form-urlencoded'};opt.body=new URLSearchParams({...body,csrf:swipeCookie('bili_jct')});}
   try{return await (await fetch(url,opt)).json();}catch{return null;}
 }
-async function swipeMore(){
-  if(!swipe||swipe.loading)return;swipe.loading=true;swipe.page++;
-  const j=await swipeApi(`https://api.bilibili.com/x/web-interface/index/top/feed/rcmd?ps=12&fresh_type=4&fresh_idx=${swipe.page}&fresh_idx_1h=${swipe.page}&brush=${swipe.page}`);
-  for(const it of j?.data?.item||[]){if(it.goto!=='av'||!it.bvid||it.business_info||swipe.seen.has(it.bvid))continue;swipe.seen.add(it.bvid);swipe.list.push({bvid:it.bvid,aid:it.id,title:it.title,pic:it.pic,owner:it.owner||{},stat:it.stat||{}});}
-  swipe.loading=false;
+function swipeMore(){
+  const session=swipe;
+  if(!session)return;
+  if(!session.loading){
+    const page=++session.page;
+    session.loading=swipeApi(`https://api.bilibili.com/x/web-interface/index/top/feed/rcmd?ps=12&fresh_type=4&fresh_idx=${page}&fresh_idx_1h=${page}&brush=${page}`).then(j=>{
+      if(swipe!==session)return;
+      for(const it of j?.data?.item||[]){if(it.goto!=='av'||!it.bvid||it.business_info||session.seen.has(it.bvid))continue;session.seen.add(it.bvid);session.list.push({bvid:it.bvid,aid:it.id,title:it.title,pic:it.pic,owner:it.owner||{},stat:it.stat||{}});}
+      if(session.slots.size)swipeEnsure();
+    }).finally(()=>{session.loading=null;});
+  }
+  return session.loading;
 }
 // Bilibili's own toolbar icons (the video page's like, coin, favourite and share), and a reply bubble drawn to match.
 const SWIPE_ACTIONS=[
@@ -2425,33 +2553,174 @@ body>:is(bili-photoswipe,bili-modal,bili-comment-picture-goods-overlay,bili-comm
 .bpx-player-container:not(.bpx-state-paused) .bpx-player-state-wrap{display:none!important}
 /* B 站自己的暂停类会和视频真实状态对不上（预加载时被直接暂停过），所以只在视频真的停着时才给看暂停图标 */
 html:not(.bs-really-paused) .bpx-player-state-wrap{display:none!important}`;
-function swipeVideo(slot){try{return slot.frame.contentDocument?.querySelector('#bilibili-player video,video');}catch{return null;}}
+const ACCESSIBLE_CC_CSS=`
+.bs-cc-picker:not([hidden]){position:absolute;top:52px;left:12px;z-index:72;display:flex;align-items:center;color:#fff;background:#171719ed;border:1px solid #fff8;border-radius:8px;font:600 14px/1.4 system-ui,sans-serif}
+.bs-cc-picker span{padding-inline-start:8px;pointer-events:none}
+.bs-cc-picker select{max-width:150px;min-height:36px;padding:0 6px;color:inherit;background:none;border:0;border-radius:0 8px 8px 0;font:inherit;color-scheme:dark}
+.bs-cc-picker select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bs-cc-picker select:disabled{opacity:1;color:#ddd}
+.bs-cc-picker[hidden]{display:none!important}`;
+let accessibleCc;
+// Inspect only the official subtitle panel, ignoring its collapsed popup and Featured's hidden toolbar.
+function officialCcAvailable(item,panel){
+  for(let el=item;el&&el!==panel;el=el.parentElement){
+    if(el.matches('.bpx-player-ctrl-subtitle-box'))break;
+    if(el.matches('[hidden],[disabled],[aria-disabled="true"]')||el.style.display==='none')return false;
+  }
+  return !!item;
+}
+function officialCcChoices(panel){
+  if(!panel)return {choices:[],current:''};
+  const active=item=>item.matches('.bpx-state-active');
+  const choices=[];
+  const off=panel.querySelector('.bpx-player-ctrl-subtitle-close-switch');
+  const canClose=officialCcAvailable(off,panel);
+  if(canClose)choices.push({value:'off',label:'关闭字幕',item:off,active:active(off)});
+  for(const item of panel.querySelectorAll('.bpx-player-ctrl-subtitle-major-inner .bpx-player-ctrl-subtitle-language-item[data-lan]')){
+    const label=item.querySelector('.bpx-player-ctrl-subtitle-language-item-text')?.textContent.trim();
+    if(label&&officialCcAvailable(item,panel))choices.push({value:'track:'+item.dataset.lan,label,item,active:active(item)});
+  }
+  if(!choices.some(choice=>choice.value!=='off'))return {choices:[],current:''};
+  return {choices,current:choices.find(choice=>choice.active)?.value||''};
+}
+function renderAccessibleCc(cc){
+  const {select,panel}=cc;
+  const {choices,current}=officialCcChoices(panel);
+  const options=choices.length?choices:[{value:'',label:'暂无字幕'}];
+  if(choices.length&&!current&&!choices.some(choice=>choice.value==='off')){
+    options.unshift({value:'',label:'字幕（CC）'});
+  }
+  const signature=JSON.stringify(options.map(({value,label})=>[value,label]));
+  if(cc.signature!==signature){
+    cc.signature=signature;
+    select.replaceChildren(...options.map(({value,label})=>{
+      const option=select.ownerDocument.createElement('option');
+      option.value=value;option.textContent=label;
+      if(value.startsWith('track:'))option.dataset.i18nSkip='';
+      option.disabled=value==='';
+      return option;
+    }));
+  }
+  select.disabled=!choices.length;
+  const value=current||(choices.some(choice=>choice.value==='off')?'off':'');
+  if(select.value!==value)select.value=value;
+}
+function syncAccessibleCc(slot=swipe?.slots.get(swipe.index)){
+  const enabled=PAGE_VIEW&&PREFS.accessibleCc===true;
+  const doc=enabled?(swipe?slot?.doc:pageKind()==='video'?document:null):null;
+  const root=doc?.querySelector('#bilibili-player');
+  const player=root?.querySelector('.bpx-player-container')||root;
+  if(accessibleCc?.player!==player){
+    accessibleCc?.observer.disconnect();accessibleCc?.element.remove();accessibleCc=null;
+  }
+  if(!player)return;
+  if(!accessibleCc){
+    if(!doc.getElementById('bs-cc-style')){
+      const style=doc.createElement('style');style.id='bs-cc-style';style.textContent=ACCESSIBLE_CC_CSS;
+      doc.head?.append(style);
+    }
+    const element=doc.createElement('div');element.className='bs-cc-picker';
+    element.innerHTML='<span aria-hidden="true">CC</span><select aria-label="字幕（CC）"></select>';
+    const select=element.querySelector('select');
+    const cc=accessibleCc={player,element,select,observer:new MutationObserver(()=>renderAccessibleCc(cc))};
+    select.addEventListener('change',()=>{
+      const panel=player.querySelector('.bpx-player-ctrl-subtitle');
+      if(cc.panel===panel)officialCcChoices(panel).choices.find(choice=>choice.value===select.value)?.item.click();
+      syncAccessibleCc();
+    });
+    for(const type of ['keydown','keyup','keypress'])select.addEventListener(type,event=>{
+      if(!event.ctrlKey&&!event.altKey&&!event.metaKey)event.stopPropagation();
+    });
+    player.append(element);watchI18n(select);
+  }
+  const cc=accessibleCc,panel=player.querySelector('.bpx-player-ctrl-subtitle');
+  const hidden=!!swipe?.layer.classList.contains('clean');
+  if(cc.element.hidden!==hidden)cc.element.hidden=hidden;
+  if(cc.panel===panel)return;
+  cc.observer.disconnect();cc.panel=panel;
+  if(panel)cc.observer.observe(panel,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden','disabled','aria-disabled','data-lan']});
+  renderAccessibleCc(cc);
+}
+function swipeQualityOptions(doc){
+  return [...doc.querySelectorAll('.bpx-player-ctrl-quality-menu-item[data-value]')].flatMap(item=>{
+    const value=item.getAttribute('data-value'),label=item.textContent.trim();
+    if(!/^\d+$/.test(value)||!label||item.matches('[disabled],[aria-disabled="true"],.bpx-player-ctrl-quality-menu-item-disabled'))return [];
+    return [{item,value,label}];
+  });
+}
+function swipeSyncQuality(slot){
+  const select=$('.bs-swipe-quality',swipe.ui),enabled=PREFS.swipeQualityControls===true;
+  select.hidden=!enabled;
+  if(!enabled&&!swipe.dataSaver)return;
+  const options=slot.doc?swipeQualityOptions(slot.doc):[];
+  let current='';
+  try{current=String(slot.frame.contentWindow.player?.getQuality?.()?.newQ??'');}catch{}
+  if(swipe.dataSaver&&!slot.saverApplied){
+    const low=options.filter(({value})=>Number(value)>0&&Number(value)<=32).sort((a,b)=>Number(b.value)-Number(a.value))[0];
+    if(low){slot.saverApplied=true;if(current!==low.value)low.item.click();}
+  }
+  if(!enabled)return;
+  select.disabled=!options.length;
+  if(select.disabled){if(select.options.length!==1||select.options[0].value!=='')select.replaceChildren(new Option('清晰度',''));}
+  else if(select.options.length!==options.length||options.some(({value,label},i)=>select.options[i]?.value!==value||select.options[i]?.text!==label)){
+    select.replaceChildren(...options.map(({value,label})=>new Option(label,value)));
+  }
+  const active=options.find(({item})=>item.matches('.bpx-player-ctrl-quality-menu-item-active,[aria-selected="true"],.bpx-state-active'));
+  const selected=options.find(({value})=>value===current)||active;
+  if(selected&&select.value!==selected.value)select.value=selected.value;
+}
+function swipeCloseQuality(){
+  const select=$('.bs-swipe-quality',swipe.ui);
+  if(document.activeElement===select)swipe.layer.focus({preventScroll:true});
+}
+function swipeVideo(slot){try{return slot?.frame.contentDocument?.querySelector('#bilibili-player video,video')||null;}catch{return null;}}
 function swipeSlot(i){
   const item=swipe.list[i],el=document.createElement('div');el.className='bs-swipe-slot';
   el.innerHTML=`<img class="bs-swipe-cover" alt="" referrerpolicy="no-referrer" src="${escapeHtml((item.pic||'').replace(/^http:/,'https:'))}@1280w_720h_1c.webp"><div class="bs-swipe-wait">${ICON_TV}<p>你感兴趣的视频都在 B 站</p></div>`;
   const frame=document.createElement('iframe');frame.allow='autoplay; fullscreen; picture-in-picture; clipboard-write';frame.setAttribute('allowfullscreen','');
   frame.src=`https://www.bilibili.com/video/${item.bvid}/`;el.append(frame);
   const slot={i,el,frame,ready:false,styled:false,wired:false};
+  // A click can focus the frame as soon as it loads, before the player polling tick.
+  const wire=()=>{
+    let doc;try{doc=frame.contentDocument;}catch{return;}
+    if(!doc?.documentElement||doc.location.href==='about:blank')return;
+    if(slot.doc!==doc){slot.doc=doc;slot.styled=false;slot.wired=false;slot.saverApplied=false;
+      // The page's own autoplay stays paused until the preloaded slot becomes current.
+      try{const proto=frame.contentWindow.HTMLMediaElement.prototype,play=proto.play;proto.play=function(){return swipe&&swipe.slots.get(swipe.index)!==slot?Promise.resolve():play.call(this);};
+      doc.addEventListener('play',()=>{if(swipe?.away&&swipe.slots.get(swipe.index)===slot){swipe.resumeOnShow=true;setTimeout(()=>swipePlay(slot,false));}},true);}catch{}
+    }
+    if(!slot.wired&&doc.body){slot.wired=true;swipeWireFrame(slot,frame.contentWindow,doc);}
+    return doc;
+  };
+  frame.addEventListener('load',wire);
   // Until the page is reduced to its player and showing a picture, the cover stands in.
   slot.timer=setInterval(()=>{
-    // Once a preloaded page is styled, wired and ready it only needs an occasional look.
-    if(slot.ready&&slot.wired&&swipe&&swipe.slots.get(swipe.index)!==slot&&(slot.idle=(slot.idle||0)+1)%4)return;
-    let doc;try{doc=frame.contentDocument;}catch{return;}if(!doc||!doc.documentElement)return;
-    // The frame starts on a blank document; only the video page's own document counts.
-    if(doc.location.href==='about:blank')return;if(slot.doc!==doc){slot.doc=doc;slot.styled=false;slot.wired=false;
-      // A preloading page's own autoplay is held back (no sound, no head start); play() works again once it is the current one.
-      try{const proto=frame.contentWindow.HTMLMediaElement.prototype,play=proto.play;proto.play=function(){return swipe&&swipe.slots.get(swipe.index)!==slot?Promise.resolve():play.call(this);};
-      // The page's own autoplay can start the current video while 精选 is behind another tab: it is paused again through the player.
-      doc.addEventListener('play',()=>{if(swipe?.away&&swipe.slots.get(swipe.index)===slot){swipe.resumeOnShow=true;setTimeout(()=>swipePlay(slot,false));}},true);}catch{}}
+    // Hidden, ready pages do not need DOM polling. The next video only needs an occasional check.
+    if(slot.ready&&slot.wired&&swipe){
+      if(swipe.away)return;
+      if(swipe.slots.get(swipe.index)!==slot&&(slot.idle=(slot.idle||0)+1)%4)return;
+    }
+    const doc=wire();if(!doc)return;
     if(!slot.styled&&doc.head){const s=doc.createElement('style');s.id='bs-swipe-frame';s.textContent=SWIPE_FRAME_CSS;doc.head.append(s);slot.styled=true;}
     else if(slot.styled&&!doc.getElementById('bs-swipe-frame')&&doc.head){const s=doc.createElement('style');s.id='bs-swipe-frame';s.textContent=SWIPE_FRAME_CSS;doc.head.append(s);}
-    if(!slot.wired&&doc.body){slot.wired=true;swipeWireFrame(slot,frame.contentWindow,doc);}
+    const current=swipe?.slots.get(swipe.index)===slot;
+    if(current){swipeSyncQuality(slot);syncAccessibleCc(slot);}
     const v=swipeVideo(slot);if(!v)return;
-    if(!v.dataset.bsSwipe){v.dataset.bsSwipe='1';v.addEventListener('ended',()=>{if(swipe&&swipe.slots.get(swipe.index)===slot)swipeGo(1);});v.addEventListener('play',()=>{if(swipe&&swipe.slots.get(swipe.index)!==slot)v.pause();});{const mark=()=>doc.documentElement.classList.toggle('bs-really-paused',v.paused&&!v.ended);for(const t of ['play','playing','pause','emptied','loadstart'])v.addEventListener(t,mark);mark();}}
+    if(!v.dataset.bsSwipe){
+      v.dataset.bsSwipe='1';
+      const syncRate=()=>{if(swipe?.slots.get(swipe.index)===slot)syncFixedPlaybackRate(v,swipeKeyHeld===v);};
+      for(const type of ['loadedmetadata','playing','ratechange'])v.addEventListener(type,syncRate);
+      syncRate();v.addEventListener('ended',()=>{if(swipe&&swipe.slots.get(swipe.index)===slot)swipeGo(1);});v.addEventListener('play',()=>{if(swipe&&swipe.slots.get(swipe.index)!==slot)v.pause();});{const mark=()=>doc.documentElement.classList.toggle('bs-really-paused',v.paused&&!v.ended);for(const t of ['play','playing','pause','emptied','loadstart'])v.addEventListener(t,mark);mark();}}
     if(swipe.slots.get(swipe.index)===slot){swipeProgress();swipeSyncDanmakuToggle();if(swipe.comments&&(slot.tick=(slot.tick||0)+1)%4===0){swipeStyleComments(doc);filterComments(doc.querySelector('#commentapp bili-comments'));}}
     if(swipe.slots.get(swipe.index)!==slot){if(!v.paused)v.pause();slot.preloaded=true;}
-    else if(!slot.started&&v.readyState>=2){slot.started=true;if(slot.preloaded&&v.currentTime<3)v.currentTime=0;swipePlay(slot,true);if(PREFS.fiMode!=='off'||PREFS.srMode!=='off')startEnhancer();}
-    if(!slot.ready&&v.readyState>=2&&slot.styled){slot.ready=true;el.classList.add('ready');if(swipe.slots.get(swipe.index)===slot)swipeEnsure();}
+    else if(!slot.started&&v.readyState>=2){
+      slot.started=true;
+      if(Number.isFinite(item.resumeAt)&&item.resumeAt>0&&item.resumeAt<v.duration)v.currentTime=item.resumeAt;
+      else if(slot.preloaded&&v.currentTime<3)v.currentTime=0;
+      swipePlay(slot,true);
+      if(PREFS.fiMode!=='off'||PREFS.srMode!=='off')startEnhancer();
+    }
+    if(!slot.ready&&v.readyState>=2&&slot.styled){slot.ready=true;el.classList.add('ready');}
   },120);
   return slot;
 }
@@ -2463,15 +2732,19 @@ function swipeTouch(target,skip){let y0=null,x0=0,at=0;
     if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5&&performance.now()-at<900){if(e.cancelable)e.preventDefault();swipeGo(dy<0?1:-1);}},{passive:false,capture:true});}
 // Wheel, ↑/↓ and Esc reach the frame first; they switch videos instead of scrolling the hidden page or changing volume.
 function swipeWireFrame(slot,win,doc){
+  installCommentImageMenu(doc,()=>!!swipe?.comments&&swipe.slots.get(swipe.index)===slot);
   const inPanel=e=>!!swipe?.comments&&e.composedPath().some(n=>n.id==='commentapp');
-  const typing=e=>e.composedPath().some(n=>n.nodeType===1&&(n.matches('input,textarea')||n.isContentEditable));
   for(const t of ['pointermove','pointerdown','keydown'])doc.addEventListener(t,()=>{if(swipe?.slots.get(swipe.index)===slot)swipeWake();},{passive:true,capture:true});
   doc.addEventListener('click',e=>{if(e.button!==0||swipe?.slots.get(swipe.index)!==slot||!e.target?.closest?.('.bpx-player-video-area')||inPanel(e))return;e.preventDefault();e.stopImmediatePropagation();swipeTogglePlay();},true);
-  win.addEventListener('wheel',e=>{if(inPanel(e))return;e.preventDefault();swipeWheel(e);},{passive:false,capture:true});
-  swipeTouch(doc,e=>inPanel(e)||swipe?.slots.get(swipe.index)!==slot||typing(e));
-  doc.addEventListener('keydown',e=>{if(typing(e))return;if(e.key===' '&&!inPanel(e)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)swipeTogglePlay();return;}if(e.key==='Escape'&&swipe?.comments){e.preventDefault();e.stopImmediatePropagation();swipeComments(false);return;}if(inPanel(e)&&(e.key==='ArrowDown'||e.key==='ArrowUp'))return;
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopImmediatePropagation();swipeGo(e.key==='ArrowDown'?1:-1);}
-    else if(e.key==='Escape'&&!doc.fullscreenElement){e.preventDefault();closeSwipe();}},true);
+  win.addEventListener('wheel',e=>{if(inPanel(e)||e.target?.closest?.('.bs-cc-picker')||swipe?.slots.get(swipe.index)!==slot)return;e.preventDefault();swipeWake();swipeWheel(e);},{passive:false,capture:true});
+  swipeTouch(doc,e=>inPanel(e)||swipe?.slots.get(swipe.index)!==slot||swipeTyping(e));
+  win.addEventListener('keydown',e=>{
+    if(swipe?.slots.get(swipe.index)===slot)swipeHandleKey(e,inPanel(e),doc.fullscreenElement);
+  },true);
+  win.addEventListener('keyup',e=>{
+    if(swipe?.slots.get(swipe.index)===slot)swipeReleaseKey(e,inPanel(e));
+  },true);
+  win.addEventListener('blur',()=>{if(swipe?.slots.get(swipe.index)===slot)swipeEndSeek('page');});
 }
 function swipeWheel(e){if(!swipe||Math.abs(e.deltaY)<20)return;const now=performance.now();if(now-swipe.wheelAt<480)return;swipe.wheelAt=now;swipeGo(e.deltaY>0?1:-1);}
 // Each preloaded frame is a whole video page; resizing them on every step of a window drag made dragging crawl. They keep
@@ -2482,26 +2755,60 @@ function swipeResized(){if(!swipe)return;clearTimeout(swipe.resizeTimer);swipe.r
 // unparked before the slide, the one sliding out is parked after it.
 function swipePark(){if(!swipe||swipe.moving)return;for(const [i,slot] of swipe.slots)slot.el.classList.toggle('parked',i!==swipe.index);}
 function swipePlace(animate){
-  for(const [i,slot] of swipe.slots){slot.el.classList.toggle('current',i===swipe.index);if(i===swipe.index)slot.el.classList.remove('parked');const y=(i-swipe.index)*100;slot.el.style.transition=animate?`transform .46s ${SWIPE_EASE}`:'none';slot.el.style.transform=`translate3d(0,${y}%,0)`;}
+  for(const [i,slot] of swipe.slots){slot.el.classList.toggle('current',i===swipe.index);slot.frame.tabIndex=i===swipe.index?0:-1;if(i===swipe.index)slot.el.classList.remove('parked');const y=(i-swipe.index)*100;slot.el.style.transition=animate?`transform .46s ${SWIPE_EASE}`:'none';slot.el.style.transform=`translate3d(0,${y}%,0)`;}
 }
 async function swipeGo(step){
-  if(!swipe||swipe.moving)return;const to=swipe.index+step;if(to<0)return;
-  if(to>=swipe.list.length-4)swipeMore();
-  if(to>=swipe.list.length){await swipeMore();if(to>=swipe.list.length)return;}
-  if(swipe.comments)swipeComments(false);
-  swipe.moving=true;const old=swipe.slots.get(swipe.index);const ov=old&&swipeVideo(old);if(ov&&!ov.paused)ov.pause();
-  swipe.index=to;swipe.arrivedAt=performance.now();swipeEnsure();swipeRenderInfo();
-  requestAnimationFrame(()=>{swipePlace(true);setTimeout(()=>{if(!swipe)return;swipe.moving=false;swipePrune();swipePark();const cur=swipe.slots.get(swipe.index);if(cur?.ready)swipePlay(cur,true);},470);});
+  const session=swipe;if(!session||session.moving)return;
+  const from=session.index,to=from+step;if(to<0)return;
+  if(to>=session.list.length-4&&(!session.dataSaver||to>=session.list.length))swipeMore();
+  if(to>=session.list.length){await session.loading;if(swipe!==session||session.moving||session.index!==from||to>=session.list.length)return;}
+  const old=session.slots.get(from),ov=swipeVideo(old);
+  if(session.comments)swipeComments(false);
+  swipeEndSeek();swipeCloseQuality();
+  if(document.activeElement===old?.frame&&document.hasFocus())session.layer.focus({preventScroll:true});
+  if(old)old.frame.tabIndex=-1;
+  const quality=$('.bs-swipe-quality',session.ui);quality.disabled=true;quality.replaceChildren(new Option('清晰度',''));
+  session.moving=true;session.outgoing=from;
+  if(ov){if(Number.isFinite(ov.currentTime)&&!ov.ended)session.list[from].resumeAt=ov.currentTime;else delete session.list[from].resumeAt;if(!ov.paused)ov.pause();}
+  session.index=to;
+  swipeEnsure();swipeApplyPreferences();swipeRenderInfo();
+  const finish=()=>{if(swipe!==session)return;session.moving=false;session.outgoing=null;swipeEnsure();swipePark();const cur=session.slots.get(to);if(cur?.ready)swipePlay(cur,true);};
+  if(swipeStill()){swipePlace(false);finish();}
+  else requestAnimationFrame(()=>{if(swipe!==session)return;swipePlace(true);setTimeout(finish,470);});
 }
-// The current video, the one before it and the next two exist; anything further away is dropped (frames are whole
-// pages). The second one down starts once the current one shows a picture, or 600ms after arriving, whichever is first,
-// so quick swiping still finds the next two loaded.
+// Keep at most two full pages: current + next, or current + outgoing during the slide.
 function swipeEnsure(){
-  const cur=swipe.slots.get(swipe.index),ahead=cur?.ready||performance.now()-swipe.arrivedAt>=600?[swipe.index+2]:[];
-  clearTimeout(swipe.aheadTimer);if(!ahead.length)swipe.aheadTimer=setTimeout(()=>swipe&&swipeEnsure(),620);
-  for(const i of [swipe.index,swipe.index+1,swipe.index-1,...ahead]){if(i<0||i>=swipe.list.length||swipe.slots.has(i))continue;const s=swipeSlot(i);s.el.style.transform=`translate3d(0,${(i-swipe.index)*100}%,0)`;if(i!==swipe.index&&!swipe.moving)s.el.classList.add('parked');swipe.track.append(s.el);swipe.slots.set(i,s);}
+  const session=swipe,{index,slots,dataSaver,away,moving,outgoing}=session;
+  const indices=[index];
+  if(!dataSaver&&!away&&!document.hidden&&!memoryPressure){
+    const neighbour=moving?outgoing:index+1;
+    if(neighbour!=null&&neighbour>=0&&neighbour<session.list.length)indices.push(neighbour);
+  }
+  for(const [i,slot] of slots){
+    if(indices.includes(i))continue;
+    swipeDropSlot(slot);slots.delete(i);
+  }
+  for(const i of indices){if(i<0||i>=session.list.length||slots.has(i))continue;const s=swipeSlot(i);s.frame.tabIndex=i===index?0:-1;s.el.style.transform=`translate3d(0,${(i-index)*100}%,0)`;if(i!==index&&!session.moving)s.el.classList.add('parked');session.track.append(s.el);slots.set(i,s);}
 }
-function swipePrune(){for(const [i,slot] of swipe.slots)if(i<swipe.index-1||i>swipe.index+2){clearInterval(slot.timer);slot.frame.src='about:blank';slot.el.remove();swipe.slots.delete(i);}}
+function swipeDropSlot(slot){
+  if(gpu&&gpu.video===swipeVideo(slot)){gpu.stop();gpu=interpolator=null;}
+  clearInterval(slot.timer);slot.el.remove();
+}
+function swipeApplyPreferences(){
+  if(!swipe)return;
+  const saver=PREFS.swipeDataSaver===true;
+  if(swipe.dataSaver!==saver){
+    swipe.dataSaver=saver;
+    swipeEnsure();
+    const slot=swipe.slots.get(swipe.index);if(slot)slot.saverApplied=false;
+  }
+  const slot=swipe.slots.get(swipe.index),enabled=PREFS.swipeQualityControls===true;
+  if(!enabled)swipeCloseQuality();
+  $('.bs-swipe-quality',swipe.ui).hidden=!enabled;
+  if(slot)swipeSyncQuality(slot);
+  syncAccessibleCc(slot);
+  const video=swipeVideo(slot);if(video)syncFixedPlaybackRate(video,swipeKeyHeld===video);
+}
 async function swipeRenderInfo(){
   const item=swipe.list[swipe.index];if(!item)return;const ui=swipe.ui,token=item.bvid;ui.dataset.bvid=token;
   const o=item.owner,s=item.stat;
@@ -2519,6 +2826,7 @@ async function swipeRenderInfo(){
     if(d.ugc_season){const sea=$('.bs-swipe-season',ui);sea.hidden=false;sea.textContent=`合集 · ${d.ugc_season.title} · ${d.ugc_season.ep_count||''} 个视频 ›`;}
     const card=await swipeApi('https://api.bilibili.com/x/web-interface/card?mid='+d.owner.mid);
     if(swipe&&ui.dataset.bvid===token&&card?.data){$('.bs-swipe-fans',ui).textContent=`${swipeCount(card.data.follower)}粉丝 · ${swipeCount(card.data.like_num)}点赞`;if(card.data.following&&!item.touched){item.following=true;$('.bs-swipe-follow',ui).hidden=true;}}}
+  if(!swipe||swipe.ui!==ui||ui.dataset.bvid!==token)return;
   const r=rel?.data;if(r&&!item.touched){item.on={like:!!r.like,coin:!!r.coin,fav:!!r.favorite};for(const k of ['like','coin','fav'])$(`[data-swipe=${k}]`,ui).classList.toggle('on',item.on[k]);if(r.attention){item.following=true;$('.bs-swipe-follow',ui).hidden=true;}}
 }
 function swipeShowCount(item,k){const b=swipe&&$(`[data-swipe=${k}] small`,swipe.ui);if(b&&swipe.list[swipe.index]===item){const v=item.counts?.[k];b.textContent=v!=null?swipeCount(v):'';}}
@@ -2531,7 +2839,7 @@ async function swipeAction(kind,button){
   if(kind==='share'){native('copy-video-link',{url:`https://www.bilibili.com/video/${item.bvid}`});swipePop(button);toast('已复制视频链接');return;}
   if(kind==='more'){swipeToggleMore();return;}
   if(kind==='dm-toggle'){swipeDanmakuToggle(button);return;}
-  if(kind==='clean'){const on=!swipe.layer.classList.contains('clean');swipe.layer.classList.toggle('clean',on);button.setAttribute('aria-pressed',String(on));swipePop(button);swipeWake();return;}
+  if(kind==='clean'){const on=!swipe.layer.classList.contains('clean');swipe.layer.classList.toggle('clean',on);button.setAttribute('aria-pressed',String(on));syncAccessibleCc();swipePop(button);swipeWake();return;}
   if(!swipeCookie('DedeUserID')){toast('请先登录 B站');return;}
   const aid=item.aid,fail=j=>{toast(j?.message||'操作失败，请稍后再试');};let j;
   if(kind==='like'){const on=!item.on?.like;swipeMark(item,'like',on);swipePop(button);if(on){const n=item.counts?.like??0;swipeSvga(button,n>=1e3?'thumb':n>=100?'heart':'like',n>=100?'top':'center');}
@@ -2549,12 +2857,13 @@ async function swipeAction(kind,button){
 async function openSwipe(){
   // 安卓、Mac、iOS 没有单独的顶栏层，页面和顶栏在同一个文档里，精选也要能开
   if(swipe||!PAGE_VIEW||pageKind()!=='home')return;
-  const layer=document.createElement('div');layer.id='bs-swipe';layer.setAttribute('role','region');layer.setAttribute('aria-label','精选');
+  const layer=document.createElement('div');layer.id='bs-swipe';layer.tabIndex=-1;layer.setAttribute('role','region');layer.setAttribute('aria-label','精选');
   layer.innerHTML=`<div class="bs-swipe-track"></div>
 <div class="bs-swipe-chead"><button type="button" data-swipe="comments-close" aria-label="关闭评论"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div class="bs-swipe-ui">
  <div class="bs-swipe-edge"></div><div class="bs-swipe-peek"><i></i></div>
  <button type="button" class="bs-swipe-detail" data-swipe="detail">详情页 ›</button>
+ <select class="bs-swipe-quality" aria-label="清晰度" hidden disabled><option value="">清晰度</option></select>
  <div class="bs-swipe-shade"></div><div class="bs-swipe-nav"><button type="button" data-swipe="prev" aria-label="上一个"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" data-swipe="next" aria-label="下一个"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
  <form class="bs-swipe-dm" autocomplete="off"><button type="button" data-swipe="dm-toggle" class="bs-swipe-dm-toggle" aria-pressed="true" aria-label="弹幕开关">弹</button><input maxlength="100" placeholder="发个友善的弹幕见证当下" aria-label="发弹幕"><button type="submit" class="bs-swipe-dm-send">发送</button></form>
  <div class="bs-swipe-progress" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" tabindex="-1"><i></i><b></b><span></span></div>
@@ -2563,19 +2872,28 @@ async function openSwipe(){
 </div>`;
   if(!document.getElementById('bs-swipe-style')){const st=document.createElement('style');st.id='bs-swipe-style';st.textContent=SWIPE_CSS;(document.head||document.documentElement).append(st);}
   const homeScroll=scrollY;document.documentElement.append(layer);document.documentElement.dataset.bsSwipe='true';shadow?.host.setAttribute('data-swipe','');if(PAGE_VIEW&&!CHROME_HOST&&shadow)for(const a of $$('.primary-nav a[data-route]',shadow))a.dataset.route==='swipe'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
-  swipe={layer,track:$('.bs-swipe-track',layer),ui:$('.bs-swipe-ui',layer),list:[],seen:new Set(),page:0,index:0,slots:new Map(),wheelAt:0,moving:false,loading:false,arrivedAt:performance.now(),homeScroll};
-  native('swipe-state',{on:true});
-  layer.addEventListener('wheel',e=>{e.preventDefault();swipeWheel(e);},{passive:false});
-  layer.addEventListener('pointerdown',swipeHold);
-  swipeTouch(layer,e=>e.composedPath().some(n=>n.nodeType===1&&(n.matches('button,input,textarea,form,.bs-swipe-progress')||n.id==='commentapp')));
+  const session={layer,track:$('.bs-swipe-track',layer),ui:$('.bs-swipe-ui',layer),list:[],seen:new Set(),page:0,index:0,slots:new Map(),wheelAt:-Infinity,moving:false,loading:null,dataSaver:PREFS.swipeDataSaver===true,away:document.hidden||playbackSuspended,homeScroll};
+  swipe=session;$('.bs-swipe-quality',layer).hidden=PREFS.swipeQualityControls!==true;
+  layer.focus({preventScroll:true});native('swipe-state',{on:true});
+  layer.addEventListener('wheel',e=>{if(e.target.closest?.('.bs-swipe-quality'))return;e.preventDefault();swipeWheel(e);},{passive:false});
+  $('.bs-swipe-quality',layer).addEventListener('change',e=>{
+    const slot=swipe===session?session.slots.get(session.index):null;
+    const option=slot?.doc&&swipeQualityOptions(slot.doc).find(({value})=>value===e.target.value);
+    if(option){slot.saverApplied=true;option.item.click();}
+  });
+  layer.addEventListener('pointerdown',e=>{
+    if(!swipeTyping(e)&&!e.target.closest?.('.bs-swipe-progress'))layer.focus({preventScroll:true});
+    swipeHold(e);
+  });
+  swipeTouch(layer,e=>e.composedPath().some(n=>n.nodeType===1&&(n.matches('button,input,select,textarea,form,.bs-swipe-progress')||n.id==='commentapp')));
   layer.addEventListener('mousedown',e=>{if(e.target.closest?.('button'))e.preventDefault();});
   for(const t of ['pointermove','pointerdown','wheel','keydown'])layer.addEventListener(t,swipeWake,{passive:true});swipeWake();
   $('.bs-swipe-dm',layer).addEventListener('submit',swipeDanmakuSend);$('.bs-swipe-dm input',layer).addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.target.blur();}});
   swipeWireProgress($('.bs-swipe-progress',layer));
   for(const z of layer.querySelectorAll('.bs-swipe-edge,.bs-swipe-peek'))z.addEventListener('pointerenter',()=>native('swipe-header',{show:true}));
-  layer.addEventListener('click',e=>{const b=e.target.closest('[data-swipe]');if(!b)return;if(swipe.suppressClick){swipe.suppressClick=false;return;}const k=b.dataset.swipe;if(k==='prev')swipeGo(-1);else if(k==='next')swipeGo(1);else swipeAction(k,b);});
+  layer.addEventListener('click',e=>{const b=e.target.closest('[data-swipe]');if(!b||swipe!==session)return;if(swipe.suppressClick){swipe.suppressClick=false;return;}const k=b.dataset.swipe;if(k==='prev')swipeGo(-1);else if(k==='next')swipeGo(1);else swipeAction(k,b);});
   if(!swipeStill())layer.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});
-  await swipeMore();if(!swipe)return;
+  await swipeMore();if(swipe!==session)return;
   if(!swipe.list.length){toast('暂时拿不到推荐，请稍后再试');closeSwipe();return;}
   swipeFreeze();addEventListener('resize',swipeResized);
   swipeEnsure();swipePlace(false);swipePark();swipeRenderInfo();
@@ -2603,7 +2921,7 @@ function swipeToggleMore(){
 function swipeWake(){if(!swipe)return;swipe.layer.classList.remove('idle');clearTimeout(swipe.idleTimer);swipe.idleTimer=setTimeout(swipeIdle,3000);}
 function swipeIdle(){
   if(!swipe)return;const l=swipe.layer;
-  if(swipe.comments||l.querySelector('.bs-swipe-ui :is(button,form,.bs-swipe-progress,.bs-swipe-info):hover,.bs-swipe-dm:focus-within,.charging')){swipe.idleTimer=setTimeout(swipeIdle,1000);return;}
+  if(swipe.comments||l.querySelector('.bs-swipe-ui :is(button,select,form,.bs-swipe-progress,.bs-swipe-info):hover,.bs-swipe-dm:focus-within,.bs-swipe-quality:focus,.charging')){swipe.idleTimer=setTimeout(swipeIdle,1000);return;}
   l.classList.add('idle');
 }
 // The comment section is built from nested shadow roots; one sheet is adopted into each of them as they appear.
@@ -2636,8 +2954,10 @@ function swipeCommentTheme(d){const root=d.documentElement,dark=document.documen
   css+='html[data-bs-theme=dark] #commentapp{color:#eeeef0}';const st=d.createElement('style');st.id='bs-swipe-theme';st.textContent=css;(d.head||root).append(st);}
 // 评论 opens the video page's own comment section as a panel from the right; the video scales down to the space left.
 function swipeComments(open){
+  closeCommentImageMenu?.();
   if(!swipe)return;open=open??!swipe.comments;const item=swipe.list[swipe.index],d=swipeFrameDoc();
   if(open&&!d?.querySelector('#commentapp')){location.href=`https://www.bilibili.com/video/${item.bvid}/#comment`;return;}
+  if(!open&&document.activeElement===swipe.slots.get(swipe.index)?.frame&&d?.activeElement?.closest('#commentapp'))swipe.layer.focus({preventScroll:true});
   swipe.comments=open;const width=Math.round(Math.min(460,Math.max(360,innerWidth*.3)));
   swipe.layer.style.setProperty('--bs-cw',width+'px');swipe.layer.classList.toggle('comments',open);
   if(d){const root=d.documentElement,look=d.defaultView.getComputedStyle(root);root.style.setProperty('--bs-cw',width+'px');root.style.setProperty('--bs-ck',String((innerWidth-width)/innerWidth));root.classList.toggle('bs-swipe-comments',open);
@@ -2671,7 +2991,8 @@ function swipeWireProgress(bar){
     bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);});
 }
 function closeSwipe(){
-  if(!swipe)return;const s=swipe;swipe=null;removeEventListener('resize',swipeResized);clearTimeout(s.resizeTimer);clearTimeout(s.idleTimer);if(gpu&&[...s.slots.values()].some(x=>swipeVideo(x)===gpu.video)){gpu.stop();gpu=interpolator=null;}for(const slot of s.slots.values()){clearInterval(slot.timer);slot.frame.src='about:blank';}
+  if(swipe)closeCommentImageMenu?.();
+  if(!swipe)return;const s=swipe;swipeEndSeek();swipe=null;removeEventListener('resize',swipeResized);clearTimeout(s.resizeTimer);clearTimeout(s.idleTimer);clearTimeout(s.holdTimer);for(const slot of s.slots.values())swipeDropSlot(slot);s.slots.clear();syncAccessibleCc();
   delete document.documentElement.dataset.bsSwipe;shadow?.host.removeAttribute('data-swipe');if(PAGE_VIEW&&!CHROME_HOST&&shadow)for(const a of $$('.primary-nav a[data-route]',shadow))a.dataset.route==='home'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');scrollTo(0,s.homeScroll||0);native('swipe-state',{on:false});
   if(location.hash==='#swipe')history.replaceState(history.state,'',location.pathname+location.search);
   const done=()=>s.layer.remove();if(swipeStill())done();else s.layer.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).onfinish=done;
@@ -2681,22 +3002,71 @@ function closeSwipe(){
 // reached, and a view hidden by the host still reports itself visible; the host's tabHidden/tabShown calls drive it.
 // Away while another tab is shown or the page is hidden; the two are tracked apart because a view hidden by the host can
 // still get a 'visible' event during the switch, which must not count as coming back.
-function swipeAway(){if(!swipe)return;const away=!!(swipe.tabAway||document.hidden);if(away===!!swipe.away)return;swipe.away=away;swipe.layer.dataset.away=String(away);const slot=swipe.slots.get(swipe.index),v=slot&&swipeVideo(slot);if(!v)return;
-  if(away){if(!v.paused){swipe.resumeOnShow=true;swipePlay(slot,false);}}else if(swipe.resumeOnShow){swipe.resumeOnShow=false;swipePlay(slot,true);}}
+function swipeAway(){if(!swipe)return;const away=!!(swipe.tabAway||document.hidden||playbackSuspended);if(away===!!swipe.away)return;swipe.away=away;swipe.layer.dataset.away=String(away);swipeEnsure();const slot=swipe.slots.get(swipe.index),v=slot&&swipeVideo(slot);if(!v)return;
+  if(away){swipeEndSeek();if(!v.paused){swipe.resumeOnShow=true;swipePlay(slot,false);}}else if(swipe.resumeOnShow){swipe.resumeOnShow=false;swipePlay(slot,true);}}
 document.addEventListener('visibilitychange',()=>swipeAway());
 function syncSwipeHash(){if(!PAGE_VIEW)return;if(location.hash==='#swipe'&&pageKind()==='home')openSwipe();else if(swipe&&location.hash!=='#swipe')closeSwipe();}
-document.addEventListener('keydown',e=>{if(!swipe||e.target?.closest?.('input,textarea,[contenteditable=true]'))return;
-  if(e.key===' '){e.preventDefault();if(!e.repeat)swipeTogglePlay();}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();swipeGo(e.key==='ArrowDown'?1:-1);}else if(e.key==='Escape'&&swipe.comments){e.preventDefault();swipeComments(false);}else if(e.key==='Escape'&&!document.fullscreenElement){e.preventDefault();closeSwipe();}},true);
-// 精选：← → 快退快进 5 秒，按住 → 按设置的倍速快进（和视频页一样），其余快捷键交给当前这条视频的播放器
-let swipeKeyHeld=false,swipeKeyRate=1;
+// ↑/↓ switch videos. ←/→ seek 5 seconds, while holding → temporarily speeds up the same video.
+let swipeKeyPending=null,swipeKeyHeld=null,swipeKeyRate=1;
 function swipeSeek(d){const v=swipeCurrentVideo();if(!v)return;v.currentTime=Math.max(0,Math.min((v.duration||1e9)-.2,v.currentTime+d));}
-document.addEventListener('keydown',e=>{if(!swipe||e.target?.closest?.('input,textarea,[contenteditable=true]')||e.ctrlKey||e.altKey||e.metaKey)return;
-  if(e.key==='ArrowLeft'){e.preventDefault();swipeSeek(-5);return;}
-  if(e.key==='ArrowRight'){e.preventDefault();if(e.repeat){if(!swipeKeyHeld){const v=swipeCurrentVideo();if(v){swipeKeyHeld=true;swipeKeyRate=v.playbackRate;v.playbackRate=(Number(PREFS.holdSpeed)||200)/100;}}}return;}
-  if([' ','ArrowUp','ArrowDown','Escape','Shift','Control','Alt','Meta','Tab'].includes(e.key))return;
+function swipeTyping(e){
+  return e.composedPath().some(node=>node.nodeType===1&&(node.isContentEditable||node.matches(
+    'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="combobox"],[role="listbox"],[role="slider"],[role="spinbutton"]')));
+}
+const swipeArrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+function swipeKeyFiltered(e){return e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||swipeTyping(e);}
+function swipeEndSeek(source){
+  if(source&&source!==swipeKeyPending)return;
+  swipeKeyPending=null;
+  const held=swipeKeyHeld;if(!held)return;
+  swipeKeyHeld=null;held.playbackRate=swipeKeyRate;syncFixedPlaybackRate(held);
+}
+function swipeHandleKey(e,inPanel=false,fullscreen=document.fullscreenElement){
+  if(!swipe||swipe.away||swipeKeyFiltered(e))return false;
+  const {key}=e;
+  if(inPanel&&key!=='Escape'||key==='Escape'&&!swipe.comments&&fullscreen)return false;
+  if(!swipeArrows.includes(key)&&key!==' '&&key!=='Escape')return false;
+  if(key===' '&&e.composedPath().some(n=>n.matches?.('button,[role="button"]')))return false;
+  e.preventDefault();e.stopImmediatePropagation();applySwipeKey(key,e.repeat,'page');
+  return true;
+}
+function applySwipeKey(key,repeat,source){
+  swipeWake();
+  if(key==='Escape'){if(swipe.comments)swipeComments(false);else closeSwipe();}
+  else if(key===' '){if(!repeat)swipeTogglePlay();}
+  else if(key==='ArrowUp'||key==='ArrowDown'){if(!repeat)swipeGo(key==='ArrowDown'?1:-1);}
+  else if(key==='ArrowLeft')swipeSeek(-5);
+  else if(!repeat){swipeEndSeek();swipeKeyPending=source;}
+  else if(swipeKeyPending===source&&!swipeKeyHeld){
+    const v=swipeCurrentVideo();if(v){swipeKeyHeld=v;swipeKeyRate=v.playbackRate;v.playbackRate=(Number(PREFS.holdSpeed)||200)/100;}
+  }
+}
+function swipeReleaseKey(e,inPanel=false){
+  if(e.key!=='ArrowRight'||swipeKeyPending!=='page')return;
+  const accepted=!inPanel&&!swipeKeyFiltered(e);
+  if(accepted){e.preventDefault();e.stopImmediatePropagation();}
+  finishSwipeRight('page',accepted);
+}
+function finishSwipeRight(source,accepted){
+  if(swipeKeyPending!==source)return;
+  const seek=accepted&&!swipeKeyHeld;
+  swipeEndSeek(source);if(seek)swipeSeek(5);
+}
+function swipeChromeKey(key,action,repeat){
+  if(!CONTENT_VIEW||!swipe||swipe.away)return;
+  if(action==='cancel'){swipeEndSeek('chrome');return;}
+  if(!swipeArrows.includes(key))return;
+  if(action==='down')applySwipeKey(key,repeat,'chrome');
+  else if(action==='up'&&key==='ArrowRight')finishSwipeRight('chrome',true);
+}
+document.addEventListener('keydown',e=>{
+  if(!swipe||swipe.away||swipeHandleKey(e)||e.defaultPrevented||e.isComposing||e.keyCode===229||swipeTyping(e)||e.ctrlKey||e.altKey||e.metaKey)return;
+  if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Shift','Control','Alt','Meta','Tab'].includes(e.key))return;
   const doc=swipeFrameDoc();if(!doc)return;
-  try{(doc.querySelector('.bpx-player-container')||doc).dispatchEvent(new KeyboardEvent('keydown',{key:e.key,code:e.code,keyCode:e.keyCode,which:e.which,shiftKey:e.shiftKey,bubbles:true,cancelable:true}));}catch{}},true);
-document.addEventListener('keyup',e=>{if(!swipe||e.key!=='ArrowRight')return;e.preventDefault();const v=swipeCurrentVideo();if(swipeKeyHeld){swipeKeyHeld=false;if(v)v.playbackRate=swipeKeyRate;}else swipeSeek(5);},true);
+  try{(doc.querySelector('.bpx-player-container')||doc).dispatchEvent(new KeyboardEvent('keydown',{key:e.key,code:e.code,keyCode:e.keyCode,which:e.which,shiftKey:e.shiftKey,bubbles:true,cancelable:true}));}catch{}
+},true);
+document.addEventListener('keyup',e=>swipeReleaseKey(e),true);
+window.addEventListener('blur',()=>swipeEndSeek('page'));
 // The header's 精选 link takes the route indicator while the feed is open.
 // While the feed is open the header tucks away; the grip at the top (or the very top edge) brings it back, and it
 // tucks again once the pointer leaves it with nothing of its own open.
@@ -2705,8 +3075,11 @@ function setSwipeActive(on){if(!CHROME_VIEW||!shadow)return;swipeOn=!!on;shadow.
   const c=$('#chrome',shadow);if(c&&!c.dataset.swipeWired){c.dataset.swipeWired='1';c.addEventListener('pointerenter',()=>clearTimeout(swipeTuckTimer));c.addEventListener('pointerleave',()=>swipeTuckSoon(450));}
   swipeTuck(swipeOn&&PREFS.swipeBorderless!==false);}
 function swipeTuck(on){clearTimeout(swipeTuckTimer);swipeTucked=on;shadow.host.toggleAttribute('data-swipe-tuck',on);reportChromeLayout();}
-function swipeHeaderBusy(){const open=q=>{const el=$(q,shadow);if(!el||el.hidden)return false;const look=getComputedStyle(el);return look.display!=='none'&&look.visibility!=='hidden'&&Number(look.opacity)>0&&look.pointerEvents!=='none';};
-  return ['#search-panel','#favorites-panel','#account-card','#messages-menu','#header-categories','.account-manager'].some(open)||!!shadow.activeElement?.closest?.('#chrome input')||$('#chrome',shadow)?.matches(':hover');}
+function swipeHeaderMenuOpen(){return $('.back',shadow)?.getAttribute('aria-expanded')==='true'||['#search-panel','#favorites-panel','#account-card','#messages-menu','.account-manager'].some(q=>{
+  const el=$(q,shadow);if(!el||el.hidden)return false;const look=getComputedStyle(el);
+  return look.display!=='none'&&look.visibility!=='hidden'&&look.opacity!=='0'&&look.pointerEvents!=='none';
+});}
+function swipeHeaderBusy(){return swipeHeaderMenuOpen()||!!shadow.activeElement?.closest?.('#chrome input')||$('#chrome',shadow)?.matches(':hover');}
 function swipeTuckSoon(ms){clearTimeout(swipeTuckTimer);if(PREFS.swipeBorderless===false)return;swipeTuckTimer=setTimeout(()=>{if(!swipeOn)return;if(swipeHeaderBusy())swipeTuckSoon(600);else swipeTuck(true);},ms);}
 function revealSwipeHeader(){if(!CHROME_VIEW||!swipeOn)return;if(swipeTucked)swipeTuck(false);swipeTuckSoon(1600);}
 const SWIPE_CSS=`/* The home page under the feed is not seen: without boxes its scripts' measurements cost nothing while the window is resized. */
@@ -2720,7 +3093,7 @@ html[data-bs-swipe-borderless=false]:not([data-bs-mobile=true]) #bs-swipe{top:va
 #bs-swipe .bs-swipe-wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:rgba(255,255,255,.75);font-size:13px}
 #bs-swipe .bs-swipe-wait svg{width:44px;height:44px}
 #bs-swipe iframe{position:absolute;left:0;top:0;width:var(--bs-fw,100%);height:var(--bs-fh,100%);border:0;opacity:0;transition:opacity .25s ease}
-#bs-swipe .bs-swipe-slot.ready iframe{opacity:1}#bs-swipe .bs-swipe-slot.current iframe{width:100%;height:100%}#bs-swipe .bs-swipe-slot.ready .bs-swipe-wait{display:none}
+#bs-swipe .bs-swipe-slot.ready iframe{opacity:1}#bs-swipe .bs-swipe-slot.current iframe{width:100%;height:100%}#bs-swipe .bs-swipe-slot:not(.current.ready) iframe{pointer-events:none}#bs-swipe .bs-swipe-slot.ready .bs-swipe-wait{display:none}
 #bs-swipe .bs-swipe-ui{position:absolute;inset:0;pointer-events:none;transition:right .46s cubic-bezier(.32,.72,0,1)}
 #bs-swipe.comments .bs-swipe-ui{right:var(--bs-cw,400px)}
 #bs-swipe .bs-swipe-chead{position:absolute;top:12px;right:14px;z-index:1;color:var(--bs-ctext,#18191c);transform:translateX(calc(var(--bs-cw,400px) + 14px));transition:transform .46s cubic-bezier(.32,.72,0,1)}
@@ -2734,6 +3107,8 @@ html[data-bs-swipe-borderless=false]:not([data-bs-mobile=true]) #bs-swipe{top:va
 #bs-swipe .bs-swipe-peek i{margin-top:8px;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:width .28s cubic-bezier(.23,1,.32,1),background-color .2s,transform .28s cubic-bezier(.23,1,.32,1)}
 #bs-swipe .bs-swipe-peek:hover i{width:64px;background:rgba(255,255,255,.85);transform:translateY(2px)}
 #bs-swipe .bs-swipe-detail{position:absolute;top:18px;right:16px;padding:6px 12px;border:0;border-radius:999px;background:rgba(0,0,0,.45);font-size:13px}
+#bs-swipe .bs-swipe-quality{position:absolute;top:18px;right:110px;max-width:148px;padding:5px 10px;border:1px solid #fff4;border-radius:999px;background:#171719d9;color:#fff;font:inherit;font-size:13px;pointer-events:auto;color-scheme:dark}
+#bs-swipe .bs-swipe-quality:disabled{opacity:.6}
 #bs-swipe .bs-swipe-nav{position:absolute;right:18px;top:42%;transform:translateY(-50%);display:grid;gap:8px}
 #bs-swipe .bs-swipe-nav button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(0,0,0,.4);transition:background .18s,transform .18s}#bs-swipe .bs-swipe-nav svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bs-swipe .bs-swipe-shade{position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(to top,rgba(0,0,0,.62),rgba(0,0,0,0))}
@@ -2782,8 +3157,8 @@ html[data-bs-swipe-borderless=false]:not([data-bs-mobile=true]) #bs-swipe{top:va
 #bs-swipe .bs-swipe-svga.center{width:92px;height:92px;left:calc(50% - 46px);top:calc(50% - 46px)}
 #bs-swipe .bs-swipe-svga.top{width:120px;height:120px;left:calc(50% - 60px);bottom:calc(50% - 6px)}
 #bs-swipe .bs-swipe-ui>:is(.bs-swipe-detail,.bs-swipe-nav,.bs-swipe-shade,.bs-swipe-info,.bs-swipe-progress,.bs-swipe-actions),#bs-swipe .bs-swipe-actions>button{transition:opacity .3s ease,visibility 0s}
-#bs-swipe.idle .bs-swipe-ui>:is(.bs-swipe-detail,.bs-swipe-nav,.bs-swipe-shade,.bs-swipe-info,.bs-swipe-progress,.bs-swipe-actions,.bs-swipe-dm),
-#bs-swipe.clean .bs-swipe-ui>:is(.bs-swipe-detail,.bs-swipe-nav,.bs-swipe-shade,.bs-swipe-info,.bs-swipe-progress,.bs-swipe-dm),
+#bs-swipe.idle .bs-swipe-ui>:is(.bs-swipe-detail,.bs-swipe-quality,.bs-swipe-nav,.bs-swipe-shade,.bs-swipe-info,.bs-swipe-progress,.bs-swipe-actions,.bs-swipe-dm),
+#bs-swipe.clean .bs-swipe-ui>:is(.bs-swipe-detail,.bs-swipe-quality,.bs-swipe-nav,.bs-swipe-shade,.bs-swipe-info,.bs-swipe-progress,.bs-swipe-dm),
 #bs-swipe.clean .bs-swipe-actions>button:not(.bs-swipe-clean){opacity:0!important;visibility:hidden!important;transition:opacity .3s ease,visibility 0s .3s!important}
 #bs-swipe.idle .bs-swipe-peek i{opacity:0}
 #bs-swipe .bs-swipe-clean .bs-eye-shut,#bs-swipe .bs-swipe-clean[aria-pressed=true] .bs-eye-open{display:none}#bs-swipe .bs-swipe-clean[aria-pressed=true] .bs-eye-shut{display:inline}
@@ -2802,6 +3177,111 @@ function filterComments(host){
       if(el.shadowRoot)walk(el.shadowRoot);}};
   walk(host.shadowRoot);
 }
+const VIDEO_COMMENT_LAYOUT='(max-width: 1060px)';
+let videoCommentsTabs,videoCommentsMedia;
+function removeVideoCommentsTabs(){
+  if(!videoCommentsTabs)return;
+  const {comments,placeholder,panel,bar}=videoCommentsTabs;
+  if(comments.parentNode===panel&&placeholder.parentNode){
+    if(comments.isConnected&&placeholder.isConnected&&typeof placeholder.parentNode.moveBefore==='function')placeholder.parentNode.moveBefore(comments,placeholder);
+    else placeholder.before(comments);
+  }
+  placeholder.remove();bar.remove();panel.remove();videoCommentsTabs=null;
+}
+function syncVideoCommentsTabs(kind=pageKind()){
+  if(!PAGE_VIEW||PREFS.videoCommentsTabs!==true||kind!=='video'){removeVideoCommentsTabs();return;}
+  if(!videoCommentsMedia){
+    videoCommentsMedia=matchMedia(VIDEO_COMMENT_LAYOUT);
+    videoCommentsMedia.addEventListener('change',()=>syncVideoCommentsTabs());
+  }
+  if(videoCommentsMedia.matches){removeVideoCommentsTabs();return;}
+  const layout=document.querySelector('.video-container-v1,.video-container-v2,.video-container');
+  const left=layout?.querySelector(':scope > .left-container'),right=layout?.querySelector(':scope > .right-container');
+  const state=videoCommentsTabs;
+  // If the site mounted a new comment area or replaced a column, use its new component.
+  const incoming=left?.querySelector('#commentapp');
+  if(state&&(state.right!==right||!state.placeholder.isConnected||!state.panel.isConnected||state.comments.parentNode!==state.panel||incoming)){
+    if(incoming)state.placeholder.remove();
+    removeVideoCommentsTabs();
+  }
+  if(videoCommentsTabs){videoCommentsTabs.syncHash();return;}
+  const comments=incoming||left?.querySelector('#commentapp');
+  if(!right||!comments)return;
+  const placeholder=document.createComment('Bili-Space comment position');
+  comments.before(placeholder);
+  const bar=document.createElement('div'),panel=document.createElement('div');
+  bar.id='bili-space-comment-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','视频右栏');
+  bar.innerHTML='<button type="button" role="tab" id="bs-video-intro-tab">简介</button><button type="button" role="tab" id="bs-video-comments-tab" aria-controls="bs-video-comments-panel">评论</button>';
+  panel.id='bs-video-comments-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','bs-video-comments-tab');panel.tabIndex=0;
+  right.prepend(bar,panel);
+  if(typeof panel.moveBefore==='function')panel.moveBefore(comments,null);
+  else panel.append(comments);
+  const tabs=[...bar.children];
+  const select=index=>{
+    panel.hidden=index!==1;bar.dataset.tab=index===1?'comments':'intro';
+    tabs.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(index===i));tab.tabIndex=index===i?0:-1;});
+  };
+  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>select(i)));
+  bar.addEventListener('keydown',e=>{
+    if(!tabs.includes(e.target)||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    const i=e.key==='Home'?0:e.key==='End'?1:1-tabs.indexOf(e.target);select(i);tabs[i].focus();
+  });
+  let hash;
+  const syncHash=()=>{if(hash===location.hash)return;hash=location.hash;if(/^#(?:comment|reply)/i.test(hash))select(1);};
+  videoCommentsTabs={comments,placeholder,panel,bar,right,syncHash};
+  select(0);syncHash();watchI18n(bar);
+}
+
+const COMMENT_IMAGE_PATH=/^\/bfs\/(?:new_dyn|album|comment)\/[\w./-]+\.(?:avif|webp|jpe?g|png|gif|bmp)(?:@[^/?#]*)?$/i;
+function commentImageUrl(event){
+  const path=event.composedPath();
+  const image=path.find(el=>el?.tagName==='IMG');
+  if(!image||!path.some(el=>el?.id==='commentapp'||el?.localName==='bili-comments'||el?.localName==='bili-photoswipe'))return '';
+  try{
+    const url=new URL(image.currentSrc||image.src,image.ownerDocument.baseURI);
+    if(!/^https?:$/.test(url.protocol)||url.username||url.password||url.port||!/^i\d+\.hdslb\.com$/i.test(url.hostname)||!COMMENT_IMAGE_PATH.test(url.pathname))return '';
+    return 'https://'+url.hostname+url.pathname.split('@')[0];
+  }catch{return '';}
+}
+const postCommentImageSave=(()=>{
+  try{const view=window.chrome.webview;return view.postMessage.bind(view);}catch{return null;}
+})();
+let closeCommentImageMenu;
+function installCommentImageMenu(doc,isActive=()=>true){
+  if(NATIVE_PLATFORM!=='windows')return;
+  doc.addEventListener('contextmenu',e=>{
+    closeCommentImageMenu?.();
+    if(PREFS.saveCommentImages!==true||!isActive()||e.defaultPrevented)return;
+    const url=commentImageUrl(e);if(!url)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const win=doc.defaultView,focus=doc.activeElement;
+    const menu=doc.createElement('div');menu.id='bili-space-comment-image-menu';menu.setAttribute('popover','manual');
+    menu.style.cssText='position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483647';
+    const button=doc.createElement('button');button.type='button';button.textContent=translateText('保存图片…');
+    button.style.cssText='display:block;text-align:left;cursor:pointer;color:var(--text1,#161618);background:var(--bg1,#fafafa);border:1px solid var(--line_regular,#909399);border-radius:8px;padding:9px 14px;font:inherit;box-shadow:0 4px 16px #0004;visibility:visible';
+    menu.append(button);doc.documentElement.append(menu);
+    try{menu.showPopover?.();}catch{}
+    const left=Math.max(0,Math.min(e.clientX,win.innerWidth-menu.offsetWidth-4));
+    const top=Math.max(0,Math.min(e.clientY,win.innerHeight-menu.offsetHeight-4));
+    menu.style.left=left+'px';menu.style.top=top+'px';
+    const controller=new AbortController();
+    const options={capture:true,signal:controller.signal};
+    const close=(restore=false)=>{controller.abort();menu.remove();closeCommentImageMenu=null;if(restore&&focus?.isConnected)focus.focus({preventScroll:true});};
+    closeCommentImageMenu=close;
+    button.addEventListener('click',event=>{
+      close(true);
+      if(event.isTrusted&&e.isTrusted&&PREFS.saveCommentImages===true&&isActive()&&typeof PLUGIN_TOKEN==='string')postCommentImageSave?.({type:'save-comment-image',url,token:PLUGIN_TOKEN});
+    });
+    doc.addEventListener('pointerdown',event=>{if(!event.composedPath().includes(menu))close();},options);
+    win.addEventListener('scroll',()=>close(),options);
+    win.addEventListener('resize',()=>close(),options);
+    win.addEventListener('blur',()=>close(),options);
+    doc.addEventListener('keydown',event=>{if(event.key==='Escape'||event.key==='Tab'){event.preventDefault();event.stopImmediatePropagation();close(true);}},options);
+    button.focus({preventScroll:true});
+  },true);
+}
+
 let commentBlockWasOn=false;
 if(CONTENT_VIEW)setInterval(()=>{const on=!!commentBlockActive();if(!on&&!commentBlockWasOn)return;commentBlockWasOn=on;for(const host of document.querySelectorAll('bili-comments'))filterComments(host);},800);
 // UP 主更新通知: the header layer (always alive, signed in) checks the followed-video feed every four minutes and hands
@@ -2990,13 +3470,14 @@ function tabContent(tab=currentTab){
     return `<h2>网络代理</h2><p class="subtitle">Mihomo · 仅代理客户端</p><div class="row"><label for="proxy-switch">代理开关<span class="hint">更改后重启客户端</span></label><input id="proxy-switch" type="checkbox" data-action="proxy-toggle" ${on?'checked':''}></div><div class="note" id="proxy-status">${escapeHtml(proxyLine())}</div><div class="row"><label for="proxy-node">当前节点</label><select id="proxy-node" aria-label="代理节点"></select></div>${toggle('proxyAll','全局代理','所有客户端流量通过代理')}<div class="actions"><button class="link" id="proxy-free">用内置免费节点</button><button class="link" id="proxy-import">导入 Clash 配置…</button><button class="link" id="proxy-check">检测出口地区</button></div><div class="note" id="proxy-region">尚未检测</div><div class="note">节点出口需符合番剧授权地区。免费节点来源不受信任，请勿用于敏感账户。</div>`;
   }
   if(tab==='header')return `<h2>顶部栏</h2>${HEADER_ITEMS.map(([key,label])=>toggle(key,label,'')).join('')}<div class="actions"><button id="header-reset" class="link">恢复顶部默认布局</button></div>`;
-  if(LOOK_TABS.includes(tab))return `<h2>${tabs[tab][0]}</h2><div class="row"><label for="pref-language">语言 · Language</label><select id="pref-language" data-pref="language" data-i18n-skip>${LANGUAGES.map(([k,n])=>`<option value="${k}">${escapeHtml(n)}</option>`).join('')}</select></div><div class="section-label">顶部栏与投稿</div>${HEADER_ITEMS.map(([key,label])=>toggle(key,label,'')).join('')}<div class="actions"><button id="header-reset" class="link">恢复顶部默认布局</button></div>${toggle('showChannels','显示网页分区导航栏','网页原有的动态、热门、番剧等分区；开启磨砂后同步适配')}${toggle('avatarFollowList','点头像进关注列表','关掉后点头像进个人空间；个人空间也可以从头像卡片进')+toggle('logoAutoHide','自动隐藏 Logo','只在首页显示')+toggle('blacklistButtons','显示拉黑按钮','首页卡片和视频页 UP 主旁边的「拉黑」')+toggle('cornerAutoHide','左下角按钮半透明','设置和投稿按钮平时半透明，鼠标移过去变清楚')}<div class="row"><label for="pref-feedColumns">首页每行最少视频数<span class="hint">窗口变宽时仍会自动增加</span></label><select id="pref-feedColumns" data-pref="feedColumns"><option value="0">自动适应窗口</option>${[2,3,4,5,6,7,8].map(n=>`<option value="${n}">至少 ${n} 个</option>`).join('')}</select></div><div class="row"><label for="pref-feedMargin">首页两边留白<span class="hint">推荐视频两边空出来的宽度</span></label><select id="pref-feedMargin" data-pref="feedMargin">${[['auto','默认'],['64','宽松'],['32','适中'],['16','紧凑'],['8','最窄']].map(([v,t])=>`<option value="${v}">${t}${v==='auto'?'':' · '+v+'px'}</option>`).join('')}</select></div>${toggle('trafficLights','使用红绿灯窗口按钮','')}${toggle('showClock','显示时间','Logo 左侧')}${toggle('videoLinkButton','视频页显示复制链接','顶栏 Logo 左侧，点击复制当前视频链接')}${toggle('videoLinkCompact','复制链接变小','只显示圆角链接图标，不显示网址')}<div class="row"><label for="pref-watchlaterOpen">稍后再看的视频<span class="hint">从稍后再看里打开视频时</span></label><select id="pref-watchlaterOpen" data-pref="watchlaterOpen"><option value="list">保留稍后再看列表</option><option value="video">跳转到普通视频页</option></select></div>${NATIVE_PLATFORM==='windows'?toggle('videoDock','视频坞','点开的视频放在视频坞里，可以边看边逛、在几个视频之间切换；关掉后视频直接在当前页面播放，视频坞、多视频切换和首页预加载都一起关掉'):''}${toggle('pipDanmaku','画中画弹幕','')}${range('pipDanmakuMinWidth','弹幕显示最小宽度',320,1200,'px')}<div class="row"><label for="pref-closeAction">关闭窗口 / Ctrl+W</label><select id="pref-closeAction" data-pref="closeAction"><option value="tray">隐藏到托盘</option><option value="exit">直接退出</option></select></div><div class="row"><label for="pref-videoLoadingMode">加载动画结束时机</label><select id="pref-videoLoadingMode" data-pref="videoLoadingMode"><option value="page">页面就绪</option><option value="video">视频画面就绪</option></select></div>${toggle('clipboardAutoOpen','剪贴板视频提示','检测新复制的 BV 号或视频链接，确认后跳转')}${toggle('upNotify','UP 主更新通知','关注的 UP 主发新视频时，在屏幕右下角提醒')}${toggle('dynamicCards','关注动态卡片','动态页排成卡片网格，一屏看更多')}${toggle('swipeBorderless','精选无边框','刷精选时自动收起顶栏，鼠标移到顶部再出来；关掉后顶栏一直在，视频在顶栏下面')}${toggle('experimentalFrost','测试版磨砂','按钮与主页卡片使用跟随主题和强调色的磨砂材质')}${toggle('experimentalBounce','弹性按钮','鼠标移到客户端按钮上时轻轻弹一下')}${toggle('experimentalFullscreenMotion','全屏动画（实验性）','进出全屏时视频从原位放大、缩回；仍可能闪烁')}<div class="section-label">主题 / APPEARANCE</div><div class="themes">${[['light','浅色'],['dark','深色'],['system','跟随系统']].map(([id,title])=>`<button class="theme" data-theme-choice="${id}" aria-pressed="${PREFS.theme===id}"><div class="mini ${id==='system'?'auto':id}"><i></i><em></em></div><span>${title}</span></button>`).join('')}</div><div class="row"><label for="pref-accent">强调色</label><input id="pref-accent" data-pref="accent" type="color" value="${PREFS.accent}"></div>${toggle('font','抖音美好体','')}${range('settingsZoom','设置界面字号',80,160,'%')}${range('zoom','窗口缩放',75,200,'%')}${toggle('autoZoom','最大化 / 全屏时自动放大','')}<div class="row"><label for="pref-autoZoomTarget">全屏放大档位<span class="hint">数值越小，界面越大</span></label><select id="pref-autoZoomTarget" data-pref="autoZoomTarget"><option value="1100">超大 · 1100</option><option value="1280">舒适 · 1280</option><option value="1440">标准 · 1440</option><option value="1600">紧凑 · 1600</option><option value="1920">更紧凑 · 1920</option><option value="2240">超紧凑 · 2240</option><option value="2560">最紧凑 · 2560</option></select></div>${tabContent('progress')}`;
+  if(LOOK_TABS.includes(tab))return `<h2>${tabs[tab][0]}</h2><div class="row"><label for="pref-language">语言 · Language</label><select id="pref-language" data-pref="language" data-i18n-skip>${LANGUAGES.map(([k,n])=>`<option value="${k}">${escapeHtml(n)}</option>`).join('')}</select></div><div class="section-label">顶部栏与投稿</div>${HEADER_ITEMS.map(([key,label])=>toggle(key,label,'')).join('')}<div class="actions"><button id="header-reset" class="link">恢复顶部默认布局</button></div>${toggle('showChannels','显示网页分区导航栏','网页原有的动态、热门、番剧等分区；开启磨砂后同步适配')}${toggle('avatarFollowList','点头像进关注列表','关掉后点头像进个人空间；个人空间也可以从头像卡片进')+toggle('logoAutoHide','自动隐藏 Logo','只在首页显示')+toggle('blacklistButtons','显示拉黑按钮','首页卡片和视频页 UP 主旁边的「拉黑」')+toggle('cornerAutoHide','左下角按钮半透明','设置和投稿按钮平时半透明，鼠标移过去变清楚')}<div class="row"><label for="pref-feedColumns">首页每行最少视频数<span class="hint">窗口变宽时仍会自动增加</span></label><select id="pref-feedColumns" data-pref="feedColumns"><option value="0">自动适应窗口</option>${[2,3,4,5,6,7,8].map(n=>`<option value="${n}">至少 ${n} 个</option>`).join('')}</select></div><div class="row"><label for="pref-feedFixedColumns">首页每行固定视频数<span class="hint">调节视频卡片大小，优先于每行最少视频数</span></label><select id="pref-feedFixedColumns" data-pref="feedFixedColumns"><option value="0">随窗口调整</option>${[2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n} 个</option>`).join('')}</select></div><div class="row"><label for="pref-feedMargin">首页两边留白<span class="hint">推荐视频两边空出来的宽度</span></label><select id="pref-feedMargin" data-pref="feedMargin">${[['auto','默认'],['64','宽松'],['32','适中'],['16','紧凑'],['8','最窄']].map(([v,t])=>`<option value="${v}">${t}${v==='auto'?'':' · '+v+'px'}</option>`).join('')}</select></div>${toggle('trafficLights','使用红绿灯窗口按钮','')}${toggle('showClock','显示时间','Logo 左侧')}${toggle('videoLinkButton','视频页显示复制链接','顶栏 Logo 左侧，点击复制当前视频链接')}${toggle('videoLinkCompact','复制链接变小','只显示圆角链接图标，不显示网址')}<div class="row"><label for="pref-watchlaterOpen">稍后再看的视频<span class="hint">从稍后再看里打开视频时</span></label><select id="pref-watchlaterOpen" data-pref="watchlaterOpen"><option value="list">保留稍后再看列表</option><option value="video">跳转到普通视频页</option></select></div>${NATIVE_PLATFORM==='windows'?toggle('videoDock','视频坞','点开的视频放在视频坞里，可以边看边逛、在几个视频之间切换；关掉后视频直接在当前页面播放，视频坞、多视频切换和首页预加载都一起关掉'):''}${WINDOWS_NATIVE_PIP?toggle('nativePip','系统画中画','播放小窗独立悬浮，主窗口保持打开'):''}${toggle('pipDanmaku','画中画弹幕','')}${range('pipDanmakuMinWidth','弹幕显示最小宽度',320,1200,'px')}<div class="row"><label for="pref-closeAction">关闭窗口 / Ctrl+W</label><select id="pref-closeAction" data-pref="closeAction"><option value="tray">隐藏到托盘</option><option value="exit">直接退出</option></select></div>${NATIVE_PLATFORM==='windows'?toggle('bossHotkey','老板键','按 Alt+Q 隐藏或恢复窗口'): ''}<div class="row"><label for="pref-videoLoadingMode">加载动画结束时机</label><select id="pref-videoLoadingMode" data-pref="videoLoadingMode"><option value="page">页面就绪</option><option value="video">视频画面就绪</option></select></div>${toggle('clipboardAutoOpen','剪贴板视频提示','检测新复制的 BV 号或视频链接，确认后跳转')}${toggle('upNotify','UP 主更新通知','关注的 UP 主发新视频时，在屏幕右下角提醒')}${toggle('dynamicCards','关注动态卡片','动态页排成卡片网格，一屏看更多')}${toggle('swipeBorderless','精选无边框','刷精选时自动收起顶栏，鼠标移到顶部再出来；关掉后顶栏一直在，视频在顶栏下面')}${toggle('swipeQualityControls','精选清晰度按钮','在精选视频上显示清晰度选择')}${toggle('swipeDataSaver','精选省流模式','只加载当前视频，并优先使用 480P 或更低清晰度')}${toggle('experimentalFrost','测试版磨砂','按钮与主页卡片使用跟随主题和强调色的磨砂材质')}${toggle('experimentalBounce','弹性按钮','鼠标移到客户端按钮上时轻轻弹一下')}${toggle('experimentalFullscreenMotion','全屏动画（实验性）','进出全屏时视频从原位放大、缩回；仍可能闪烁')}<div class="section-label">主题 / APPEARANCE</div><div class="themes">${[['light','浅色'],['dark','深色'],['system','跟随系统']].map(([id,title])=>`<button class="theme" data-theme-choice="${id}" aria-pressed="${PREFS.theme===id}"><div class="mini ${id==='system'?'auto':id}"><i></i><em></em></div><span>${title}</span></button>`).join('')}</div><div class="row"><label for="pref-accent">强调色</label><input id="pref-accent" data-pref="accent" type="color" value="${PREFS.accent}"></div>${toggle('font','抖音美好体','')}${range('settingsZoom','设置界面字号',80,160,'%')}${range('zoom','窗口缩放',75,200,'%')}${toggle('autoZoom','最大化 / 全屏时自动放大','')}<div class="row"><label for="pref-autoZoomTarget">全屏放大档位<span class="hint">数值越小，界面越大</span></label><select id="pref-autoZoomTarget" data-pref="autoZoomTarget"><option value="1100">超大 · 1100</option><option value="1280">舒适 · 1280</option><option value="1440">标准 · 1440</option><option value="1600">紧凑 · 1600</option><option value="1920">更紧凑 · 1920</option><option value="2240">超紧凑 · 2240</option><option value="2560">最紧凑 · 2560</option></select></div>${tabContent('progress')}`;
   if(tab==='progress')return `<h2>进度条</h2><div class="preview" style="--height:${PREFS.progressHeight}px;--radius:${PREFS.progressRadius}px;--progress:${PREFS.progressColor}"><div class="track"><div class="buffer"></div><div class="played">${PREFS.progressThumb?'<i class="thumb"></i>':''}</div></div></div><div class="row"><label for="pref-progressColor">播放进度颜色</label><input id="pref-progressColor" data-pref="progressColor" type="color" value="${PREFS.progressColor}"></div>${range('progressHeight','进度条高度',1,12,'px')}${range('progressRadius','圆角',0,12,'px')}${toggle('progressThumb','显示拖动圆点','')}${toggle('progressAlways','始终显示播放控制条','')}`;
   if(tab==='clean')return `<h2>页面净化</h2>${toggle('hideAds','自动清理广告与运营推广','首页轮播、赛事/下载入口、视频下方横幅与右侧推广卡片。')}${toggle('homeBanner','显示首页顶部横幅','关掉后整块去掉，下面的内容直接顶上来')}<h3>首页卡片过滤</h3>${toggle('feedHideLive','隐藏直播','首页推荐里的直播卡片')}${toggle('feedHideBangumi','隐藏番剧和影视','番剧、国创、电影、纪录片等卡片')}${toggle('feedHideCourse','隐藏课程','付费课程卡片')}${toggle('feedHideManga','隐藏漫画','漫画卡片')}<div class="actions"><button class="link" id="rescan">重新检查当前页面</button><span class="status" id="ad-count"></span></div>`+
+    `<div class="section-label">评论区</div>${toggle('videoCommentsTabs','视频右栏显示评论标签','在视频页的右栏切换简介和评论')}${NATIVE_PLATFORM==='windows'?toggle('saveCommentImages','右键保存评论图片','在评论图片上右键，选择保存位置'):''}`+
     `<div class="section-label">评论屏蔽</div>${toggle('commentBlock','屏蔽评论','名单里的用户发的评论，或者含有屏蔽词的评论（楼中楼回复也算）不显示')}`+
     `<div class="row block-list"><label for="block-users">屏蔽用户名<span class="hint">一行一个，昵称完全一样才屏蔽</span></label><textarea id="block-users" data-block-list="commentBlockUsers" rows="4" spellcheck="false" placeholder="一行一个用户名">${escapeHtml((PREFS.commentBlockUsers||[]).join('\n'))}</textarea></div>`+
     `<div class="row block-list"><label for="block-words">屏蔽词<span class="hint">一行一个，评论里出现就屏蔽</span></label><textarea id="block-words" data-block-list="commentBlockWords" rows="4" spellcheck="false" placeholder="一行一个词">${escapeHtml((PREFS.commentBlockWords||[]).join('\n'))}</textarea></div>`;
-  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorSkip','跳过恰饭片段','视频里被网友标注成赞助广告的那一段自动跳过，跳过后可以点「撤销」看回去。查询时会把视频的 BV 号发给社区标注库 bsbsb.top')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推自己的其他视频、店铺、群的片段')}${toggle('soundBalance','声音平衡器','平衡不同视频的响度')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">超过 100% 可能失真</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页视频上时，在后台把这个视频提前打开好，点进去几乎马上播放；会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样可以在播放器里选 HDR；如果 HDR 视频在你的显示器上发白，关掉它只看普通画质（4K 照常），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键时的速度，B 站原本是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">WebGPU · 每个源帧只计算一次</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">自动：番剧、国创、动画区用动画模型，其余用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">画面补帧（Lossless Scaling 式）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">不超过屏幕刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
+  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorCommunityLookup','跳过恰饭片段','自动跳过社区标注的赞助广告，可点「撤销」看回去。开启后向社区服务发送视频 BV 号')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推自己的其他视频、店铺、群的片段')}${toggle('accessibleCc','提供易访问的字幕入口','在视频和精选中用键盘选择播放器字幕')}${toggle('fixedPlaybackSpeed','固定 2 倍速','视频和精选始终以 2 倍播放；长按快进时仍使用下方的倍速设置')}${toggle('soundBalance','声音平衡器','平衡不同视频的响度')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">超过 100% 可能失真</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页视频上时，在后台把这个视频提前打开好，点进去几乎马上播放；会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样可以在播放器里选 HDR；如果 HDR 视频在你的显示器上发白，关掉它只看普通画质（4K 照常），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键时的速度，B 站原本是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">WebGPU · 每个源帧只计算一次</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">自动：番剧、国创、动画区用动画模型，其余用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">画面补帧（Lossless Scaling 式）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">不超过屏幕刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
   return `<div class="compact-tab"><h2>扩展</h2>${toggle('clickGui','悬浮设置面板','内置插件 · 设置变成可拖动的悬浮面板：左键开关，右键展开详情，右 Shift 也能打开')}<div class="row"><label for="pref-btr">Bilibili 线程撕裂者<span class="hint">多线路并发加速视频缓冲 · 始终开启</span></label><input id="pref-btr" type="checkbox" checked disabled aria-describedby="btr-locked"></div><div class="actions"><button id="btr-settings" class="link">线程撕裂者设置 ↗</button><button id="reload" class="link">刷新页面</button></div>${cdnRows()}<div class="row"><div class="label">一键拉黑 UP主<span class="hint">仅首页 · 同步至 B站黑名单</span></div><span class="status">首页限定</span></div><div class="section-label">内置下载器</div>${toggle('downloader','视频页显示下载按钮','支持 AVC / AAC 单视频下载，暂不支持批量、多段与番剧')}<div class="section-label">浏览器扩展</div><div class="note">直接导入 Chrome / Edge 扩展（.crx、.zip 或解压后的文件夹），在客户端的所有页面里运行，不会弹出浏览器窗口。扩展的选项页在客户端里打开。</div><div class="actions"><button class="link" data-ext-action="import-file">导入扩展文件…</button><button class="link" data-ext-action="import-folder">导入扩展文件夹…</button></div><div id="extensions-list" data-setting-keywords="浏览器扩展 扩展 插件 chrome edge crx 广告 去广告 脚本"></div><div class="section-label">插件</div><div id="plugins44-panel" data-setting-keywords="插件 plugin 扩展 本地脚本 主题"></div></div>`;
 }
 const settingsGroupsOpen=new Map();
@@ -3004,11 +3485,12 @@ const SETTING_GROUPS=[
  ['外观','appearance',['theme','accent','font','settingsZoom','experimentalFrost','experimentalBounce','experimentalFullscreenMotion']],
  ['播放进度条','appearance',['progress']],
  ['顶部栏','home',['header','avatarFollowList','showChannels','logoAutoHide','showClock','videoLinkButton','videoLinkCompact']],
- ['首页','home',['feedColumns','feedMargin','blacklistButtons','cornerAutoHide']],
+ ['首页','home',['feedColumns','feedFixedColumns','feedMargin','blacklistButtons','cornerAutoHide']],
  ['动态','home',['dynamicCards']],
+ ['精选','home',['swipeQualityControls','swipeDataSaver']],
  ['视频页与视频坞','window',['videoDock','officialVideoStyle','watchlaterOpen','videoLoadingMode']],
- ['画中画','window',['pipDanmaku','pipDanmakuMinWidth']],
- ['窗口与缩放','window',['trafficLights','closeAction','zoom','autoZoom','autoZoomTarget']],
+ ['画中画','window',['nativePip','pipDanmaku','pipDanmakuMinWidth']],
+ ['窗口与缩放','window',['trafficLights','closeAction','bossHotkey','zoom','autoZoom','autoZoomTarget']],
  ['语言','general',['language']],
  ['剪贴板','general',['clipboardAutoOpen']],
  ['通知','general',['upNotify']]];
@@ -3241,12 +3723,12 @@ button[data-tab=developer][hidden]{display:none!important}
     if(key==='settingsZoom'){const out=el.parentElement?.querySelector('output');if(out)out.textContent=el.value+'%';return;}
     // The experimental fullscreen motion asks first; the switch stays off unless the warning is accepted.
     if(key==='experimentalFullscreenMotion'&&el.checked&&!PREFS.experimentalFullscreenMotion){el.checked=false;confirmFullscreenMotion(el);return;}
-    let v=el.type==='checkbox'?el.checked:['range','number'].includes(el.type)||['srScale','srFps','fiFps','fiFlowScale','autoZoomTarget','downloadConnections','feedColumns','settingsZoom','holdSpeed'].includes(key)?Number(el.value):el.value;
+    let v=el.type==='checkbox'?el.checked:['range','number'].includes(el.type)||['srScale','srFps','fiFps','fiFlowScale','autoZoomTarget','downloadConnections','feedColumns','feedFixedColumns','settingsZoom','holdSpeed'].includes(key)?Number(el.value):el.value;
     update({[key]:v});
     if(key==='btr')toast('刷新页面后生效');
     if(key==='proxyAll')toast('重启后生效');
   });
-  accountsController=window.installBiliAccounts?.({shadow,native,refreshAccount,hideAccountCard,toast});
+  accountsController=window.installBiliAccounts?.({shadow,native,refreshAccount,hideAccountCard,toast,isCaptchaVisible:foreignCaptchaVisible});
   if(CHROME_VIEW&&!/jsdom/i.test(navigator.userAgent))setTimeout(()=>maybeAskUpdateChannel(),4000);
   installSearchPanel();favoritesController=window.installBiliFavorites?.({shadow,native,closeSearch:closeSearchPanel});installMessagesMenu();installSearchQuips();installSearchGrip();installWatchlaterSpin();installAvatarSpin();installFeedRoll();installRouteRefresh();installVideoLinkDrag();installChromeView();
   $('.search',shadow).addEventListener('submit',e=>{e.preventDefault();submitSearch();});
@@ -3298,9 +3780,39 @@ function systemPip(video){
     if(typeof video.webkitSetPresentationMode==='function'){video.webkitSetPresentationMode(video.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');return true;}
     if(video.requestPictureInPicture){video.requestPictureInPicture().catch(()=>toast('画中画暂时打不开'));return true;}}catch{}
   return false;}
+const postNativePip=(()=>{
+  try{const view=window.chrome.webview;return view.postMessage.bind(view);}catch{return null;}
+})();
+let nativePipVideo=null,nativePipPending=false;
+function reportNativePip(on){
+  if(typeof PLUGIN_TOKEN==='string')postNativePip?.({type:'native-pip',token:PLUGIN_TOKEN,on});
+}
+async function toggleWindowsPip(video){
+  if(nativePipPending)return;
+  nativePipPending=true;
+  const unavailable=reason=>{diagnostic('System PiP unavailable: '+reason);toast('系统画中画暂不可用');};
+  try{
+    if(document.pictureInPictureElement===video){await document.exitPictureInPicture();return;}
+    if(!document.pictureInPictureEnabled||typeof video.requestPictureInPicture!=='function'){unavailable('video PiP API disabled or missing');return;}
+    // Request in the player's click stack so WebView2 can consume its transient user activation.
+    await video.requestPictureInPicture();
+    if(document.pictureInPictureElement!==video)return;
+    nativePipVideo=video;
+    video.addEventListener('leavepictureinpicture',function leave(){
+      if(document.pictureInPictureElement===video)return;
+      video.removeEventListener('leavepictureinpicture',leave);
+      if(nativePipVideo!==video)return;
+      nativePipVideo=null;
+      reportNativePip(false);
+    });
+    reportNativePip(true);
+  }catch(error){unavailable(error?.name||'request failed');}
+  finally{nativePipPending=false;}
+}
 function requestPip(){
   const video=playbackVideo();if(!video){toast('先打开一个视频，再进入画中画');return;}
   if(NATIVE_PLATFORM==='macos'||NATIVE_PLATFORM==='ios'){if(!systemPip(video))toast('这台设备不支持画中画');return;}
+  if(WINDOWS_NATIVE_PIP&&!pipActive&&(PREFS.nativePip===true||document.pictureInPictureElement===video))return toggleWindowsPip(video);
   const enter=()=>native('window',{action:'pip'});if(document.fullscreenElement)document.exitFullscreen().then(enter).catch(()=>toast('请先退出全屏后进入画中画'));else enter();
 }
 function syncPlayerAppearance(quality){
@@ -3730,8 +4242,8 @@ function applyAudioBoost(){
   const line=shadow&&$('#sound-balance-status',shadow);if(line)line.textContent=PREFS.soundBalance&&video.dataset.bsBalance!=='active'?'此视频暂不支持声音平衡':'';
 }
 
-function pauseForTray(){playbackSuspended=true;$$('video,audio').forEach(media=>media.pause());if(shadow)$$('video',shadow).forEach(media=>media.pause());finishVideoLoading();recordVideoLoading('tray-paused');}
-function restoreFromTray(){playbackSuspended=false;refreshMessageUnread(true);}
+function pauseForTray(){playbackSuspended=true;swipeAway();$$('video,audio').forEach(media=>media.pause());if(shadow)$$('video',shadow).forEach(media=>media.pause());if(nativePipVideo&&document.pictureInPictureElement===nativePipVideo)document.exitPictureInPicture().catch(()=>{});finishVideoLoading();recordVideoLoading('tray-paused');}
+function restoreFromTray(){playbackSuspended=false;swipeAway();refreshMessageUnread(true);}
 function beginClose(){
   if(PREFS.closeAction==='tray')pauseForTray();
   if(document.querySelector('#bs-close-animation'))return;
@@ -3767,7 +4279,8 @@ function applyUiScale(){const html=document.documentElement;if(!html)return;cons
   let sheet=document.getElementById('bs-ui-scale');if(!sheet){sheet=document.createElement('style');sheet.id='bs-ui-scale';html.append(sheet);}
   // 按每张卡片约 280 像素宽来排：窗口越宽、页面缩得越小，一行放的视频越多（最多 10 个）
   const auto=width<=800?2:width<=1100?3:Math.max(4,Math.min(10,Math.floor(width/280))),least=Number.isInteger(PREFS.feedColumns)&&PREFS.feedColumns>=2&&PREFS.feedColumns<=10?PREFS.feedColumns:0;
-  const css='html:root{--bs-ui-scale:'+scale+';--bs-header-height:'+Math.round((width<=800?102:58)*scale)+'px;--bs-feed-columns:'+Math.max(auto,least)+'}';if(sheet.textContent!==css)sheet.textContent=css;if(!sheet.isConnected)html.append(sheet);}
+  const fixed=PREFS.feedFixedColumns,columns=Number.isInteger(fixed)&&fixed>=2&&fixed<=8?fixed:Math.max(auto,least);
+  const css='html:root{--bs-ui-scale:'+scale+';--bs-header-height:'+Math.round((width<=800?102:58)*scale)+'px;--bs-feed-columns:'+columns+'}';if(sheet.textContent!==css)sheet.textContent=css;if(!sheet.isConnected)html.append(sheet);}
 // These variables sit on the root, so changing them restyles the whole page. A window drag used to change the scale on
 // nearly every step (it was kept to 0.001), restyling and relaying out every element of a long feed each frame; the scale
 // now moves in 0.02 steps and is only applied once the size has stopped changing.
@@ -3877,16 +4390,44 @@ function installImmersive(){if(!CONTENT_VIEW)return;let on=false,timer=0;
   document.addEventListener('click',soon,true);document.addEventListener('keydown',e=>{if(e.key==='Escape')soon();},true);
   const leave=()=>{if(on){on=false;native('immersive',{on:false});}};document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();});addEventListener('pagehide',leave);if(window.__bsImmersiveLeft!==true){window.__bsImmersiveLeft=true;native('immersive',{on:false});}}
 function setImmersive(v){if(!CHROME_VIEW||!shadow)return;immersive=!!v;shadow.host.toggleAttribute('data-immersive',immersive);reportChromeLayout();}
-function watchWebFullscreen(){if(!CONTENT_VIEW)return;let was=false;const check=()=>{const on=!!document.querySelector('.bpx-player-container[data-screen=web],.bpx-player-container[data-screen=full]');if(on!==was){was=on;native('web-fullscreen',{on});}};
-  new MutationObserver(check).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['data-screen']});check();
-  // The tab that comes to the front tells the header its own state.
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){was=null;check();}});}
+function watchWebFullscreen(){if(CHROME_VIEW||(!CONTENT_VIEW&&NATIVE_PLATFORM!=='windows'))return;let was=false,expandedPlayer=null;
+  const player='.bpx-player-container';
+  const expanded=player+':is([data-screen=web],[data-screen=webscreen],[data-screen=full])';
+  const check=()=>{
+    expandedPlayer=document.querySelector(expanded);
+    const on=!!(document.fullscreenElement||expandedPlayer);
+    if(on!==was){was=on;native('web-fullscreen',{on});}
+  };
+  // Check replacements in the same mutation batch as attribute changes, before the player can paint.
+  const hasExpanded=node=>node.nodeType===1&&(node.matches(expanded)||node.querySelector(expanded));
+  new MutationObserver(records=>{
+    if(expandedPlayer&&!expandedPlayer.isConnected||records.some(record=>record.type==='attributes'?record.target.matches(player):
+      Array.prototype.some.call(record.addedNodes,hasExpanded)))check();
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['data-screen']});
+  document.addEventListener('fullscreenchange',check);
+  addEventListener('pageshow',e=>{if(e.persisted)was=null;check();});
+  check();
+}
 function setWebFullscreen(on){if(!CHROME_VIEW||!shadow)return;webFullscreen=!!on;shadow.host.toggleAttribute('data-web-full',webFullscreen);reportChromeLayout();}
 const CAPTCHA_SELECTOR='[class*="geetest"],[id*="geetest"],[class*="captcha"],[id*="captcha"],iframe[src*="geetest"],iframe[src*="captcha"]';
-function foreignCaptchaVisible(el){const hits=el.matches(CAPTCHA_SELECTOR)?[el,...el.querySelectorAll(CAPTCHA_SELECTOR)]:[...el.querySelectorAll(CAPTCHA_SELECTOR)];
-  // the login form's own captcha *input* is not a challenge window
-  for(const h of hits){if(h.matches('input,label,[class*="captcha-input"],[class*="captcha-input"] *')||(!/geetest/i.test(h.className+h.id+(h.src||''))&&h.closest('#bili-space-login-mount')))continue;const r=h.getBoundingClientRect();if(r.width<60||r.height<60)continue;
-    const look=getComputedStyle(h);if(look.display==='none'||look.visibility==='hidden'||Number(look.opacity)===0)continue;return true}return false}
+function foreignCaptchaVisible(){
+  for(const el of document.querySelectorAll(CAPTCHA_SELECTOR)){
+    try{
+      if(el.closest('input,label,[class*="captcha-input"],[hidden],[aria-hidden="true"]'))continue;
+      if(el.closest('#bili-space-login-mount')&&!el.matches('[class*="geetest"],[id*="geetest"],iframe[src*="geetest"],iframe[src*="captcha"]'))continue;
+      const r=el.getBoundingClientRect();
+      if(r.width<60||r.height<60||r.right<=0||r.bottom<=0||r.left>=innerWidth||r.top>=innerHeight)continue;
+      if(['hidden','collapse'].includes(getComputedStyle(el).visibility))continue;
+      let parent=el;
+      while(parent&&getComputedStyle(parent).opacity!=='0')parent=parent.parentElement;
+      if(!parent)return true;
+    }catch{}
+  }
+  return false;
+}
+function chromeModalOpen(){
+  return !!shadow?.querySelector('#settings:not([hidden]),.scrim:not([hidden]),#update-notice,#plugin-dialog,#onboarding,#feedback,#whats-new,#share-card,#news-card,#language-pick,#clickgui,#channel-pick');
+}
 function reportChromeLayout(){
   if(!CHROME_VIEW||!shadow)return;cancelAnimationFrame(chromeLayoutFrame);chromeLayoutFrame=requestAnimationFrame(()=>{
     const rects=[],scale=devicePixelRatio||1;
@@ -3897,16 +4438,15 @@ function reportChromeLayout(){
     if(!swipeTucked&&!immersive)add($('#chrome',shadow));for(const q of ['#search-panel','#favorites-panel','#account-card','#messages-menu','#header-categories',...(webFullscreen||immersive?[]:['#settings-trigger','.upload','#feed-roll','#page-top']),'#toast','#clipboard-video-prompt','.account-manager','#dock-tip'])add($(q,shadow));for(const p of $$('.bs-plugin-panel',shadow))add(p);
     // Windows that other scripts open in this document (the login panel, the thread ripper's settings dialog) sit
     // outside the shadow root; without their rectangles the clicks would land on the page underneath.
-    let foreignModal=false;
+    // 验证码的外层容器可能没有尺寸，面板和遮罩由它自己的子元素绘制。
+    let foreignModal=foreignCaptchaVisible();
     for(const el of document.querySelectorAll('html>*:not(head):not(body),body>*')){if(el.id==='bili-space-root'||el.matches('style,script,link,meta,template,dialog:not([open])'))continue;
       // 验证码之类直接挂在 body 下的 iframe：看得见才算
       if(el.matches('iframe')){const r=el.getBoundingClientRect();if(r.width<40||r.height<40)continue;}
       if(el.matches('dialog[open]')){let isModal=true;try{isModal=el.matches(':modal');}catch{}if(isModal){foreignModal=true;continue;}}
-      // 人机验证（极验等）：外层容器常常是 0 尺寸，真正的面板和遮罩是 fixed 的子元素，只报外层会让点击漏到网页上、
-      // 把手机号登录框当成"点了外面"关掉。看得见的验证码就整窗接管点击，直到它消失。
-      try{if(foreignCaptchaVisible(el)){foreignModal=true;continue;}
-      if(getComputedStyle(el).pointerEvents!=='none'){add(el);addOverflow(el);}}catch{}}
-    const modal=foreignModal||!!$('#settings:not([hidden])',shadow)||!!$('.scrim:not([hidden])',shadow)||!!$('#update-notice',shadow)||!!$('#plugin-dialog',shadow)||!!$('#onboarding',shadow)||!!$('#feedback',shadow)||!!$('#whats-new',shadow)||!!$('#share-card',shadow)||!!$('#news-card',shadow)||!!$('#language-pick',shadow)||!!$('#clickgui',shadow)||!!$('#channel-pick',shadow);
+      if(el.matches('.toast__mask[data-bs-login-progress]:has(.toast__img_loading)'))continue;
+      try{if(getComputedStyle(el).pointerEvents!=='none'){add(el);addOverflow(el);}}catch{}}
+    const modal=foreignModal||chromeModalOpen();
     const key=JSON.stringify([rects,modal]);if(key===chromeLayoutKey)return;chromeLayoutKey=key;native('chrome-layout',{rects,modal});
   });
 }
@@ -3914,6 +4454,23 @@ function reportChromeLayout(){
 function installZoomWheel(){let at=0;addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const now=performance.now();if(now-at<90||!e.deltaY)return;at=now;native('zoom-step',{dir:e.deltaY<0?1:-1});},{passive:false});}
 function installChromeView(){
   if(!CHROME_VIEW||!shadow)return;
+  // A click on the separate header WebView can leave keyboard focus there after the feed is visible.
+  let rightDown=false;
+  const cancelRight=()=>{if(rightDown){rightDown=false;native('swipe-key',{action:'cancel'});}};
+  const routeKey=e=>{
+    if(!swipeArrows.includes(e.key))return;
+    const down=e.type==='keydown';
+    const usable=swipeOn&&pageKind(chromeLocation||location)==='swipe'&&!swipeKeyFiltered(e)&&!chromeModalOpen()&&!swipeHeaderMenuOpen()&&
+      !foreignCaptchaVisible()&&!document.querySelector('dialog[open]')&&
+      !e.composedPath().some(n=>n.matches?.('[role="menu"],[role="menuitem"],[role="dialog"],[role="listbox"],.bs-plugin-panel'));
+    if(!usable){if(e.key==='ArrowRight')cancelRight();return;}
+    if(!down&&(e.key!=='ArrowRight'||!rightDown))return;
+    if(e.key==='ArrowRight')rightDown=down;
+    e.preventDefault();e.stopImmediatePropagation();
+    native('swipe-key',{key:e.key,action:down?'down':'up',repeat:e.repeat});
+  };
+  addEventListener('keydown',routeKey);addEventListener('keyup',routeKey);addEventListener('blur',cancelRight);
+  document.addEventListener('focusin',cancelRight,true);
   // Links in the header open on the visible page, never inside the header view.
   shadow.addEventListener('click',e=>{const step=e.composedPath().find(n=>n.dataset?.window==='back'||n.dataset?.window==='forward');if(step&&!step.disabled){const d=chromeDirection=step.dataset.window;setTimeout(()=>{if(chromeDirection===d)chromeDirection=null;},1500);}},true);
   shadow.addEventListener('click',e=>{if(e.defaultPrevented||e.button)return;const a=e.composedPath().find(n=>n.tagName==='A'&&n.href);if(a&&/^https?:/i.test(a.href)){e.preventDefault();native('navigate',{url:a.href});}});
@@ -3929,13 +4486,19 @@ function installChromeView(){
 }
 let resumeMedia=[];
 function tabShown(){if(swipe){swipe.tabAway=false;swipeAway();}reportTabInfo();refreshMessageUnread?.(true);const media=resumeMedia.filter(m=>m.isConnected);resumeMedia=[];for(const m of media)m.play?.().catch(()=>{});}
-function tabHidden(){if(swipe){swipe.tabAway=true;swipeAway();}resumeMedia=[...document.querySelectorAll('video,audio')].filter(m=>!m.paused&&!m.ended);for(const m of resumeMedia)m.pause();closeSearchPanel?.();favoritesController?.close();hideMessageMenu?.(true);}
+function tabHidden(){closeCommentImageMenu?.();if(swipe){swipe.tabAway=true;swipeAway();}resumeMedia=[...document.querySelectorAll('video,audio')].filter(m=>m!==nativePipVideo&&!m.paused&&!m.ended);for(const m of resumeMedia)m.pause();closeSearchPanel?.();favoritesController?.close();hideMessageMenu?.(true);}
 window.addEventListener('load',()=>{reportTabInfo();const title=document.querySelector('title');if(title)new MutationObserver(reportTabInfo).observe(title,{childList:true,characterData:true,subtree:true});},{once:true});
-function prepareShell(){if(root||!document.documentElement)return;applyUiScale();style=document.createElement('style');style.id='bili-space-style';style.textContent=pageCss;document.documentElement.append(style);mountShell();warmProfileMediaCache();applyHeaderPreferences();const dark=PREFS.theme==='dark'||(PREFS.theme==='system'&&mediaTheme.matches);root.dataset.theme=dark?'dark':'light';document.documentElement.dataset.bsTheme=dark?'dark':'light';root.style.setProperty('--accent',PREFS.accent);if(pageKind()==='search')setLoading(true);startPagePending();surfaceRevealed();}
+function prepareShell(){if(root||!document.documentElement)return;applyUiScale();style=document.createElement('style');style.id='bili-space-style';style.textContent=pageCss;document.documentElement.append(style);mountShell();applyHeaderPreferences();const dark=PREFS.theme==='dark'||(PREFS.theme==='system'&&mediaTheme.matches);root.dataset.theme=dark?'dark':'light';document.documentElement.dataset.bsTheme=dark?'dark':'light';root.style.setProperty('--accent',PREFS.accent);if(pageKind()==='search')setLoading(true);startPagePending();surfaceRevealed();}
 function boot(){
-  prepareShell();native('app-visibility');installWheelInertia();installMobile();installTV();installHomePrewarm();installVideoLinkFit();installForeignLayerWatch();installCornerReveal();installFullscreenTopBar();installPlayerInteractions();
+  prepareShell();native('app-visibility');installWheelInertia();installMobile();installTV();installFloatingChannels();installHomePrewarm();installVideoLinkFit();installForeignLayerWatch();installCornerReveal();installFullscreenTopBar();installPlayerInteractions();
+  if(PAGE_VIEW)installCommentImageMenu(document);
   if(pageKind()==='video'){beginVideoLoading();settleVideoLoading();}
-  document.addEventListener('click',e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const link=e.composedPath().find(el=>el?.matches?.('a[href]'));if(!link)return;const opened=link.target&&link.target!=='_self';const download=link.hasAttribute('download');try{const url=new URL(link.href,location.href);if(/(^|\.)bilibili\.com$/i.test(url.hostname)&&/\/video\/BV[a-z0-9]{10}/i.test(url.pathname)&&!download&&!(opened&&pageKind()!=='video'))beginVideoLoading(url.href);}catch{}},true);
+  // Player links may switch in place or be handled by the site. The media and document events own their loading feedback.
+  document.addEventListener('click',e=>{
+    if(pageKind()==='video'||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    const link=e.composedPath().find(el=>el?.matches?.('a[href]'));if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
+    try{const url=new URL(link.href,location.href);if(/(^|\.)bilibili\.com$/i.test(url.hostname)&&/\/video\/BV[a-z0-9]{10}/i.test(url.pathname))beginVideoLoading(url.href);}catch{}
+  },true);
   // One-time migration: profiles that never touched the category list still carry all 18.
   if(!Number(INITIAL.categoryPreset)&&Array.isArray(PREFS.categorySelection)&&PREFS.categorySelection.length===CATEGORIES.length)update({categorySelection:DEFAULT_CATEGORIES.slice(),categoryPreset:1});
   if(!PREFS.experimentalControlsV1)update({srMode:'off',fiMode:'off',experimentalControlsV1:true});
@@ -3957,8 +4520,10 @@ function boot(){
   window.addEventListener('pagehide',()=>{if(swipe)native('swipe-state',{on:false});});
   window.addEventListener('hashchange',syncRoute);
   // Danmaku and live-chat lines arrive many times a second and never need a page scan (ads, links, player tools).
-  const SCAN_QUIET='#bili-space-root,.bs-player-tool,.bs-gpu-canvas,.bili-danmaku-x-dm,.b-danmaku,#chat-items';
+  const SCAN_QUIET='#bili-space-root,.bs-player-tool,.bs-cc-picker,.bs-gpu-canvas,.bili-danmaku-x-dm,.b-danmaku,#chat-items';
   const observer=new MutationObserver(records=>{
+    releaseDetachedLoops(records);
+    if(accessibleCc&&(!accessibleCc.player.isConnected||(accessibleCc.panel&&!accessibleCc.panel.isConnected)))syncAccessibleCc();
     const home=document.documentElement.dataset.bsPage==='home';
     if(records.some(r=>(r.type==='attributes'&&home&&r.target.matches?.('.feed-card,.bili-feed-card,.bili-video-card,.floor-single-card')&&r.target.closest?.('.bili-feed4-layout'))||((r.type==='characterData'||r.type==='childList')&&(r.target.nodeType===1?r.target:r.target.parentElement)?.closest('.basic-desc-info,.desc-info-text,#v_desc .info,.bili-video-card__stats--text,.bili-video-card__info--text-ad,[data-ad-label]'))||[...r.addedNodes].some(n=>n.nodeType===1&&!n.closest?.(SCAN_QUIET)))){scheduleScan();}
   });observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style']});
@@ -3968,7 +4533,7 @@ function boot(){
   document.body.append(controls);$('button',controls).onclick=()=>native('window',{action:'pip'});$('.bs-pip-play',controls).onclick=()=>{const v=playbackVideo();if(v){if(v.paused)v.play().catch(()=>{});else v.pause();}syncPipPlayback();};
   for(const type of ['play','pause','ended','emptied'])document.addEventListener(type,()=>{syncPipPlayback();if(pipDanmaku.timer)pipDanmaku.tick();},true);document.addEventListener('loadedmetadata',()=>{if(pipActive)syncPipPresentation();},true);
   window.addEventListener('resize',()=>{layoutHeaderLeading();syncPipPresentation();});
-  scheduleHeaderClock();syncPipPlayback();watchWebFullscreen();installImmersive();watchPageScroll();
+  scheduleHeaderClock();syncPipPlayback();watchVideoLoading();watchWebFullscreen();installImmersive();watchPageScroll();
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey&&e.key.toLowerCase()==='w'){e.preventDefault();e.stopImmediatePropagation();native('window',{action:'close'});return;}
     if(e.ctrlKey&&e.key===','){e.preventDefault();openSettings();}
@@ -3982,7 +4547,7 @@ function boot(){
     if(!button)return;
     e.preventDefault();e.stopPropagation();requestDownload();
   },true);
-  window.BiliSpace={acceptExtensions,acceptDevLog,fullReadyAt,tourBackdrop,offerClipboardVideo,clipboardVideoTarget,refreshMessageUnread,acceptUpdateStatus,videoLinkCopied,pauseForTray,restoreFromTray,setPlayerVolume,acceptSearchHistory,beginNavigation,showAccountCard,hideAccountCard,surfaceRevealed,beginVideoLoading,finishVideoLoading,cancelVideoLoading,revealFade,chromeActive,chromeStep,tabShown,tabHidden,homeBubble,ctrlHome,beginClose,proxyStatus,proxyState,proxyToast(text){if(!CONTENT_VIEW)toast(text);},pluginsChanged(){if(shadow&&!$('#settings',shadow).hidden&&currentTab==='plugins')renderSettings();},
+  window.BiliSpace={acceptExtensions,acceptDevLog,fullReadyAt,tourBackdrop,offerClipboardVideo,clipboardVideoTarget,refreshMessageUnread,acceptUpdateStatus,videoLinkCopied,pauseForTray,restoreFromTray,setPlayerVolume,acceptSearchHistory,beginNavigation,showAccountCard,hideAccountCard,surfaceRevealed,beginVideoLoading,finishVideoLoading,cancelVideoLoading,revealFade,chromeActive,chromeStep,tabShown,tabHidden,setMemoryPressure,homeBubble,ctrlHome,beginClose,proxyStatus,proxyState,proxyToast(text){if(!CONTENT_VIEW)toast(text);},pluginsChanged(){if(shadow&&!$('#settings',shadow).hidden&&currentTab==='plugins')renderSettings();},
     openSettings,closeSettings,update,markAds,requestPip,setLoading,refreshAccount,syncRoute,checkProxyRegion,
     downloaderStatus(info){
       downloaderInfo={...downloaderInfo,...(info||{})};
@@ -4001,6 +4566,8 @@ function boot(){
     downloadStarted(){const button=$('#bili-space-video-download');if(button?.dataset.state==='busy'){downloadCancelling=false;$('span',button).textContent='下载中';const cancel=$('#bili-space-download-cancel');if(cancel){cancel.dataset.started='true';cancel.hidden=false;cancel.disabled=false;}downloadDisplay('0% · 0 B/s · 预计剩余 计算中');}},
     downloadResult(result){settleDownload(Boolean(result?.ok),String(result?.message||''));},
     downloaderNotice(text){toast(String(text||''));},
+    bossHotkeyConflict(){if(!CONTENT_VIEW)toast('Alt+Q 已被占用，老板键未开启');},
+    commentImageSaveResult(ok){if(!CONTENT_VIEW)toast(ok?'图片已保存':'图片保存失败');},
     acceptConfig(next,ack,origin){if(origin===VIEW_ID&&ack<revision)return;const langBefore=uiLanguage();Object.assign(PREFS,next);applyPreferences();if(uiLanguage()!==langBefore)setLanguage(uiLanguage());},
     setPip(on){
       pipActive=on;document.documentElement.dataset.bsPip=String(on);root.style.display=on?'none':'';syncPipPresentation();
@@ -4011,7 +4578,7 @@ function boot(){
         for(const [el,[value,priority]] of pipHiddenHosts){if(value)el.style.setProperty('display',value,priority);else el.style.removeProperty('display');}pipHiddenHosts.clear();
       }
     },
-    setWebFullscreen,setSwipeActive,setCornerReveal,setImmersive,offerCrashReport,prewarmShown,prewarmState,revealSwipeHeader,testUpNotify,openSwipe,closeSwipe,openFeedback,feedbackResult,clearSearchBusy,setPageZoom,openWhatsNew,showShare,shareCopied,acceptNews,rollFeed,setPageScrolled,scrollPageTop,
+    setWebFullscreen,setSwipeActive,swipeChromeKey,setCornerReveal,setImmersive,offerCrashReport,prewarmShown,prewarmState,revealSwipeHeader,testUpNotify,openSwipe,closeSwipe,openFeedback,feedbackResult,clearSearchBusy,setPageZoom,openWhatsNew,showShare,shareCopied,acceptNews,rollFeed,setPageScrolled,scrollPageTop,
     setFullscreen(on){if(!on)holdPlayer(false);fullActive=on;document.documentElement.dataset.bsFull=String(on);root.style.display=on?'none':'';},
     emitPipDanmaku(items,time){for(const item of items)pipDanmaku.emit(item,time);},
     get state(){return {headerBrand:{shown:brandShown,moving:brandMotion.length>0},pipDanmaku:{active:!!pipDanmaku.timer,status:pipDanmaku.status,font:pipDanmaku.font||0,comments:pipDanmaku.active.length},prefs:{...PREFS},status,headerSurfaceReady,videoLoadingEvents:[...videoLoadingEvents],audioBoost:PREFS.volumeBoost,soundBalance:{enabled:!!PREFS.soundBalance,status:playbackVideo()?.dataset.bsBalance||'waiting',gainDb:audioGraphs.get(playbackVideo())?.balanceDb||0},audioState:playbackVideo()?.dataset.bsAudio||'native',frames:gpu?.frames||0,stopped:gpu?.stopped??true,pip:pipActive,full:fullActive,route:pageKind(),loading:$('.search',shadow).getAttribute('aria-busy')==='true',ads:$$('[data-bs-ad=true]').length,proxy:proxyInfo,interpolation:interpolator?{frames:interpolator.frames,generated:interpolator.generated,stopped:interpolator.stopped,status:interpolator.status}:null};}

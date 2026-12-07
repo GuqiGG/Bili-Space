@@ -47,6 +47,22 @@ void receiveFromHeaderUnchecked(ICoreWebView2WebMessageReceivedEventArgs* args){
         if(m.contains("rects")&&m["rects"].is_array())for(auto& r:m["rects"])if(r.is_array()&&r.size()==4&&comp::chromeRects.size()<96)comp::chromeRects.push_back({r[0].get<LONG>(),r[1].get<LONG>(),r[2].get<LONG>(),r[3].get<LONG>()});
         return;
     }
+    if(type=="swipe-key"){
+        if(!activeTab||!activeTab->view)return;
+        const auto key=m.value("key",std::string{});
+        if(action!="cancel"&&((action!="down"&&action!="up")||
+           (key!="ArrowUp"&&key!="ArrowDown"&&key!="ArrowLeft"&&key!="ArrowRight")))return;
+        if(comp::chromeModal||GetForegroundWindow()!=windowHandle){
+            if(action=="down"&&key!="ArrowRight")return;
+            action="cancel";
+        }
+        auto* tab=activeTab;
+        const auto source=currentSource(tab);
+        if(tab!=activeTab||!source.ends_with(L"#swipe"))return;
+        auto script=wide("window.BiliSpace?.swipeChromeKey?.("+json(key).dump()+","+json(action).dump()+","+(m.value("repeat",false)?"true":"false")+")");
+        tab->view->ExecuteScript(script.c_str(),nullptr);
+        return;
+    }
     if(type=="navigate"){navigate(wide(m.value("url",std::string{})));return;}
     // The header also needs the saved visibility of the back/forward buttons and the channel arrow, or it keeps them hidden.
     if(type=="navigation-state"&&action=="read"){view->ExecuteScript(wide("window.__bsAcceptNavigationState?.("+json{{"back",false},{"forward",false},{"visible",navigationVisible},{"categoryVisible",categoryVisible},{"route",""}}.dump()+")").c_str(),nullptr);push();return;}
@@ -61,9 +77,12 @@ void receiveFromHeaderUnchecked(ICoreWebView2WebMessageReceivedEventArgs* args){
 }
 void create(ICoreWebView2Environment* env){
     if(!active()||ctl)return;
+    headerCrashMilestone.store("create header view",std::memory_order_relaxed);
     auto done=callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,HRESULT,ICoreWebView2Controller*>([env](HRESULT hr,ICoreWebView2Controller* c){
         if(FAILED(hr)||!c){log("header view creation failed: "+std::to_string(hr));return S_OK;}
+        headerCrashMilestone.store("wire header view",std::memory_order_relaxed);
         ctl=c;ctl->AddRef();ctl->get_CoreWebView2(&view);comp::chromeController=ctl;
+        watchWebViewProcessFailure(view,"header");
         ICoreWebView2Controller2* c2{};if(SUCCEEDED(ctl->QueryInterface(__uuidof(ICoreWebView2Controller2),reinterpret_cast<void**>(&c2)))){c2->put_DefaultBackgroundColor({0,0,0,0});c2->Release();}
         place();ctl->put_IsVisible(FALSE);
         ICoreWebView2Settings* settings{};view->get_Settings(&settings);settings->put_AreDefaultContextMenusEnabled(FALSE);settings->put_IsStatusBarEnabled(FALSE);settings->put_AreDevToolsEnabled(devMode());settings->put_IsZoomControlEnabled(FALSE);lightenSettings(settings);settings->Release();
@@ -82,8 +101,9 @@ void create(ICoreWebView2Environment* env){
             IStream* stream{};if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&stream)))return S_OK;ULONG written{};stream->Write(html.data(),ULONG(html.size()),&written);LARGE_INTEGER zero{};stream->Seek(zero,STREAM_SEEK_SET,nullptr);
             ICoreWebView2WebResourceResponse* response{};if(SUCCEEDED(env->CreateWebResourceResponse(stream,200,L"OK",L"Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store",&response))){args->put_Response(response);response->Release();}stream->Release();return S_OK;});
         view->add_WebResourceRequested(local,&token);local->Release();
-        auto loaded=callback<ICoreWebView2NavigationCompletedEventHandler,ICoreWebView2*,ICoreWebView2NavigationCompletedEventArgs*>([](ICoreWebView2*,auto args){BOOL ok{};args->get_IsSuccess(&ok);if(!ok){log("header view failed to load");return S_OK;}ready=true;show(!full&&!pip);applyZoom();push();log("header view ready");return S_OK;});view->add_NavigationCompleted(loaded,&token);loaded->Release();
-        auto injected=callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,HRESULT,LPCWSTR>([](HRESULT hr,LPCWSTR id){if(SUCCEEDED(hr)&&id)injection=id;if(view)view->Navigate(address.c_str());return S_OK;});
+        auto loaded=callback<ICoreWebView2NavigationCompletedEventHandler,ICoreWebView2*,ICoreWebView2NavigationCompletedEventArgs*>([](ICoreWebView2*,auto args){BOOL ok{};args->get_IsSuccess(&ok);if(!ok){log("header view failed to load");return S_OK;}headerCrashMilestone.store("present header view",std::memory_order_relaxed);ready=true;show(!full&&!pip);applyZoom();push();headerCrashMilestone.store("header view ready",std::memory_order_relaxed);log("header view ready");return S_OK;});view->add_NavigationCompleted(loaded,&token);loaded->Release();
+        headerCrashMilestone.store("register header injection",std::memory_order_relaxed);
+        auto injected=callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,HRESULT,LPCWSTR>([](HRESULT hr,LPCWSTR id){if(SUCCEEDED(hr)&&id)injection=id;if(view){headerCrashMilestone.store("navigate header view",std::memory_order_relaxed);view->Navigate(address.c_str());}return S_OK;});
         view->AddScriptToExecuteOnDocumentCreated(wide(script()).c_str(),injected);injected->Release();
         return S_OK;
     });

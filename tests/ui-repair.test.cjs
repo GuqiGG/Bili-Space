@@ -16,6 +16,56 @@ test('back invokes native history and personalization combines header and progre
  a.w.BiliSpace.update({feedColumns:0});assert.equal(a.w.document.documentElement.style.getPropertyValue('--bs-feed-columns'),'');
  }finally{a.close();}
 });
+test('fixed home columns override the automatic minimum with page cleanup off',()=>{
+ const a=app({config:{hideAds:false,feedColumns:8}});try{
+ const {document}=a.w,root=document.documentElement;
+ assert.equal(root.dataset.bsFixedFeed,'false');
+ a.w.BiliSpace.update({feedFixedColumns:2});
+ assert.equal(root.dataset.bsFixedFeed,'true');
+ assert.match(document.getElementById('bs-ui-scale').textContent,/--bs-feed-columns:2}/);
+ a.w.BiliSpace.update({feedFixedColumns:0});
+ assert.equal(root.dataset.bsFixedFeed,'false');
+ assert.match(document.getElementById('bs-ui-scale').textContent,/--bs-feed-columns:8}/);
+ }finally{a.close();}
+});
+test('floating home channels expand on activation and close when disabled',()=>{
+ const a=app({html:'<main class="bili-feed4-layout"></main><div class="header-channel"><div class="header-channel-fixed"><div class="header-channel-fixed-arrow"></div></div></div>'});try{
+ const {document}=a.w,button=document.querySelector('.header-channel-fixed-arrow');
+ assert.equal(button.getAttribute('aria-expanded'),'false');
+ button.dispatchEvent(new a.w.MouseEvent('mouseenter'));
+ assert.equal(button.getAttribute('aria-expanded'),'false');
+ button.click();assert.equal(button.getAttribute('aria-expanded'),'true');
+ a.w.BiliSpace.update({showChannels:false});
+ assert.equal(button.getAttribute('aria-expanded'),'false');
+ assert.equal(a.w.getComputedStyle(button.closest('.header-channel')).display,'none');
+ a.w.BiliSpace.update({showChannels:true});
+ button.dispatchEvent(new a.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+ assert.equal(button.getAttribute('aria-expanded'),'true');
+ document.body.click();assert.equal(button.getAttribute('aria-expanded'),'false');
+ }finally{a.close();}
+});
+test('fixed playback speed is opt-in and restores previous speed',()=>{
+ const a=app({url:'https://www.bilibili.com/video/BV1xx411c7mD',html:'<div id="bilibili-player"><video></video></div>'});try{
+ const video=a.w.document.querySelector('video');video.playbackRate=1.5;
+ a.w.BiliSpace.update({fixedPlaybackSpeed:true});assert.equal(video.playbackRate,2);
+ video.playbackRate=1;video.dispatchEvent(new a.w.Event('ratechange'));assert.equal(video.playbackRate,2);
+ a.w.BiliSpace.update({fixedPlaybackSpeed:false});assert.equal(video.playbackRate,1.5);
+ }finally{a.close();}
+});
+test('Windows Alt+Q is off by default and reports a rejected registration',()=>{
+ const a=app();try{
+ const shadow=a.w.document.querySelector('#bili-space-root').shadowRoot;
+ a.w.BiliSpace.openSettings();shadow.querySelector('[data-tab=window]').click();
+ const setting=shadow.querySelector('[data-pref=bossHotkey]');
+ assert.ok(setting);assert.equal(setting.checked,false);
+ setting.click();const requested=a.messages.filter(message=>message.type==='config').at(-1);
+ assert.equal(requested.value.bossHotkey,true);
+ a.w.BiliSpace.bossHotkeyConflict();
+ a.w.BiliSpace.acceptConfig({bossHotkey:false},requested.revision,requested.origin);
+ assert.equal(shadow.querySelector('[data-pref=bossHotkey]').checked,false);
+ assert.match(shadow.querySelector('#toast').textContent,/Alt\+Q/);
+ }finally{a.close();}
+});
 test('logo hides outside home by default and the preference restores it',()=>{
  const a=app({url:'https://search.bilibili.com/all?keyword=test'});try{
  const s=a.w.document.querySelector('#bili-space-root').shadowRoot;assert(s.querySelector('.brand-label').hidden);
