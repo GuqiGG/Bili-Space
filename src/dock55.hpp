@@ -8,8 +8,8 @@ constexpr UINT dockActionMessage=WM_APP+93;
 namespace dock{
 using namespace Gdiplus;
 struct Entry{uintptr_t id=0;std::string title,cover;bool active=false;};
-struct State{bool show=false,video=false,zoomed=false,full=false,dark=true;RECT main{};UINT dpi=96;std::vector<Entry> entries;};
-std::mutex stateLock;State latest;std::thread worker;std::atomic<HWND> window{nullptr};std::atomic<bool> running{false};
+struct State{bool show=false,video=false,zoomed=false,fullscreen=false,dark=true;RECT main{};UINT dpi=96;std::vector<Entry> entries;};
+std::mutex stateLock;State latest;std::thread worker;std::atomic<HWND> window{nullptr};std::atomic<bool> running{false},fullscreen{false};
 constexpr UINT stateMessage=WM_APP+90,coverMessage=WM_APP+91,quitMessage=WM_APP+92;
 constexpr float ITEM=44,PAD=8,GAP=8,RADIUS=20,INNER=12,MARGIN=26,TIP=300,TIPH=52,OFFSET=12,CLOSE=10,BAR=72,BARH=6,ISLAND_GAP=14;
 
@@ -19,7 +19,7 @@ struct Spring{float value=0,velocity=0;bool step(float target,float dt,float sti
 struct Item{Entry entry;Spring y,scale{.5f,0};float alpha=0,white=0,hover=0;bool placed=false,fetching=false,leaving=false;std::unique_ptr<Bitmap> image;std::string imageFor;};
 struct CoverReply{uintptr_t id;std::string cover,bytes;};
 ULONG_PTR gdiplusToken{};State view;std::vector<std::unique_ptr<Item>> items;Spring pill,homeScale{1,0};float shown=0,homeShown=0,tipAlpha=0,pillHeight=PAD*2+ITEM;
-// island: maximized or fullscreen windows get a horizontal dock at the bottom edge that folds into a thin bar while a video plays.
+// Maximized windows get a horizontal dock at the bottom edge.
 Spring collapse;bool island=false,inside=false;ULONGLONG lastInside=0;
 RECT lastRect{};ULONGLONG revealUntil=0;int hovered=-2,pressed=-2;bool altArmed=false;bool closeHovered=false,tracking=false,animating=false,outside=true;LONGLONG lastFrame=0;std::string tipText;std::unique_ptr<GraphicsPath> homeGlyph;
 HDC canvasDc{};HBITMAP canvasBitmap{};HGDIOBJ canvasPrevious{};void* canvasBits{};int canvasW=0,canvasH=0;
@@ -91,7 +91,7 @@ Geometry geometry(){
     const float thick=(ITEM+PAD*2)*s,length=pillHeight*s;const int margin=int(MARGIN*s),tip=int(TIP*s),gap=int(OFFSET*s);
     island=view.zoomed;Geometry g{};
     if(island){
-        const int tipH=int(TIPH*s);const RECT& edge=view.full?mi.rcMonitor:mi.rcWork;
+        const int tipH=int(TIPH*s);const RECT& edge=mi.rcWork;
         g.w=int(std::ceil(length))+margin*2;g.h=margin*2+int(std::ceil(thick))+tipH;
         int centre=(std::max(main.left,edge.left)+std::min(main.right,edge.right))/2;g.x=centre-g.w/2;g.y=std::min(main.bottom,edge.bottom)-int(ISLAND_GAP*s)+margin-g.h;
         g.px=float(margin);g.py=float(margin+tipH);g.pw=length;g.ph=thick;outside=false;return g;
@@ -102,7 +102,10 @@ Geometry geometry(){
     g.px=float(outside?margin:margin+tip);g.py=float(margin);g.pw=thick;g.ph=length;return g;
 }
 void paint(){
-    HWND h=window;if(!h)return;float s=scale();auto geo=geometry();ensureCanvas(geo.w,geo.h);if(!canvasBits)return;const bool dark=view.dark;const float a=shown;
+    HWND h=window;if(!h)return;
+    // The owner can enter fullscreen while the worker is still holding a previous snapshot.
+    if(view.fullscreen||fullscreen){if(IsWindowVisible(h))ShowWindow(h,SW_HIDE);return;}
+    float s=scale();auto geo=geometry();ensureCanvas(geo.w,geo.h);if(!canvasBits)return;const bool dark=view.dark;const float a=shown;
     {Bitmap canvas(geo.w,geo.h,geo.w*4,PixelFormat32bppPARGB,static_cast<BYTE*>(canvasBits));Graphics g(&canvas);g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetPixelOffsetMode(PixelOffsetModeHalf);g.SetInterpolationMode(InterpolationModeHighQualityBilinear);g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);g.Clear(Color(0,0,0,0));
         const float px=geo.px,py=geo.py,pw=geo.pw,ph=geo.ph,c=std::clamp(collapse.value,0.f,1.f),ia=std::clamp(a*(1-std::min(1.f,c*1.6f)),0.f,1.f);
         // Along-axis positions map to x on the island and to y on the side dock.
@@ -152,7 +155,8 @@ void paint(){
     }
     HDC screen=GetDC(nullptr);POINT origin{geo.x,geo.y},zero{0,0};SIZE size{geo.w,geo.h};BLENDFUNCTION blend{AC_SRC_OVER,0,255,AC_SRC_ALPHA};
     UpdateLayeredWindow(h,screen,&origin,&size,canvasDc,&zero,0,&blend,ULW_ALPHA);ReleaseDC(nullptr,screen);lastRect={geo.x,geo.y,geo.x+geo.w,geo.y+geo.h};
-    if(shown>.01f&&!IsWindowVisible(h))ShowWindow(h,SW_SHOWNOACTIVATE);else if(shown<=.01f&&IsWindowVisible(h))ShowWindow(h,SW_HIDE);
+    if(shown>.01f&&!fullscreen){if(!IsWindowVisible(h))ShowWindow(h,SW_SHOWNOACTIVATE);}
+    else if(IsWindowVisible(h))ShowWindow(h,SW_HIDE);
 }
 void step(){
     // Frame time comes from the performance counter: the tick count is too coarse for a 200 Hz display.
@@ -184,7 +188,12 @@ bool wanted(){if(inside||pressed!=-2||GetTickCount64()<revealUntil)return true;i
     const RECT& w=view.main;return island&&p.x>=w.left&&p.x<w.right&&p.y>=w.bottom-m&&p.y<=w.bottom+m/4;}
 void kick(){HWND h=window;if(!h)return;if(!animating){animating=true;lastFrame=0;}step();}
 void acceptState(){
-    const size_t before=items.size();{std::lock_guard<std::mutex> guard(stateLock);view=latest;}if(view.entries.size()>before)revealUntil=GetTickCount64()+1500;
+    const size_t before=items.size();{std::lock_guard<std::mutex> guard(stateLock);view=latest;}
+    if(view.fullscreen){
+        ShowWindow(window,SW_HIDE);shown=0;revealUntil=0;
+        inside=false;hovered=pressed=-2;altArmed=closeHovered=false;tipAlpha=0;
+        if(tracking){TRACKMOUSEEVENT cancel{sizeof(cancel),TME_LEAVE|TME_CANCEL,window,0};TrackMouseEvent(&cancel);tracking=false;}
+    }else if(view.entries.size()>before)revealUntil=GetTickCount64()+1500;
     std::vector<std::unique_ptr<Item>> next;
     for(auto& e:view.entries){std::unique_ptr<Item> item;for(auto& old:items)if(old&&old->entry.id==e.id){item=std::move(old);break;}
         if(!item)item=std::make_unique<Item>();bool coverChanged=item->entry.cover!=e.cover;item->entry=e;item->leaving=false;if(coverChanged){item->fetching=false;fetchCover(*item);}next.push_back(std::move(item));}
@@ -193,7 +202,9 @@ void acceptState(){
     items=std::move(next);if(hovered>=int(items.size()))hovered=-2;if(hovered>=0)tipText=items[hovered]->entry.title;kick();
 }
 int hit(POINT p,bool* onClose){
-    float s=scale();RECT r{};GetWindowRect(window,&r);auto geo=geometry();float lx=p.x-r.left-geo.px,ly=p.y-r.top-geo.py;if(onClose)*onClose=false;
+    if(onClose)*onClose=false;
+    if(view.fullscreen||fullscreen)return -3;
+    float s=scale();RECT r{};GetWindowRect(window,&r);auto geo=geometry();float lx=p.x-r.left-geo.px,ly=p.y-r.top-geo.py;
     const float along=island?lx:ly,cross=island?ly:lx,thick=island?geo.ph:geo.pw,length=island?geo.pw:geo.ph;
     // The close button overhangs the tile, so it is tested before the pill bounds.
     if(onClose&&collapse.value<.5f&&hovered>=0&&hovered<int(items.size())&&!items[hovered]->leaving){auto& it=*items[hovered];float size=ITEM*s*it.scale.value,start=it.y.value*s+(ITEM*s-size)/2,rad=CLOSE*s,side=(thick-size)/2;
@@ -210,6 +221,7 @@ void act(WPARAM action,uintptr_t id){PostMessageW(windowHandle,dockActionMessage
 LRESULT CALLBACK proc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
     switch(msg){
     case WM_MOUSEACTIVATE:return MA_NOACTIVATE;
+    case WM_NCHITTEST:if(view.fullscreen||fullscreen)return HTTRANSPARENT;break;
     case WM_TIMER:if(wp==altPollTimer){if(hovered<0){KillTimer(h,altPollTimer);if(altArmed){altArmed=false;kick();}}else pollAlt();return 0;}if(wp==2){KillTimer(h,2);kick();return 0;}if(wp==3){if(!animating&&view.show&&wanted()!=(shown>.5f))kick();return 0;}step();return 0;
     case stateMessage:acceptState();return 0;
     case coverMessage:acceptCover(reinterpret_cast<CoverReply*>(lp));return 0;
@@ -248,23 +260,27 @@ void run(HWND owner){
 }
 // ---- main thread ----
 void publish(State state){
+    fullscreen=state.fullscreen;
     {std::lock_guard<std::mutex> guard(stateLock);latest=std::move(state);}
     if(!running.exchange(true)){if(worker.joinable())worker.join();worker=std::thread(run,windowHandle);return;}
     if(HWND h=window)PostMessageW(h,stateMessage,0,0);
 }
 void shutdown(){if(HWND h=window)PostMessageW(h,quitMessage,0,0);if(worker.joinable()){auto started=GetTickCount64();while(running&&GetTickCount64()-started<1500)Sleep(10);if(!running)worker.join();else worker.detach();}}
 }
+bool fullscreenHidesDock(){return nativeFullscreenHidesDock()||(activeTab&&activeTab->webFullscreen);}
 void dockSync(){
     dock::State state;auto list=videoTabs();
     if(list.empty()&&!dock::running)return;
-    state.show=!list.empty()&&!officialVideoStyle()&&IsWindowVisible(windowHandle)&&!IsIconic(windowHandle)&&!pip&&!closePending&&!immersiveView;state.full=full;
-    state.video=activeTab&&activeTab->video;state.zoomed=IsZoomed(windowHandle)||full;state.dark=surfaceDark;GetWindowRect(windowHandle,&state.main);
+    state.fullscreen=fullscreenHidesDock();
+    state.show=!list.empty()&&!officialVideoStyle()&&IsWindowVisible(windowHandle)&&!IsIconic(windowHandle)&&!pip&&!closePending&&!immersiveView&&!state.fullscreen;
+    state.video=activeTab&&activeTab->video;state.zoomed=IsZoomed(windowHandle);state.dark=surfaceDark;GetWindowRect(windowHandle,&state.main);
     using Dpi=UINT(WINAPI*)(HWND);static auto dpi=reinterpret_cast<Dpi>(GetProcAddress(GetModuleHandleW(L"user32.dll"),"GetDpiForWindow"));state.dpi=dpi?dpi(windowHandle):96;
     for(auto t:list)state.entries.push_back({reinterpret_cast<uintptr_t>(t),t->title,t->cover,t==activeTab});
     dock::publish(std::move(state));
 }
 void dockLayout(){if(dock::running)dockSync();}
 void dockAction(WPARAM action,LPARAM id){
+    if(fullscreenHidesDock())return;
     Tab* target=nullptr;for(auto t:tabs)if(reinterpret_cast<LPARAM>(t)==id)target=t;
     if(action==0){if(homeTab)activateTab(homeTab);}else if(action==1){if(target&&target->controller)activateTab(target);}else if(action==2&&target)closeTab(target);
 }

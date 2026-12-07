@@ -1,8 +1,8 @@
 #pragma once
 #include "composition56.hpp"
 // Video pages open as their own native WebView next to the single home view. Only the active view is
-// visible; a view that is switched away from pauses its media, is suspended and asks for low memory.
-struct Tab{ICoreWebView2Controller* controller{};ICoreWebView2* view{};Tab* opener{};bool video=false,closed=false,suspended=false,pendingShow=false,spare=false,warm=false;std::wstring url,key,injectionId,prewarmKey;std::string title,cover;unsigned long long used=0,order=0;};
+// visible; a background view pauses its media and suspends unless it owns the native PiP window.
+struct Tab{ICoreWebView2Controller* controller{};ICoreWebView2* view{};Tab* opener{};bool video=false,closed=false,pendingShow=false,spare=false,warm=false,webFullscreen=false,nativePip=false;std::wstring url,key,injectionId,prewarmKey;std::string title,cover;unsigned long long used=0,order=0;};
 std::vector<Tab*> tabs;Tab* homeTab{};Tab* activeTab{};unsigned long long tabClock=0;bool viewScopeActive=true;
 constexpr size_t maxVideoTabs=9;
 void fit();void applyZoom();std::string script();void wireView(ICoreWebView2Controller*,ICoreWebView2*,ICoreWebView2Environment*);
@@ -30,28 +30,59 @@ bool homeDestination(const std::wstring& uri){
     for(auto host:{L"www.bilibili.com",L"t.bilibili.com",L"space.bilibili.com",L"search.bilibili.com",L"message.bilibili.com",L"live.bilibili.com"})if(uri.rfind(std::wstring(L"https://")+host+L"/",0)==0)return true;
     return false;
 }
+void tabMemoryHint(Tab* t,bool low){
+    ICoreWebView2_19* view{};
+    if(SUCCEEDED(t->view->QueryInterface(__uuidof(ICoreWebView2_19),reinterpret_cast<void**>(&view)))){
+        view->put_MemoryUsageTargetLevel(low?COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW:COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL);
+        view->Release();
+    }
+}
 void tabMemory(Tab* t,bool low){
     if(!t||!t->view)return;
-    ICoreWebView2_19* v19{};if(SUCCEEDED(t->view->QueryInterface(__uuidof(ICoreWebView2_19),reinterpret_cast<void**>(&v19)))){v19->put_MemoryUsageTargetLevel(low?COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW:COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL);v19->Release();}
-    ICoreWebView2_3* v3{};if(SUCCEEDED(t->view->QueryInterface(__uuidof(ICoreWebView2_3),reinterpret_cast<void**>(&v3)))){
-        if(low&&!t->suspended){auto done=callback<ICoreWebView2TrySuspendCompletedHandler,HRESULT,BOOL>([t](HRESULT hr,BOOL ok){if(SUCCEEDED(hr)&&ok&&t!=activeTab)t->suspended=true;return S_OK;});v3->TrySuspend(done);done->Release();}
-        else if(!low&&t->suspended){v3->Resume();t->suspended=false;}
-        v3->Release();
+    tabMemoryHint(t,low);
+    ICoreWebView2_3* view{};
+    if(SUCCEEDED(t->view->QueryInterface(__uuidof(ICoreWebView2_3),reinterpret_cast<void**>(&view)))){
+        BOOL suspended{};
+        if(SUCCEEDED(view->get_IsSuspended(&suspended))){
+            if(low&&!suspended){
+                auto done=callback<ICoreWebView2TrySuspendCompletedHandler,HRESULT,BOOL>([](HRESULT,BOOL){return S_OK;});
+                view->TrySuspend(done);
+                done->Release();
+            }else if(!low&&suspended)view->Resume();
+        }
+        view->Release();
     }
+}
+void syncTabMemoryPressure(Tab* t){
+    if(t&&!t->closed&&!t->spare&&t->view)
+        t->view->ExecuteScript(memoryPressure?L"window.BiliSpace?.setMemoryPressure?.(true)":L"window.BiliSpace?.setMemoryPressure?.(false)",nullptr);
 }
 void cancelNavigationFeedback(ICoreWebView2* view){if(view)view->ExecuteScript(L"window.BiliSpace?.setLoading?.(false);window.BiliSpace?.cancelVideoLoading?.()",nullptr);}
 void activateTab(Tab* t){
     if(!t||t->closed||!t->controller||t==activeTab)return;
     Tab* old=activeTab;activeTab=t;t->used=++tabClock;webview=t->view;controller=t->controller;viewScopeActive=true;
-    tabMemory(t,false);fit();t->controller->put_IsVisible(TRUE);
+    tabMemory(t,false);fit();t->controller->put_IsVisible(TRUE);syncTabMemoryPressure(t);
     if(old&&old->controller&&!old->closed){
         // The page remembers what was playing so switching back resumes it.
         old->view->ExecuteScript(L"window.BiliSpace?.tabHidden?window.BiliSpace.tabHidden():document.querySelectorAll('video,audio').forEach(m=>{try{m.pause()}catch{}})",nullptr);
-        old->controller->put_IsVisible(FALSE);tabMemory(old,true);
+        old->controller->put_IsVisible(FALSE);if(!old->nativePip)tabMemory(old,true);
     }
     comp::focusTarget=t->controller;pushNavigationState();chromePush();execute("window.BiliSpace?.tabShown?.()");
     if(GetForegroundWindow()==windowHandle)t->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+    chromeExecute(t->webFullscreen?L"window.BiliSpace?.setWebFullscreen?.(true)":L"window.BiliSpace?.setWebFullscreen?.(false)");
     dockSync();
+}
+void clearNativePip(Tab* t,bool pauseBackground){
+    if(!t||!t->nativePip)return;
+    t->nativePip=false;
+    if(t==activeTab||!pauseBackground||!t->view)return;
+    // WebView2 uses the same leave event for Return and Close. Keep the current tab and apply
+    // the ordinary background playback policy, which remembers playing media for a manual return.
+    t->view->ExecuteScript(L"window.BiliSpace?.tabHidden?.()",nullptr);
+    tabMemory(t,true);
+}
+void closeNativePipForTray(){
+    for(auto t:tabs)if(t!=activeTab&&t->nativePip&&t->view)t->view->ExecuteScript(L"window.BiliSpace?.pauseForTray?.()",nullptr);
 }
 void closeTab(Tab* t){
     if(!t||!t->video||t->closed)return;t->closed=true;
@@ -68,7 +99,10 @@ void revealPendingTab(Tab* t){
     // A prepared view reports its blank first page as loaded once its video starts loading; that is not the video yet.
     {LPWSTR source{};t->view->get_Source(&source);const bool blank=!source||wcsncmp(source,L"about:",6)==0;CoTaskMemFree(source);if(blank)return;}
     t->pendingShow=false;Tab* from=activeTab;
-    if(from&&from!=t->opener&&from!=t)return;
+    if(from&&from!=t->opener&&from!=t){
+        if(memoryPressure)tabMemoryHint(t,true);
+        return;
+    }
     auto shown=callback<ICoreWebView2ExecuteScriptCompletedHandler,HRESULT,LPCWSTR>([t,from](HRESULT,LPCWSTR){if(std::find(tabs.begin(),tabs.end(),t)==tabs.end()||t->closed)return S_OK;activateTab(t);if(testing)log("video tab revealed @"+std::to_string(GetTickCount64()));t->view->ExecuteScript(L"window.BiliSpace?.surfaceRevealed?.()",nullptr);if(from&&from->view&&std::find(tabs.begin(),tabs.end(),from)!=tabs.end())cancelNavigationFeedback(from->view);return S_OK;});
     t->view->ExecuteScript(L"window.BiliSpace?.revealFade?.()",shown);shown->Release();
 }
@@ -76,20 +110,34 @@ void revealPendingTabs(){for(auto t:videoTabs())revealPendingTab(t);}
 // A spare view waits hidden on its blank first page with the page script already registered. The first registration on a
 // new view waits about half a second or more for WebView2 itself, whatever the script's size; a video opened into the
 // spare starts loading at once. It is not a video tab (the dock and the tab list skip it) until it is used.
-Tab* spareTab{};constexpr UINT_PTR spareTimer=7757;
-void scheduleSpare(UINT ms){if(!spareTab&&windowHandle)SetTimer(windowHandle,spareTimer,ms,nullptr);}
-void dropSpare(){if(!spareTab)return;Tab* t=spareTab;spareTab=nullptr;tabs.erase(std::remove(tabs.begin(),tabs.end(),t),tabs.end());
-    if(t->controller){comp::forget(t->controller);t->controller->Close();t->controller->Release();}if(t->view)t->view->Release();delete t;}
+Tab* spareTab{};
+unsigned long long spareGeneration{};
+constexpr UINT_PTR spareTimer=7757,prewarmDropTimer=7791;
+void scheduleSpare(UINT ms){if(!memoryPressure&&!spareTab&&windowHandle)SetTimer(windowHandle,spareTimer,ms,nullptr);}
+void notifyPrewarm(const std::wstring& key,const char* state);
+void dropSpare(){
+    if(!spareTab)return;
+    Tab* t=spareTab;
+    spareTab=nullptr;
+    ++spareGeneration;
+    KillTimer(windowHandle,prewarmDropTimer);
+    notifyPrewarm(t->prewarmKey,"none");
+    tabs.erase(std::remove(tabs.begin(),tabs.end(),t),tabs.end());
+    if(t->controller){comp::forget(t->controller);t->controller->Close();t->controller->Release();}
+    if(t->view)t->view->Release();
+    delete t;
+}
 void warmSpareTab(){
-    if(spareTab||!authEnvironment50||updateRequired)return;
+    if(memoryPressure||spareTab||!authEnvironment50||updateRequired)return;
     for(auto o:videoTabs())if(o->pendingShow){scheduleSpare(3000);return;} // a video is still loading: stay out of its way
     auto t=new Tab;t->spare=true;spareTab=t;tabs.push_back(t);auto env=authEnvironment50;
-    auto created=callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,HRESULT,ICoreWebView2Controller*>([t,env](HRESULT hr,ICoreWebView2Controller* c){
-        if(spareTab!=t){if(SUCCEEDED(hr)&&c)c->Close();return S_OK;}
+    const auto generation=++spareGeneration;
+    auto created=callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,HRESULT,ICoreWebView2Controller*>([t,env,generation](HRESULT hr,ICoreWebView2Controller* c){
+        if(generation!=spareGeneration){if(c){comp::forget(c);c->Close();}return S_OK;}
         if(FAILED(hr)||!c){log("spare view creation failed: "+std::to_string(hr));spareTab=nullptr;tabs.erase(std::remove(tabs.begin(),tabs.end(),t),tabs.end());delete t;return S_OK;}
         t->controller=c;c->AddRef();c->get_CoreWebView2(&t->view);c->put_IsVisible(FALSE);
         wireView(c,t->view,env);
-        auto injected=callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,HRESULT,LPCWSTR>([t](HRESULT hr,LPCWSTR id){if(spareTab!=t)return S_OK;if(SUCCEEDED(hr)&&id){t->injectionId=id;t->warm=true;if(testing)log("spare tab warm");}return S_OK;});
+        auto injected=callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,HRESULT,LPCWSTR>([t,generation](HRESULT hr,LPCWSTR id){if(generation!=spareGeneration)return S_OK;if(SUCCEEDED(hr)&&id){t->injectionId=id;t->warm=true;if(testing)log("spare tab warm");}return S_OK;});
         t->view->AddScriptToExecuteOnDocumentCreated(wide(script()).c_str(),injected);injected->Release();
         RECT rc{};GetClientRect(windowHandle,&rc);c->put_Bounds(rc);return S_OK;
     });
@@ -97,22 +145,108 @@ void warmSpareTab(){
 }
 
 // 首页预加载：鼠标停在视频卡片上，后台备用页先把这个视频打开（页面那边看到 #bs-prewarm 就不自动播放）
-constexpr UINT_PTR prewarmDropTimer=7791;
 // 告诉首页某个视频的预加载状态（loading / ready / none），首页在封面右上角显示转圈或绿色勾
 void notifyPrewarm(const std::wstring& key,const char* state){if(key.empty()||!homeTab||!homeTab->view)return;homeTab->view->ExecuteScript(wide("window.BiliSpace?.prewarmState?.("+json(utf8(key)).dump()+","+json(state).dump()+")").c_str(),nullptr);}
 // 预先打开的视频 45 秒没被点开就清掉，备用页回到空白，不一直占着内存
-void dropPrewarm(){if(!spareTab||spareTab->prewarmKey.empty())return;notifyPrewarm(spareTab->prewarmKey,"none");dropSpare();scheduleSpare(4000);if(testing)log("spare prewarm dropped");} // 整个关掉才真正还内存，再备一个空白的
+void dropPrewarm(){if(!spareTab||spareTab->prewarmKey.empty())return;dropSpare();scheduleSpare(4000);if(testing)log("spare prewarm dropped");} // 整个关掉才真正还内存，再备一个空白的
 void prewarmVideo(const std::wstring& uri){
-    if(uri.size()>4096||!trusted(uri)||!spareTab||!spareTab->warm||!spareTab->view)return;auto key=videoTabKey(uri);if(key.empty()||spareTab->prewarmKey==key)return;
+    if(memoryPressure||uri.size()>4096||!trusted(uri)||!spareTab||!spareTab->warm||!spareTab->view)return;auto key=videoTabKey(uri);if(key.empty()||spareTab->prewarmKey==key)return;
     for(auto t:videoTabs())if(t->key==key)return;
     if(!spareTab->prewarmKey.empty())notifyPrewarm(spareTab->prewarmKey,"none");spareTab->prewarmKey=key;notifyPrewarm(key,"loading");auto target=uri.substr(0,uri.find(L'#'))+L"#bs-prewarm";spareTab->view->Navigate(target.c_str());SetTimer(windowHandle,prewarmDropTimer,45000,nullptr);if(testing)log("spare prewarm "+utf8(key));
 }
+// Windows computes the low-memory threshold. Sample its notification on the UI thread so WebView calls stay in their apartment.
+constexpr UINT_PTR memoryPressureTimer=7792;
+HANDLE lowMemoryNotification{};
+ULONGLONG memoryRecoveryStarted{};
+bool lowCommitMemory=false;
+void pollMemoryPressure(){
+    BOOL lowPhysical{};
+    if(lowMemoryNotification&&!QueryMemoryResourceNotification(lowMemoryNotification,&lowPhysical))lowPhysical=memoryPressure;
+    using GetPerformanceInfoFn=BOOL(WINAPI*)(PPERFORMANCE_INFORMATION,DWORD);
+    static const auto getPerformanceInfo=reinterpret_cast<GetPerformanceInfoFn>(GetProcAddress(GetModuleHandleW(L"kernel32.dll"),"K32GetPerformanceInfo"));
+    PERFORMANCE_INFORMATION perf{};
+    if(getPerformanceInfo&&getPerformanceInfo(&perf,sizeof(perf))&&perf.PageSize){
+        constexpr SIZE_T commitEnter=512*1024*1024,commitExit=768*1024*1024;
+        const auto available=perf.CommitLimit-std::min(perf.CommitTotal,perf.CommitLimit);
+        lowCommitMemory=lowCommitMemory?available<commitExit/perf.PageSize:available<=commitEnter/perf.PageSize;
+    }
+    if(lowPhysical||lowCommitMemory){
+        memoryRecoveryStarted=0;
+        if(memoryPressure)return;
+        memoryPressure=true;
+        KillTimer(windowHandle,spareTimer);
+        dropSpare();
+        log(std::string("system memory pressure: ")+(lowPhysical?"low physical memory":"low commit headroom"));
+    }else{
+        if(!memoryPressure)return;
+        const auto now=GetTickCount64();
+        if(!memoryRecoveryStarted)memoryRecoveryStarted=now;
+        if(now-memoryRecoveryStarted<6000)return;
+        memoryPressure=false;
+        scheduleSpare(6000);
+        log("system memory pressure cleared");
+    }
+    for(auto t:tabs){
+        if(t->closed||t->spare||!t->view)continue;
+        // The foreground and any video still loading to become visible keep their normal target.
+        if(memoryPressure&&t!=activeTab&&!t->pendingShow&&!t->nativePip)tabMemoryHint(t,true);
+        syncTabMemoryPressure(t);
+    }
+}
+void startMemoryPressureMonitor(){
+    lowMemoryNotification=CreateMemoryResourceNotification(LowMemoryResourceNotification);
+    if(!SetTimer(windowHandle,memoryPressureTimer,2000,nullptr)){
+        if(lowMemoryNotification)CloseHandle(lowMemoryNotification);
+        lowMemoryNotification=nullptr;
+        return;
+    }
+    pollMemoryPressure();
+}
+void stopMemoryPressureMonitor(){
+    KillTimer(windowHandle,memoryPressureTimer);
+    if(lowMemoryNotification)CloseHandle(lowMemoryNotification);
+    lowMemoryNotification=nullptr;
+}
+// A BV identifies a dock tab, while an explicit p selects an episode within that tab.
+std::wstring videoPart(const std::wstring& uri,const std::wstring& key){
+    if(key.rfind(L"BV",0)!=0)return {};
+    const auto end=uri.find(L'#'),query=uri.find(L'?');
+    if(query==std::wstring::npos||query>=end)return {};
+    static const std::wregex part(LR"((?:^|&)p=0*([1-9][0-9]{0,8})(?:&|$))");
+    const auto params=uri.substr(query+1,end-query-1);std::wsmatch m;
+    return std::regex_search(params,m,part)?m[1].str():std::wstring{};
+}
+std::wstring currentSource(Tab* t);
+bool differentVideoPart(const std::wstring& target,const std::wstring& current,const std::wstring& key){
+    const auto part=videoPart(target,key),previous=videoPart(current,key);
+    return !part.empty()&&part!=(previous.empty()?L"1":previous);
+}
+bool prewarmedFor(const std::wstring& uri,const std::wstring& key){
+    if(!spareTab||!spareTab->warm||!spareTab->controller||!spareTab->view||spareTab->prewarmKey!=key)return false;
+    const auto source=currentSource(spareTab);
+    return videoTabKey(source)==key&&!differentVideoPart(uri,source,key)&&!differentVideoPart(source,uri,key);
+}
 void openVideoTab(const std::wstring& uri,const std::wstring& key,Tab* opener=nullptr){
     if(testing)log("video tab requested @"+std::to_string(GetTickCount64()));
-    for(auto t:videoTabs())if(t->key==key){if(t->controller)activateTab(t);return;}
     auto list=videoTabs();
+    // An in-page recommendation can leave two tabs with the same BV. Prefer the requested part, then the visible tab.
+    Tab* existing=nullptr;const auto part=videoPart(uri,key);
+    for(auto t:list)if(t->key==key){
+        if(!part.empty()&&!differentVideoPart(uri,t->url,key)){existing=t;break;}
+        if(!existing||t==activeTab)existing=t;
+    }
+    if(existing){
+        if(opener)cancelNavigationFeedback(opener->view);
+        if(differentVideoPart(uri,existing->url,key)){
+            existing->url=uri;
+            if(existing->view&&(!existing->pendingShow||!existing->injectionId.empty()))existing->view->Navigate(uri.c_str());
+        }
+        if(existing->pendingShow&&existing->opener!=opener&&opener==activeTab)existing->opener=opener;
+        if(existing->controller&&!existing->pendingShow)activateTab(existing);
+        return;
+    }
     if(list.size()>=maxVideoTabs){Tab* oldest{};for(auto t:list)if(t!=activeTab&&(!oldest||t->used<oldest->used))oldest=t;closeTab(oldest);}
-    if(spareTab&&spareTab->warm&&spareTab->controller&&spareTab->view&&!spareTab->prewarmKey.empty()&&spareTab->prewarmKey==key){
+    if(prewarmedFor(uri,key)){
         auto t=spareTab;spareTab=nullptr;notifyPrewarm(t->prewarmKey,"none");t->spare=t->warm=false;t->prewarmKey.clear();t->video=true;t->url=uri;t->key=key;t->opener=opener;t->order=++tabClock;t->used=t->order;dockSync();tabMemory(t,false);
         RECT rc{};GetClientRect(windowHandle,&rc);t->controller->put_Bounds(rc);t->pendingShow=true;log("video view opened (prewarmed)");
         t->view->ExecuteScript(L"window.BiliSpace?.prewarmShown?.()",nullptr);revealPendingTab(t);if(t->pendingShow)SetTimer(windowHandle,pendingRevealTimer,300,nullptr); // 已经准备好了，直接显示
@@ -143,7 +277,11 @@ void openVideoTab(const std::wstring& uri,const std::wstring& key,Tab* opener=nu
 std::wstring currentSource(Tab* t){if(!t||!t->view)return {};LPWSTR source{};t->view->get_Source(&source);std::wstring s=source?source:L"";CoTaskMemFree(source);return s;}
 // Bilibili switches videos inside a page (related videos, parts) without a navigation; the tab must follow, or a later
 // link to the video it was opened with would just bring this tab forward, still showing the other video.
-void syncTabKey(ICoreWebView2* view){Tab* t=tabForView(view);if(!t||!t->video||t->closed)return;auto source=currentSource(t);auto key=videoTabKey(source);if(key.empty()||key==t->key)return;t->key=key;t->url=source;dockSync();}
+void syncTabSource(ICoreWebView2* view){
+    Tab* t=tabForView(view);if(!t||!t->video||t->closed)return;
+    const auto source=currentSource(t),key=videoTabKey(source);if(key.empty())return;
+    t->url=source;if(key!=t->key){t->key=key;dockSync();}
+}
 // Compares pages by host and path, ignoring the locale prefix, a trailing slash, the query and the fragment.
 // Same page for "just switch back" purposes: path-equal, and a search must also have the same query, or a new search would show old results.
 std::wstring normalisedPage(std::wstring uri);
@@ -174,6 +312,11 @@ std::wstring localeRedirect(ICoreWebView2* view,const std::wstring& uri,bool red
     if(key.empty()||zh||redirected||history||!localeKnown(key))return L"";
     auto slash=uri.find(L'/',8);auto rest=uri.substr(slash);return uri.substr(0,slash)+L"/zh-Hans"+(rest==L"/"?L"":rest);
 }
+bool sameHistoryPage(const std::wstring& a,const std::wstring& b){
+    if(!samePage(a,b))return false;
+    const auto key=videoTabKey(a);
+    return !differentVideoPart(a,b,key)&&!differentVideoPart(b,a,key);
+}
 // Back and forward skip history entries of the same page: Bilibili adds a /zh-Hans copy of the page it opens, and a
 // plain GoBack lands on the original address, which forwards to the copy again and the button seems to do nothing.
 void historyStep(ICoreWebView2* view,int direction){
@@ -182,8 +325,8 @@ void historyStep(ICoreWebView2* view,int direction){
         int steps=0;std::wstring target;
         if(SUCCEEDED(hr)&&result){auto history=json::parse(utf8(result),nullptr,false);
             if(history.is_object()&&history["entries"].is_array()){auto& entries=history["entries"];int current=history.value("currentIndex",-1),count=int(entries.size());
-                if(current>=0&&current<count){auto here=normalisedPage(wide(entries[current].value("url",std::string{})));int i=current+direction;
-                    while(i>=0&&i<count&&(normalisedPage(wide(entries[i].value("url",std::string{})))==here||entries[i].value("url",std::string{}).rfind("http",0)!=0))i+=direction;
+                if(current>=0&&current<count){auto here=wide(entries[current].value("url",std::string{}));int i=current+direction;
+                    while(i>=0&&i<count&&(sameHistoryPage(wide(entries[i].value("url",std::string{})),here)||entries[i].value("url",std::string{}).rfind("http",0)!=0))i+=direction;
                     if(i>=0&&i<count){steps=i-current;target=wide(entries[i].value("url",std::string{}));}}}}
         // The page's own history.go is a normal history load; Page.navigateToHistoryEntry left the next page idle for about 2s.
         // A history load of the home page sits idle about 2s before it starts parsing, while a fresh load takes ~0.4s;
@@ -219,13 +362,12 @@ bool routeTabNavigation(ICoreWebView2* sender,const std::wstring& requested){
     // The official style plays a video as an ordinary page in the view it was clicked in, with no video dock.
     if(!key.empty()&&officialVideoStyle())return false;
     if(!key.empty()){
-        if(from->video&&from->key==key)return false;
+        if(from->video&&(from->key==key||videoTabKey(currentSource(from))==key))return false;
         if(from==homeTab){LPWSTR source{};homeTab->view->get_Source(&source);std::wstring current=source?source:L"";CoTaskMemFree(source);if(current.rfind(L"https://",0)!=0)return false;
             // Already on a 稍后再看 player (an in-page switch got it there): the video moves to its tab and home goes back to the list.
             if(!watchlaterVideo(current).empty()){openVideoTab(uri,key,from);homeTab->view->Navigate(L"https://www.bilibili.com/watchlater/#/list");return true;}}
-        // 首页预加载已经把这个视频打开好了：不放加载动画，直接显示
-        const bool prewarmed=spareTab&&spareTab->warm&&!spareTab->prewarmKey.empty()&&spareTab->prewarmKey==key;
-        if(!prewarmed)sender->ExecuteScript(wide("window.BiliSpace?.beginVideoLoading?.("+json(utf8(uri)).dump()+")").c_str(),nullptr);openVideoTab(uri,key,from);return true;
+        // 首页预加载已打开同一分 P 时，直接显示。
+        if(!prewarmedFor(uri,key))sender->ExecuteScript(wide("window.BiliSpace?.beginVideoLoading?.("+json(utf8(uri)).dump()+")").c_str(),nullptr);openVideoTab(uri,key,from);return true;
     }
     if(from->video&&homeDestination(uri)){cancelNavigationFeedback(sender);if(!samePage(uri,currentSource(homeTab)))homeTab->view->Navigate(uri.c_str());activateTab(homeTab);return true;}
     return false;

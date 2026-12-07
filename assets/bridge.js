@@ -5,33 +5,141 @@ if(typeof INITIAL!=='undefined'&&INITIAL&&INITIAL.hdrVideo===false&&typeof windo
 // 去历史等页面再回来时首页会重新加载，之前往下刷出来的推荐全没了。这里把 B 站每次请求到的推荐（每页 12 条）记下来，
 // 回到首页时按原来的顺序交给 B 站自己渲染，补齐到离开时的条数再滚回原位；手动刷新还是换一批。
 if(location.hostname==='www.bilibili.com'&&/^\/(?:zh-Hans\/?)?(?:index\.html)?$/.test(location.pathname))try{
-const LOG='bs-feed-log',POS='bs-feed-pos',RCMD=/\/x\/web-interface\/(?:wbi\/)?index\/top\/feed\/rcmd/;
-// 同一个接口还有别的用法（一次多要几行等），所以按「第几页、几行、每页几条、哪种刷新」配对，不按先后顺序
-const keyOf=url=>{try{const q=new URL(url,location.href).searchParams;return ['fresh_idx','fetch_row','ps','fresh_type','y_num'].map(k=>q.get(k)).join('|');}catch{return '';}};
-let saved={};try{saved=JSON.parse(sessionStorage.getItem(LOG)||'{}')||{};if(Array.isArray(saved))saved={};}catch{}
-const nav=performance.getEntriesByType('navigation')[0]?.type,pos=(()=>{try{return JSON.parse(sessionStorage.getItem(POS)||'null');}catch{return null;}})();
-const replay=new Map(nav!=='reload'&&Object.keys(saved).length>1&&pos&&Date.now()-pos.at<30*60*1000?Object.entries(saved):[]);
-const log={};const keep=()=>{try{sessionStorage.setItem(LOG,JSON.stringify(log));}catch{}};
-const stat=window.__bsFeed={nav,start:replay.size,served:0,net:0,done:null};if(!replay.size){try{sessionStorage.removeItem(LOG);}catch{}}
-const realFetch=window.fetch;
-window.fetch=function(input,init){const url=typeof input==='string'?input:input?.url||'';
-  if(!RCMD.test(url))return realFetch.apply(this,arguments);const key=keyOf(url);
-  // 回来后的第一次请求：把记下的所有页按页码顺序合成一页一次交出去，B 站一次就渲染完（一页页要会慢到好几秒）
-  if(replay.size){let merged=null;const pages=[...replay.entries()].sort((a,b)=>Number(a[0].split('|')[0])-Number(b[0].split('|')[0]));
-    for(const [k,body] of pages){try{const j=JSON.parse(body);if(!merged)merged=j;else merged.data.item.push(...(j.data?.item||[]));log[k]=body;}catch{}}
-    replay.clear();keep();stat.served=pages.length;
-    if(merged)return Promise.resolve(new Response(JSON.stringify(merged),{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}}));}
-  stat.net++;return realFetch.apply(this,arguments).then(r=>{if(r.ok&&key&&Object.keys(log).length<40)r.clone().text().then(t=>{if(t.length<2e6&&/"code":0/.test(t)){log[key]=t;keep();}}).catch(()=>{});return r;});};
-window.addEventListener('pagehide',()=>{try{sessionStorage.setItem(POS,JSON.stringify({y:scrollY,at:Date.now()}));}catch{}});
-if(replay.size){history.scrollRestoration='manual';
-  // 这段脚本比页面的 <html> 元素还早运行，遮挡要等它出现后再加
-  const style=document.createElement('style');style.textContent='html[data-bs-restoring=true] body{opacity:0!important}';
-  const cover=()=>{const html=document.documentElement;if(!html)return false;html.dataset.bsRestoring='true';html.append(style);return true;};
-  if(!cover()){const wait=new MutationObserver(()=>{if(cover())wait.disconnect();});wait.observe(document,{childList:true});}
-  const started=Date.now(),done=()=>{stat.done={ms:Date.now()-started,left:replay.size,h:document.documentElement.scrollHeight};clearInterval(timer);scrollTo(0,pos.y);if(document.documentElement)delete document.documentElement.dataset.bsRestoring;style.remove();};
-  // 还有没交出去的记录时就滚到底，让 B 站去要下一页；交完了、页面也够高了就回到原来的位置
-  const timer=setInterval(()=>{if(!document.body)return;const max=document.documentElement.scrollHeight-innerHeight;
-    if(!replay.size&&max>=pos.y-4)done();else if(Date.now()-started>4000)done();},80);}
+ const LOG='bs-feed-log',POS='bs-feed-pos',RCMD=/^\/x\/web-interface\/(?:wbi\/)?index\/top\/feed\/rcmd$/;
+ const MAX_PAGES=40,MAX_PAGE_LENGTH=2e6;
+ // 首页请求有 fetch_row。客户端的精选也用这个接口，但它的推荐不属于首页快照。
+ function feedKey(input){
+   try{
+     const url=new URL(input?.url??input,location.href),q=url.searchParams;
+     if(!RCMD.test(url.pathname)||!q.get('fetch_row'))return '';
+     return ['fresh_idx','fetch_row','ps','fresh_type','y_num'].map(k=>q.get(k)).join('|');
+   }catch{return '';}
+ }
+ const read=key=>{try{return sessionStorage.getItem(key);}catch{return null;}};
+ const parse=value=>{try{return JSON.parse(value);}catch{return null;}};
+ const slotKey=slot=>LOG+':'+slot;
+ const pages=new Map();
+ function remember(key,body){
+   const existing=pages.get(key),slot=existing??pages.size;
+   if(slot>=MAX_PAGES)return;
+   try{
+     sessionStorage.setItem(slotKey(slot),body);
+     if(existing!==undefined)return;
+     try{sessionStorage.setItem(LOG,JSON.stringify([...pages.keys(),key]));}
+     catch{sessionStorage.removeItem(slotKey(slot));return;}
+     pages.set(key,slot);
+   }catch{}
+ }
+ function clearSnapshot(){
+   try{
+     sessionStorage.removeItem(LOG);
+     for(let slot=0;slot<MAX_PAGES;slot++)sessionStorage.removeItem(slotKey(slot));
+   }catch{}
+ }
+ const nav=performance.getEntriesByType('navigation')[0]?.type,pos=parse(read(POS));
+ function loadSnapshot(){
+   const rolling=new URLSearchParams(location.search).has('bs-roll');
+   const raw=read(LOG);
+   if(nav==='reload'||rolling||!Number.isFinite(pos?.y)||!Number.isFinite(pos?.at)||Date.now()-pos.at>=30*60*1000){
+     if(raw!==null||rolling)clearSnapshot();
+     return false;
+   }
+   if(raw===null)return false;
+   const saved=parse(raw);
+   if(Array.isArray(saved)&&saved.length>1&&saved.length<=MAX_PAGES&&saved.every((key,i)=>typeof key==='string'&&saved.indexOf(key)===i)){
+     saved.forEach((key,slot)=>pages.set(key,slot));
+   }else{
+     clearSnapshot();
+     // 旧格式把全部响应存在一项里。迁移后当前页面只保留页索引。
+     if(saved&&typeof saved==='object'&&!Array.isArray(saved)&&Object.keys(saved).length>1){
+       for(const [key,body] of Object.entries(saved))if(typeof body==='string'&&body.length<MAX_PAGE_LENGTH)remember(key,body);
+     }
+   }
+   return pages.size>1;
+ }
+ const saved=loadSnapshot()?[...pages].map(([key,slot])=>{
+   const [index,rows,,type]=key.split('|');
+   return {index:Number(index),rows,type,slot};
+ }).filter(page=>page.rows):[];
+ // B 站把 0/3/5 渲染到头部，4 才追加到滚动列表。SSR 已带头部时，首个请求可能直接是 4。
+ const headPages=saved.filter(page=>['0','3','5'].includes(page.type)).reverse();
+ const scrollPages=saved.filter(page=>page.type==='4').sort((a,b)=>a.index-b.index);
+ const legacyPages=saved.filter(page=>!page.type).sort((a,b)=>a.index-b.index);
+ const replayCount=headPages.length+scrollPages.length+legacyPages.length;
+ let replay=replayCount>1;
+ let snapshotRevision=0,scrollIndexOffset=0,cancelScrollRestore;
+ const stat=window.__bsFeed={nav,start:replay?replayCount:0,served:0,net:0,done:null};
+ function replayPages(candidates,firstOnly=false){
+   let merged=null;
+   for(const {slot} of candidates){
+     const page=parse(read(slotKey(slot)));
+     if(page?.code!==0||!Array.isArray(page.data?.item)||!page.data.item.length)continue;
+     if(!merged)merged=page;
+     else for(const item of page.data.item)merged.data.item.push(item);
+     stat.served++;
+     if(firstOnly)break;
+   }
+   return merged;
+ }
+ const realFetch=window.fetch;
+ window.fetch=function(input,init){
+   const key=feedKey(input);
+   if(!key)return realFetch.apply(this,arguments);
+   const [index,rows,count,type,columns]=key.split('|');
+   let restored=null;
+   if(type==='5'){
+     // B 站原生的整批刷新会丢掉之前的滚动页，旧请求即使晚到也不能写回。
+     replay=false;headPages.length=scrollPages.length=legacyPages.length=0;
+     snapshotRevision++;scrollIndexOffset=0;pages.clear();clearSnapshot();cancelScrollRestore?.();
+   }else if(replay&&type==='0'){
+     restored=replayPages(headPages,true);
+     headPages.length=0;
+     if(!scrollPages.length)replay=false;
+   }else if(replay&&(type==='4'||!type)){
+     const candidates=type==='4'?scrollPages:legacyPages;
+     restored=replayPages(candidates);
+     // 合并回放只消耗一次站点翻页，后续新页在快照中须排到这一批之后。
+     if(type==='4'&&restored)scrollIndexOffset=Math.max(0,candidates.at(-1).index-Number(index));
+     replay=false;headPages.length=scrollPages.length=legacyPages.length=0;
+   }
+   if(restored)return Promise.resolve(new Response(JSON.stringify(restored),{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}}));
+   stat.net++;
+   const revision=snapshotRevision;
+   const snapshotKey=type==='4'&&scrollIndexOffset?[Number(index)+scrollIndexOffset,rows,count,type,columns].join('|'):key;
+   return realFetch.apply(this,arguments).then(response=>{
+     if(response.ok&&revision===snapshotRevision&&pages.size<MAX_PAGES){
+       response.clone().text().then(body=>{
+         if(revision===snapshotRevision&&body.length<MAX_PAGE_LENGTH&&/"code"\s*:\s*0\b/.test(body))remember(snapshotKey,body);
+       }).catch(()=>{});
+     }
+     return response;
+   });
+ };
+ window.addEventListener('pagehide',()=>{try{sessionStorage.setItem(POS,JSON.stringify({y:scrollY,at:Date.now()}));}catch{}});
+ if(replay){
+   history.scrollRestoration='manual';
+   // 这段脚本比页面的 <html> 元素还早运行，遮挡要等它出现后再加。
+   const style=document.createElement('style');style.textContent='html[data-bs-restoring=true] body{opacity:0!important}';
+   const cover=()=>{const html=document.documentElement;if(!html)return false;html.dataset.bsRestoring='true';html.append(style);return true;};
+   let wait;
+   if(!cover()){wait=new MutationObserver(()=>{if(cover())wait.disconnect();});wait.observe(document,{childList:true});}
+   const started=Date.now();
+   const finish=restore=>{
+     const html=document.documentElement;
+     stat.done={ms:Date.now()-started,left:replay?pages.size:0,h:html?.scrollHeight||0};
+     clearInterval(timer);
+     wait?.disconnect();
+     if(html){if(restore)scrollTo(0,pos.y);delete html.dataset.bsRestoring;}
+     style.remove();
+     cancelScrollRestore=undefined;
+   };
+   cancelScrollRestore=()=>finish(false);
+   const timer=setInterval(()=>{
+     const html=document.documentElement;
+     if(Date.now()-started<=4000&&(replay||!document.body||html.scrollHeight-innerHeight<pos.y-4))return;
+     finish(true);
+   },80);
+ }
 }catch(e){console.warn('首页推荐回放出错',e);}
 // Native persistence only; no filesystem, process, credential or network bridge.
 const native = (type, value = {}) => window.chrome?.webview?.postMessage({ type, ...value });

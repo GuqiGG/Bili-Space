@@ -34,10 +34,26 @@ bool loadRequiredUpdate(){
     }catch(...){}return false;
 }
 void updateReply(json result){auto p=new json(std::move(result));if(!PostMessageW(windowHandle,updateReplyMessage,0,reinterpret_cast<LPARAM>(p)))delete p;}
+constexpr ULONGLONG updateDownloadTimeoutMs=30ULL*60*1000;
+struct UpdateRetry : std::runtime_error {
+    DWORD delay;
+    explicit UpdateRetry(const std::string& message,DWORD delayMs=0):std::runtime_error(message),delay(delayMs){}
+};
+[[noreturn]] void updateNetworkError(const char* message,DWORD error){
+    switch(error){
+        case ERROR_WINHTTP_TIMEOUT:
+        case ERROR_WINHTTP_NAME_NOT_RESOLVED:
+        case ERROR_WINHTTP_CANNOT_CONNECT:
+        case ERROR_WINHTTP_CONNECTION_ERROR:
+        case ERROR_WINHTTP_RESEND_REQUEST:
+            throw UpdateRetry(message);
+        default:throw std::runtime_error(message);
+    }
+}
 struct UpdateHttp{
     HINTERNET session{},connection{},request{};
     ~UpdateHttp(){if(request)WinHttpCloseHandle(request);if(connection)WinHttpCloseHandle(connection);if(session)WinHttpCloseHandle(session);}
-    void open(const std::string& url){
+    DWORD open(const std::string& url,const std::wstring& packageHeaders={}){
         const std::string manifest="https://bili.gvqi.top/updates/windows-x64.json";if(url!=manifest&&url!="https://raw.githubusercontent.com/GuqiGG/Bili-Space/master/update-site/public/updates/windows-x64.json"&&!trustedUpdatePackage(url)&&!std::regex_match(url,std::regex(R"(https://github\.com/GuqiGG/Bili-Space/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/Bili-Space-[0-9]+\.[0-9]+\.[0-9]+-Setup\.exe)")))throw std::runtime_error("更新地址不可信");
         session=WinHttpOpen(L"Bili-Space/0.1.43",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0);if(!session)throw std::runtime_error("更新网络初始化失败");WinHttpSetTimeouts(session,5000,5000,15000,15000);
         std::wstring next=wide(url);
@@ -50,19 +66,46 @@ struct UpdateHttp{
 #ifdef BILI_UPDATE_TEST
             if(updateTestPort){host=L"127.0.0.1";port=updateTestPort;flags=0;}
 #endif
-            connection=WinHttpConnect(session,host.c_str(),port,0);if(connection)request=WinHttpOpenRequest(connection,L"GET",path.c_str(),nullptr,WINHTTP_NO_REFERER,WINHTTP_DEFAULT_ACCEPT_TYPES,flags);if(!request)throw std::runtime_error("更新连接失败");
-            DWORD redirects=WINHTTP_OPTION_REDIRECT_POLICY_NEVER;WinHttpSetOption(request,WINHTTP_OPTION_REDIRECT_POLICY,&redirects,sizeof(redirects));
-            if(!WinHttpSendRequest(request,L"Cache-Control: no-cache\r\n",DWORD(-1),nullptr,0,0,0)||!WinHttpReceiveResponse(request,nullptr))throw std::runtime_error("无法连接更新服务器");
-            DWORD code{},n=sizeof(code);if(!WinHttpQueryHeaders(request,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,nullptr,&code,&n,nullptr))throw std::runtime_error("更新响应无效");
-            if(code==200)return;
+            connection=WinHttpConnect(session,host.c_str(),port,0);
+            if(connection)request=WinHttpOpenRequest(connection,L"GET",path.c_str(),nullptr,WINHTTP_NO_REFERER,WINHTTP_DEFAULT_ACCEPT_TYPES,flags);
+            if(!request)updateNetworkError("更新连接失败",GetLastError());
+            DWORD redirects=WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+            if(!WinHttpSetOption(request,WINHTTP_OPTION_REDIRECT_POLICY,&redirects,sizeof(redirects)))throw std::runtime_error("更新重定向配置失败");
+            const auto headers=L"Cache-Control: no-cache\r\n"+packageHeaders;
+            if(!WinHttpSendRequest(request,headers.c_str(),DWORD(-1),nullptr,0,0,0)||!WinHttpReceiveResponse(request,nullptr))updateNetworkError("无法连接更新服务器",GetLastError());
+            DWORD code{},n=sizeof(code);
+            if(!WinHttpQueryHeaders(request,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,nullptr,&code,&n,nullptr))throw std::runtime_error("更新响应无效");
+            if(code==200||(!packageHeaders.empty()&&(code==206||code==416)))return code;
+            if(code==408||code==429||code==500||code==502||code==503||code==504){
+                const auto retryAfter=downloadHeader(request,WINHTTP_QUERY_RETRY_AFTER);
+                DWORD seconds=0;
+                for(const auto digit:retryAfter){
+                    if(digit<L'0'||digit>L'9'){seconds=0;break;}
+                    seconds=std::min(5UL,seconds*10+DWORD(digit-L'0'));
+                }
+                const DWORD delay=seconds*1000;
+                throw UpdateRetry("更新服务器返回 HTTP "+std::to_string(code),delay);
+            }
             if(code!=301&&code!=302&&code!=303&&code!=307&&code!=308)throw std::runtime_error("更新服务器返回 HTTP "+std::to_string(code));
-            DWORD size=0;WinHttpQueryHeaders(request,WINHTTP_QUERY_LOCATION,nullptr,nullptr,&size,nullptr);if(!size||size>16384)throw std::runtime_error("更新重定向无效");
-            std::vector<wchar_t> location(size/sizeof(wchar_t)+1);if(!WinHttpQueryHeaders(request,WINHTTP_QUERY_LOCATION,nullptr,location.data(),&size,nullptr))throw std::runtime_error("更新重定向无效");next=location.data();
+            next=downloadHeader(request,WINHTTP_QUERY_LOCATION);
+            if(next.empty())throw std::runtime_error("更新重定向无效");
             WinHttpCloseHandle(request);request=nullptr;WinHttpCloseHandle(connection);connection=nullptr;
         }
         throw std::runtime_error("更新重定向次数过多");
     }
-    void stream(unsigned long long limit,const std::function<void(const char*,DWORD)>& write){char buffer[65536];DWORD n{};unsigned long long count=0;auto start=GetTickCount64();while(true){if(GetTickCount64()-start>30ULL*60*1000)throw std::runtime_error("更新下载超时");if(!WinHttpReadData(request,buffer,sizeof(buffer),&n))throw std::runtime_error("更新数据读取失败");if(!n)break;count+=n;if(count>limit)throw std::runtime_error("更新数据超过声明大小");write(buffer,n);}}
+    unsigned long long stream(unsigned long long limit,const std::function<void(const char*,DWORD)>& write,ULONGLONG start=GetTickCount64()){
+        char buffer[65536];
+        unsigned long long count=0;
+        while(true){
+            if(GetTickCount64()-start>=updateDownloadTimeoutMs)throw UpdateRetry("更新下载超时");
+            DWORD n{};
+            if(!WinHttpReadData(request,buffer,sizeof(buffer),&n))updateNetworkError("更新数据读取失败",GetLastError());
+            if(!n)return count;
+            if(n>limit-count)throw std::runtime_error("更新数据超过声明大小");
+            write(buffer,n);
+            count+=n;
+        }
+    }
 };
 struct UpdateHash{
     BCRYPT_ALG_HANDLE alg{};BCRYPT_HASH_HANDLE hash{};std::vector<unsigned char> object;
@@ -71,6 +114,9 @@ struct UpdateHash{
     void add(const char* p,DWORD n){if(BCryptHashData(hash,reinterpret_cast<PUCHAR>(const_cast<char*>(p)),n,0)<0)throw std::runtime_error("SHA256 校验失败");}
     std::string finish(){unsigned char digest[32];if(BCryptFinishHash(hash,digest,32,0)<0)throw std::runtime_error("SHA256 校验失败");std::string result;const char hex[]="0123456789abcdef";for(auto b:digest){result+=hex[b>>4];result+=hex[b&15];}return result;}
 };
+bool updatePackageMatches(const fs::path& file,unsigned long long size,const std::string& sha256){
+    return fs::is_regular_file(file)&&fs::file_size(file)==size&&updateFileHash(file)==sha256;
+}
 void startUpdateCheck(){
     if(updateBusy)return;updateBusy=true;updateChecked=true;updateState["busy"]=true;updateState["message"]="正在检查更新…";pushUpdateState();updateLog("check started");
     std::thread([]{try{
@@ -86,19 +132,119 @@ void startUpdateCheck(){
         selected["ready"]=false;
         if(selected.value("available",false)&&selected.contains("setupUrl"))try{
             auto package=dataPath/L"updates"/wide("Bili-Space-"+selected.at("version").get<std::string>()+"-Setup.exe");
-            if(fs::is_regular_file(package)&&fs::file_size(package)==selected.at("setupSize").get<unsigned long long>()&&updateFileHash(package)==selected.at("setupSha256").get<std::string>())selected["ready"]=true;
+            if(updatePackageMatches(package,selected.at("setupSize").get<unsigned long long>(),selected.at("setupSha256").get<std::string>()))selected["ready"]=true;
         }catch(...){}
         updateReply({{"event","checked"},{"manifest",selected}});
     }catch(const std::exception& e){updateReply({{"event","error"},{"message",e.what()}});}}).detach();
 }
+fs::path downloadUpdatePackage(const json& manifest){
+    const auto version=manifest.at("version").get<std::string>();
+    const auto url=manifest.at("setupUrl").get<std::string>();
+    const auto sha256=manifest.at("setupSha256").get<std::string>();
+    const auto expected=manifest.at("setupSize").get<unsigned long long>();
+    const json identity={{"version",version},{"url",url},{"sha256",sha256},{"size",expected}};
+    const auto directory=dataPath/L"updates";
+    fs::create_directories(directory);
+    const auto target=directory/wide("Bili-Space-"+version+"-Setup.exe");
+    auto part=target;part+=L".part";
+    const auto checkpoint=downloadResumePath(part);
+    auto lockPath=target;lockPath+=L".lock";
+    auto closeLock=[](void* handle){CloseHandle(handle);};
+    // A second client using the same profile must not append to or promote our partial file.
+    auto lockHandle=CreateFileW(lockPath.c_str(),GENERIC_WRITE|DELETE,0,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_TEMPORARY|FILE_FLAG_DELETE_ON_CLOSE,nullptr);
+    if(lockHandle==INVALID_HANDLE_VALUE)throw std::runtime_error("无法取得更新包下载锁");
+    std::unique_ptr<void,decltype(closeLock)> lock(lockHandle,closeLock);
+    if(updatePackageMatches(target,expected,sha256))return target;
+
+    bool matchingCheckpoint=false;
+    try{
+        matchingCheckpoint=fs::is_regular_file(checkpoint)&&fs::file_size(checkpoint)<16384&&json::parse(read(checkpoint))==identity;
+    }catch(const json::exception&){}
+    if(!matchingCheckpoint){
+        fs::remove(part);
+        saveDownloadCheckpoint(checkpoint,identity);
+    }
+    const auto started=GetTickCount64();
+    constexpr int maxAttempts=4;
+    for(int attempt=0;attempt<maxAttempts;attempt++){
+        if(GetTickCount64()-started>=updateDownloadTimeoutMs)throw std::runtime_error("更新下载超时");
+        try{
+            auto offset=fs::exists(part)?fs::file_size(part):0;
+            if(offset>expected){fs::remove(part);offset=0;}
+            bool resumed=offset>0;
+            if(offset<expected){
+                UpdateHttp http;
+                std::wstring headers=L"Accept-Encoding: identity\r\n";
+                if(offset)headers+=L"Range: bytes="+std::to_wstring(offset)+L"-\r\n";
+                const auto code=http.open(url,headers);
+                const auto range=downloadHeader(http.request,WINHTTP_QUERY_CONTENT_RANGE);
+                if(offset&&(code==416||(code==206&&range!=L"bytes "+std::to_wstring(offset)+L"-"+std::to_wstring(expected-1)+L"/"+std::to_wstring(expected)))){
+                    fs::remove(part);
+                    throw UpdateRetry("更新续传范围无效，正在重新下载");
+                }
+                if(code==200){offset=0;resumed=false;}
+                else if(code!=206||!offset)throw std::runtime_error("更新续传响应无效");
+                const auto encoding=downloadHeader(http.request,WINHTTP_QUERY_CONTENT_ENCODING);
+                const auto length=downloadHeader(http.request,WINHTTP_QUERY_CONTENT_LENGTH);
+                const auto remaining=expected-offset;
+                if((!encoding.empty()&&_wcsicmp(encoding.c_str(),L"identity")!=0)||(!length.empty()&&length!=std::to_wstring(remaining))){
+                    if(resumed){fs::remove(part);throw UpdateRetry("更新续传响应无效，正在重新下载");}
+                    throw std::runtime_error("更新包响应大小或编码无效");
+                }
+                if(resumed)updateLog("download resumes at "+std::to_string(offset));
+                std::ofstream out(part,std::ios::binary|(resumed?std::ios::app:std::ios::trunc));
+                if(!out)throw std::runtime_error("无法创建更新包文件");
+                auto count=offset;
+                auto last=GetTickCount64();
+                unsigned long long received{};
+                try{
+                    received=http.stream(remaining,[&](const char* p,DWORD n){
+                        out.write(p,n);
+                        if(!out)throw std::runtime_error("写入更新包失败");
+                        count+=n;
+                        if(GetTickCount64()-last>=400){
+                            last=GetTickCount64();
+                            updateReply({{"event","progress"},{"message","下载更新包 "+std::to_string(count*100/expected)+"%"}});
+                        }
+                    },started);
+                }catch(const UpdateRetry&){
+                    out.close();
+                    if(!out){fs::remove(part);throw std::runtime_error("写入更新包失败");}
+                    throw;
+                }catch(...){
+                    out.close();
+                    fs::remove(part);
+                    throw;
+                }
+                out.close();
+                if(!out){fs::remove(part);throw std::runtime_error("写入更新包失败");}
+                if(received!=remaining)throw UpdateRetry("更新包下载未完成");
+            }
+            // The manifest digest binds both the persisted prefix and the response, even if the CDN URL changed.
+            if(!updatePackageMatches(part,expected,sha256)){
+                fs::remove(part);
+                if(resumed&&attempt+1<maxAttempts)throw UpdateRetry("更新断点校验失败，正在重新下载");
+                fs::remove(checkpoint);
+                throw std::runtime_error("更新包大小或 SHA256 不匹配，已拒绝使用");
+            }
+            if(!MoveFileExW(part.c_str(),target.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("无法保存更新包");
+            std::error_code cleanupError;
+            fs::remove(checkpoint,cleanupError);
+            return target;
+        }catch(const UpdateRetry& e){
+            if(attempt+1==maxAttempts||GetTickCount64()-started>=updateDownloadTimeoutMs)throw;
+            updateLog("download attempt "+std::to_string(attempt+1)+" failed: "+e.what());
+            Sleep(std::max(e.delay,DWORD(500U<<attempt)));
+        }
+    }
+    throw std::runtime_error("更新包下载未完成");
+}
 void startUpdateDownload(){
     if(updateBusy||!updateState.value("available",false))return;if(!updateState.contains("setupUrl")){updateState["message"]="此更新源尚未提供软件内安装包，请稍后重新检查";pushUpdateState();return;}auto manifest=updateState;updateBusy=true;updateState["busy"]=true;updateState["message"]="正在下载更新包并校验 SHA256…";pushUpdateState();updateLog("download started "+manifest.value("version",std::string{}));
-    std::thread([manifest]{fs::path part;try{
-        fs::create_directories(dataPath/L"updates");auto target=dataPath/L"updates"/wide("Bili-Space-"+manifest.at("version").get<std::string>()+"-Setup.exe");part=target;part+=L".part";UpdateHttp http;http.open(manifest.at("setupUrl").get<std::string>());UpdateHash hash;hash.start();unsigned long long count=0,expected=manifest.at("setupSize").get<unsigned long long>();auto last=GetTickCount64();
-        {std::ofstream out(part,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("无法创建更新包文件");http.stream(expected,[&](const char* p,DWORD n){out.write(p,n);if(!out)throw std::runtime_error("写入更新包失败");hash.add(p,n);count+=n;if(GetTickCount64()-last>=400){last=GetTickCount64();updateReply({{"event","progress"},{"message","下载更新包 "+std::to_string(count*100/expected)+"%"}});}});}
-        if(count!=expected||hash.finish()!=manifest.at("setupSha256").get<std::string>())throw std::runtime_error("更新包大小或 SHA256 不匹配，已拒绝使用");
-        if(!MoveFileExW(part.c_str(),target.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("无法保存更新包");updateReply({{"event","ready"},{"path",utf8(target.wstring())}});
-    }catch(const std::exception& e){std::error_code ec;if(!part.empty())fs::remove(part,ec);updateReply({{"event","error"},{"message",e.what()}});}}).detach();
+    std::thread([manifest]{try{
+        const auto target=downloadUpdatePackage(validateUpdate(manifest,appVersion));
+        updateReply({{"event","ready"},{"path",utf8(target.wstring())}});
+    }catch(const std::exception& e){updateReply({{"event","error"},{"message",e.what()}});}}).detach();
 }
 void acceptUpdate(const json& reply){
     const auto event=reply.value("event",std::string{});if(event=="progress"){updateState["message"]=reply.value("message",std::string{});pushUpdateState();return;}

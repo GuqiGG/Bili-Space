@@ -25,6 +25,20 @@ test('nested recommendation, live rail and following feed are layout-flattened w
  assert.equal(a.w.getComputedStyle(sentinel).display,'block');assert.equal(a.w.getComputedStyle(sentinel).height,'1px');
  a.w.BiliSpace.update({hideAds:false});assert.equal(d.documentElement.dataset.bsAds,'false');assert(d.querySelector('#nested-ad').isConnected);a.close();
 });
+test('explicit homepage roll consumes its marker and waits for the site button, then clicks once',async t=>{
+ const url='https://www.bilibili.com/?bs-roll=fixture&keep=1';
+ const a=app({url,html:'<!doctype html><html><body><div class="feed-roll-btn"></div></body></html>'});
+ t.after(a.close);
+ const d=a.w.document,container=d.querySelector('.feed-roll-btn');let clicks=0;
+ container.addEventListener('click',()=>clicks++);
+ assert.equal(a.w.location.search,'?keep=1');
+ await new Promise(r=>setTimeout(r,435));
+ assert.equal(clicks,0);
+ const button=d.createElement('button');container.append(button);
+ await new Promise(r=>setTimeout(r,305));
+ assert.equal(clicks,1);
+});
+
 test('category trigger replaces native Back and supports click, keyboard, Escape and existing settings',()=>{
  const a=app({html}),s=a.w.document.querySelector('#bili-space-root').shadowRoot,t=s.querySelector('.back'),links=s.querySelector('#header-categories');
  assert.equal(t.dataset.window,undefined);assert.equal(t.getAttribute('aria-expanded'),'false');assert(links.inert);
