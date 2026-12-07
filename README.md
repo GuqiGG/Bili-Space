@@ -1,7 +1,7 @@
 <p align="center">
   <img src="assets/branding/bili-space.png" width="112" alt="Bili-Space 小电视 Logo">
 </p>
-<h1 align="center">软件即将进行大重置，预计2-3周，抛弃webview2改用原生rust！</h1>
+<h1 align="center">哥几个我放弃了我还是继续webview2吧qwq...</h1>
 <h1 align="center">Bili-Space</h1>
 <p align="center"><strong>你的最后一款B站客户端</strong></p>
 <p align="center">熟悉的 B 站，属于你的空间。</p>
