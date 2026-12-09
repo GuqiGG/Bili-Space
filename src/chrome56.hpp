@@ -24,7 +24,11 @@ void push(const std::wstring& target=L""){
 // Links followed in the header open on the active page; videos keep opening in their own view.
 void navigate(const std::wstring& uri){
     if(uri.size()>4096||!trusted(uri))return;auto key=videoTabKey(uri);
-    if(!key.empty()&&!officialVideoStyle()){openVideoTab(uri,key,activeTab);return;}
+    if(!key.empty()&&!officialVideoStyle()){
+        bool existing=false;for(auto t:tabs)if(t->video&&!t->closed&&t->key==key){existing=true;break;}
+        if(!existing&&activeTab&&activeTab->view&&!prewarmedFor(uri,key))activeTab->view->ExecuteScript(wide("window.BiliSpace?.beginVideoLoading?.("+json(utf8(uri)).dump()+")").c_str(),nullptr);
+        openVideoTab(uri,key,activeTab);return;
+    }
     Tab* t=activeTab&&(!activeTab->video||!key.empty())?activeTab:homeTab;if(!t||!t->view)return;
     // 刷视频 is the home page with #swipe: the fragment matters, so it always navigates.
     const bool swipe=uri.find(L"#swipe")!=std::wstring::npos;
