@@ -671,6 +671,7 @@ function recordVideoLoading(event){videoLoadingEvents.push({event,time:performan
 let videoLoadingCap=0;
 function cancelVideoLoading(){clearTimeout(videoLoadTimer);clearTimeout(videoWaitTimer);cancelLoadingFrame();const layer=$('#bs-video-loading');if(layer){layer.remove();recordVideoLoading('cancelled');}}
 function beginVideoLoading(target=location.href){
+  if(CHROME_VIEW)return;
   const key=videoLoadingKey(target);if(!key||key===completedVideoKey)return;
   let layer=$('#bs-video-loading');if(layer?.dataset.key===key)return;if(layer)cancelVideoLoading();
   recordVideoLoading('enter');layer=document.createElement('div');layer.id='bs-video-loading';layer.dataset.key=key;layer.setAttribute('role','status');layer.setAttribute('aria-live','polite');layer.innerHTML='<div>'+ICON_TV+'<p>正在打开视频…</p></div>';document.documentElement.append(layer);setTimeout(()=>settleVideoLoading(),0);
@@ -4495,7 +4496,7 @@ function boot(){
   if(pageKind()==='video'){beginVideoLoading();settleVideoLoading();}
   // Player links may switch in place or be handled by the site. The media and document events own their loading feedback.
   document.addEventListener('click',e=>{
-    if(pageKind()==='video'||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    if(CHROME_VIEW||pageKind()==='video'||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     const link=e.composedPath().find(el=>el?.matches?.('a[href]'));if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
     try{const url=new URL(link.href,location.href);if(/(^|\.)bilibili\.com$/i.test(url.hostname)&&/\/video\/BV[a-z0-9]{10}/i.test(url.pathname))beginVideoLoading(url.href);}catch{}
   },true);

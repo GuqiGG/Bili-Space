@@ -36,3 +36,21 @@ test('upload plus is home-only and shares settings stacking level; favorites use
  assert.equal(s.querySelector('.back svg path').getAttribute('d'),'m12.6 4.4-6.2 5.6 6.2 5.6');
  }finally{a.close();}
 });
+
+test('favorites video click in header view never mounts a loading cover above pages',async()=>{
+ const a=app({url:'https://www.bilibili.com/__bili_space_chrome__',html:'<!doctype html><html lang="zh-CN" data-bs-chrome-view="true"><head></head><body></body></html>',runtime:{chromeHost:true,platform:'windows'},config:{onboardingSeen:true,languageChosen:true}});try{
+  const s=a.w.document.querySelector('#bili-space-root').shadowRoot;
+  a.w.fetch=async url=>({ok:true,json:async()=>String(url).includes('/nav')?{code:0,data:{isLogin:true,mid:123}}:String(url).includes('list-all')?{code:0,data:{list:[{id:7,title:'我的收藏',media_count:1}]}}:{code:0,data:{medias:[{bvid:'BV1234567890',title:'收藏视频',upper:{name:'UP主'},cover:'https://i0.hdslb.com/test.jpg'}],has_more:false}}});
+  s.querySelector('.favorites').click();await wait(30);
+  const card=s.querySelector('.favorites-video');assert(card);
+  card.click();
+  assert(a.messages.some(m=>m.type==='navigate'&&m.url==='https://www.bilibili.com/video/BV1234567890'));
+  assert.equal(a.w.document.querySelector('#bs-video-loading'),null);
+  a.w.BiliSpace.beginVideoLoading('https://www.bilibili.com/video/BV1234567890');
+  a.w.BiliSpace.beginNavigation('https://www.bilibili.com/video/BV1234567890');
+  assert.equal(a.w.document.querySelector('#bs-video-loading'),null);
+  const fs=require('node:fs');
+  assert.match(fs.readFileSync('src/chrome56.hpp','utf8'),/activeTab->view->ExecuteScript\(wide\("window\.BiliSpace\?\.beginVideoLoading\?\./);
+  assert.match(fs.readFileSync('src/main.cpp','utf8'),/type=="navigate"[\s\S]{0,160}trusted\(uri\)/);
+ }finally{a.w.requestAnimationFrame=()=>0;await wait(30);a.close();}
+});

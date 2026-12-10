@@ -974,7 +974,7 @@ void receive(ICoreWebView2WebMessageReceivedEventArgs* args){
             else if(action=="fullscreen")toggleFull(!full);
         }else if(type=="navigate"){
             auto uri=wide(m.value("url",std::string{}));
-            if(uri.size()<=4096&&uri.rfind(L"https://search.bilibili.com/all?keyword=",0)==0)webview->Navigate(uri.c_str());
+            if(viewScopeActive&&webview&&uri.size()<=4096&&trusted(uri))webview->Navigate(uri.c_str());
         }else if(type=="load-ai"){
 #ifndef BILI_LEGACY_WIN7
             // Only pages that start super-resolution or interpolation receive the WebGPU libraries.
