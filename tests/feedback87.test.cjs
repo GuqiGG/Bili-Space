@@ -108,3 +108,19 @@ test('Windows refuses telemetry and unused scripts but never playback history, r
   assert.doesNotMatch(rule,/api\.bilibili\.com|fingerprint|player|CaptchaLoader|comment/);
   const group=fs.readFileSync('src/taskgroup.hpp','utf8');assert.match(group,/GetWindow\(hwnd,GW_OWNER\)/);assert.match(group,/SetParent\(hwnd,parent\)/);
 });
+test('subtitles are offered on every platform; without the built-in downloader the host saves the text',async t=>{
+  const html='<!doctype html><html><body><div class="left-container"><div class="bpx-player-container"><video></video></div></div></body></html>';
+  for(const platform of ['macos','linux','android','ios']){
+    const a=app({url:video,html,runtime:{platform}});t.after(a.close);const {w}=a,d=w.document;
+    w.fetch=async url=>{url=String(url);const json=url.includes('/view?')?{code:0,data:{aid:1,title:'标题',pages:[{cid:2}]}}:url.includes('/nav')?{data:{wbi_img:{img_url:'https://i0.hdslb.com/'+'a'.repeat(32)+'.png',sub_url:'https://i0.hdslb.com/'+'b'.repeat(32)+'.png'}}}:url.includes('/player/wbi/v2')?{code:0,data:{subtitle:{subtitles:[{lan:'zh',lan_doc:'中文',subtitle_url:'//aisubtitle.hdslb.com/a'}]}}}:url.includes('aisubtitle')?{body:[{from:0,to:1,content:'你好'}]}:{code:-1};
+      assert(!url.includes('playurl'),'no video address is asked for');return {ok:true,status:200,json:async()=>json};};
+    const button=d.querySelector('#bili-space-video-download');assert.equal(button.hidden,false,platform);assert.equal(button.textContent,'字幕');
+    button.click();for(let i=0;i<100&&!d.querySelector('#bs-download-quality');i++)await delay(10);
+    const menu=d.querySelector('#bs-download-quality');assert(menu,platform);assert(!menu.textContent.includes('清晰度'));
+    [...menu.querySelectorAll('.bsq-sub button')].find(b=>b.textContent==='TXT').click();
+    let m;for(let i=0;i<100&&!m;i++){await delay(10);m=a.messages.find(x=>x.type==='save-text');}
+    assert.equal(m.name,'标题.zh.txt');assert.equal(m.text,'你好\r\n');
+    w.BiliSpace.textSaved({id:m.id,ok:true});await delay(20);assert.equal(button.textContent,'已保存');
+  }
+  for(const file of ['src/macos_main.mm','src/ios_main.m','src/linux_main.py','android/app/src/main/java/top/gvqi/bilispace/MainActivity.java']){const host=fs.readFileSync(file,'utf8');assert.match(host,/save-text/,file);assert.match(host,/textSaved/,file);assert.match(host,/cancelled/,file);}
+});

@@ -236,8 +236,24 @@ class App(Gtk.Application):
             elif kind=='copy-video-link':
                 from gi.repository import Gdk
                 Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(m.get('url',''),-1);self.send('videoLinkCopied',{'url':m.get('url',''),'ok':True})
+            elif kind=='save-text':self.save_text(m)
             elif kind=='updates':self.updates(action)
         except (ValueError,KeyError,GLib.Error,TypeError):pass
+    # 字幕之类的一小段文字：弹系统的保存窗口，默认放在「下载」
+    def save_text(self,m):
+        identifier=str(m.get('id',''));text=m.get('text');name=re.split(r'[/\\\\]',str(m.get('name','')))[-1]
+        if not isinstance(text,str) or not name:self.send('textSaved',{'id':identifier,'ok':False});return
+        dialog=Gtk.FileChooserNative.new('保存字幕',self.window,Gtk.FileChooserAction.SAVE,'保存','取消')
+        dialog.set_do_overwrite_confirmation(True);dialog.set_current_name(name)
+        folder=GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+        if folder:dialog.set_current_folder(folder)
+        reply={'id':identifier,'ok':False,'cancelled':True}
+        try:
+            if dialog.run()==Gtk.ResponseType.ACCEPT:
+                try:Path(dialog.get_filename()).write_bytes(text.encode('utf-8'));reply={'id':identifier,'ok':True}
+                except OSError as e:reply={'id':identifier,'ok':False,'message':e.strerror or '保存失败'}
+        finally:dialog.destroy()
+        self.send('textSaved',reply)
     # In-app updates: the latest GitHub release's .deb, checked against the digest GitHub records for it,
     # installed with pkexec (the system asks for the password) and then the app restarts itself.
     RELEASES='https://api.github.com/repos/GuqiGG/Bili-Space/releases/latest'

@@ -80,7 +80,19 @@ static NSString *const DesktopUA=@"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_
     }
     else if([type isEqualToString:@"navigation-state"]&&[action isEqualToString:@"read"])
         [self.web evaluateJavaScript:[NSString stringWithFormat:@"window.__bsAcceptNavigationState?.(%@)",JSONString(@{@"back":@(self.web.canGoBack),@"forward":@(self.web.canGoForward),@"visible":@3,@"categoryVisible":@NO,@"route":@""})] completionHandler:nil];
+    else if([type isEqualToString:@"save-text"])[self saveText:m];
     else if([type isEqualToString:@"copy-video-link"]){NSString *url=[m[@"url"] isKindOfClass:NSString.class]?m[@"url"]:@"";UIPasteboard.generalPasteboard.string=url;[self send:@"videoLinkCopied" value:@{@"url":url,@"ok":@YES}];}
+}
+
+// 字幕之类的一小段文字：写成临时文件交给系统分享面板，可以存到「文件」或发给别的 App
+- (void)saveText:(NSDictionary *)m {
+    NSString *identifier=[m[@"id"] isKindOfClass:NSString.class]?m[@"id"]:@"",*text=[m[@"text"] isKindOfClass:NSString.class]?m[@"text"]:nil,*name=[m[@"name"] isKindOfClass:NSString.class]?[m[@"name"] lastPathComponent]:@"";
+    NSURL *file=name.length?[NSFileManager.defaultManager.temporaryDirectory URLByAppendingPathComponent:name]:nil;NSError *error=nil;
+    if(!text||!file||![[text dataUsingEncoding:NSUTF8StringEncoding] writeToURL:file options:NSDataWritingAtomic error:&error]){[self send:@"textSaved" value:@{@"id":identifier,@"ok":@NO,@"message":error.localizedDescription?:@""}];return;}
+    UIActivityViewController *share=[[UIActivityViewController alloc]initWithActivityItems:@[file] applicationActivities:nil];
+    share.popoverPresentationController.sourceView=self.view;share.popoverPresentationController.sourceRect=CGRectMake(CGRectGetMidX(self.view.bounds),CGRectGetMidY(self.view.bounds),1,1);share.popoverPresentationController.permittedArrowDirections=0;
+    share.completionWithItemsHandler=^(UIActivityType activity,BOOL completed,NSArray *items,NSError *failure){[NSFileManager.defaultManager removeItemAtURL:file error:nil];[self send:@"textSaved" value:@{@"id":identifier,@"ok":@(completed),@"cancelled":@(!completed&&!failure),@"message":failure.localizedDescription?:@""}];};
+    [self presentViewController:share animated:YES completion:nil];
 }
 
 // The site and its own subframes load here; other https pages open in Safari, and app links (bilibili://) are ignored.

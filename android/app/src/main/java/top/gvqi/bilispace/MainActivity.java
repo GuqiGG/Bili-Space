@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void post(String raw) {
             main.post(() -> {
                 try {
-                    if (raw.length() > 256 * 1024) return;
+                    if (raw.length() > 4 * 1024 * 1024) return; // 长视频的字幕有几百 KB
                     JSONObject wrapper = new JSONObject(raw);
                     if (!token.equals(wrapper.optString("token"))) return;
                     if (!trusted(web.getUrl())) return;
@@ -245,9 +245,36 @@ public class MainActivity extends Activity {
                 ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Bili-Space", url));
                 send("videoLinkCopied", new JSONObject().put("url", url).put("ok", true)); break;
             }
+            case "save-text": saveText(m); break;
             case "updates": updates(action); break;
             default: break;
         }
+    }
+
+    // ---- 字幕之类的一小段文字：用系统的文件选择器选位置，不需要存储权限 ----
+    static final int SAVE_TEXT = 4107;
+    String savingId, savingText;
+    void saveText(JSONObject m) throws Exception {
+        String name = m.optString("name"), text = m.optString("text"), id = m.optString("id");
+        if (name.isEmpty() || text.isEmpty() || savingId != null) { send("textSaved", new JSONObject().put("id", id).put("ok", false)); return; }
+        savingId = id; savingText = text;
+        // text/plain 会让部分系统在 .srt 后面再加一个 .txt
+        android.content.Intent pick = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE)
+            .setType(name.endsWith(".txt") ? "text/plain" : "application/octet-stream").putExtra(android.content.Intent.EXTRA_TITLE, name.substring(name.lastIndexOf('/') + 1));
+        try { startActivityForResult(pick, SAVE_TEXT); }
+        catch (android.content.ActivityNotFoundException e) { finishSave(false, false, "系统没有文件选择器"); }
+    }
+    void finishSave(boolean ok, boolean cancelled, String message) {
+        String id = savingId; savingId = null; savingText = null;
+        try { send("textSaved", new JSONObject().put("id", id).put("ok", ok).put("cancelled", cancelled).put("message", message)); } catch (Exception ignored) {}
+    }
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != SAVE_TEXT || savingId == null) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) { finishSave(false, true, ""); return; }
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+            out.write(savingText.getBytes(java.nio.charset.StandardCharsets.UTF_8)); finishSave(true, false, "");
+        } catch (Exception e) { finishSave(false, false, "保存失败，请换个位置"); }
     }
 
     // ---- In-app updates: the latest GitHub release's .apk, downloaded in the app and handed to the system installer.

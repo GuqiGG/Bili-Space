@@ -244,19 +244,21 @@ function pageAppPending(host){
   if(document.readyState==='complete'&&performance.now()>20000)return false;
   clearTimeout(pageAppTimer);pageAppTimer=setTimeout(()=>{mountVideoHome();syncVideoCommentsTabs();},80);return true;
 }
+// 内置视频下载只有 Windows 有；别的平台同一个按钮叫「字幕」，点开只有字幕
+const SUBTITLE_ONLY=NATIVE_PLATFORM!=='windows',downloadLabel=SUBTITLE_ONLY?'字幕':'下载',downloadShown=()=>SUBTITLE_ONLY||!!PREFS.downloader;
 function mountVideoHome(){
   const bar=$('#bili-space-video-bar');
   if(pageKind()!=='video'){if(bar)bar.hidden=true;return;}
-  if(bar){bar.hidden=false;const download=$('#bili-space-video-download',bar),progress=$('#bili-space-download-progress',bar);if(download)download.hidden=!PREFS.downloader;if(progress)progress.hidden=!PREFS.downloader||!progress.textContent;const cancel=$('#bili-space-download-cancel',bar);if(cancel)cancel.hidden=!PREFS.downloader||download?.dataset.state!=='busy'||cancel.dataset.started!=='true';return;}
+  if(bar){bar.hidden=false;const download=$('#bili-space-video-download',bar),progress=$('#bili-space-download-progress',bar);if(download)download.hidden=!downloadShown();if(progress)progress.hidden=!downloadShown()||!progress.textContent;const cancel=$('#bili-space-download-cancel',bar);if(cancel)cancel.hidden=!PREFS.downloader||download?.dataset.state!=='busy'||cancel.dataset.started!=='true';return;}
   const host=$('.left-container')||$('.video-info-container')||$('#viewbox_report')||$('.video-container-v1,.video-container-v2');
   if(!host||pageAppPending(host))return;
   const row=document.createElement('div');row.id='bili-space-video-bar';row.className='bs-video-bar';
-  row.innerHTML=`<a id="bili-space-video-home" class="bs-video-home" href="https://www.bilibili.com/" aria-label="返回 B站首页">${ICON_TV}<span>首页</span></a><button type="button" id="bili-space-video-download" class="bs-video-download" aria-label="用下载器保存这个视频" title="使用内置下载器保存视频"${PREFS.downloader?'':' hidden'}>${ICON_DOWNLOAD}<span>下载</span></button><span id="bili-space-download-progress" class="bs-download-progress" role="status" aria-live="off" hidden></span><button type="button" id="bili-space-download-cancel" class="bs-video-download" hidden>取消</button>`;
+  row.innerHTML=`<a id="bili-space-video-home" class="bs-video-home" href="https://www.bilibili.com/" aria-label="返回 B站首页">${ICON_TV}<span>首页</span></a><button type="button" id="bili-space-video-download" class="bs-video-download" aria-label="${SUBTITLE_ONLY?'保存这个视频的字幕':'用下载器保存这个视频'}" title="${SUBTITLE_ONLY?'把字幕存成 SRT 或 TXT':'使用内置下载器保存视频'}"${downloadShown()?'':' hidden'}>${ICON_DOWNLOAD}<span>${downloadLabel}</span></button><span id="bili-space-download-progress" class="bs-download-progress" role="status" aria-live="off" hidden></span><button type="button" id="bili-space-download-cancel" class="bs-video-download" hidden>取消</button>`;
   host.prepend(row);
 }
 // Resolve an official combined audio/video stream; native code saves it without another app.
 let downloadTimer,downloadDisplayPage,downloadCancelling=false;
-function downloadDisplay(text){const button=$('#bili-space-video-download'),label=$('#bili-space-download-progress');if(downloadCancelling||!PREFS.downloader||!button||!label||button.dataset.state!=='busy'||downloadDisplayPage!==currentVideoLink())return;label.hidden=false;label.textContent=text;}
+function downloadDisplay(text){const button=$('#bili-space-video-download'),label=$('#bili-space-download-progress');if(downloadCancelling||!downloadShown()||!button||!label||button.dataset.state!=='busy'||downloadDisplayPage!==currentVideoLink())return;label.hidden=false;label.textContent=text;}
 function downloadProgress(info){const speed=Math.max(0,Number(info?.bytesPerSecond)||0),unit=speed>=1048576?(speed/1048576).toFixed(1)+' MB/s':speed>=1024?(speed/1024).toFixed(1)+' KB/s':Math.round(speed)+' B/s';const seconds=info?.etaSeconds,eta=seconds===null||!Number.isFinite(Number(seconds))?'计算中':Math.max(0,Math.ceil(seconds)),remaining=typeof eta==='number'?(eta>=3600?Math.floor(eta/3600)+'小时':'')+String(Math.floor(eta%3600/60)).padStart(2,'0')+':'+String(eta%60).padStart(2,'0'):eta;downloadDisplay((info?.percent===null?'下载中':Math.floor(Math.max(0,Math.min(100,Number(info.percent)||0)))+'%')+' · '+unit+' · 预计剩余 '+remaining);}
 async function downloadJson(url){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(url,{credentials:'include',signal:controller.signal});if(!response.ok)throw Error('下载接口返回 HTTP '+response.status);return await response.json();}finally{clearTimeout(timer);}}
 function downloadWbiQuery(params,keys){
@@ -299,19 +301,24 @@ function subtitleTracks(data){
   return (data?.subtitle?.subtitles||[]).map(x=>({lan:x.lan,name:x.lan_doc||x.lan,url:String(x.subtitle_url||'').replace(/^(?:https?:)?\/\//,'https://')}))
     .filter(x=>{try{const host=new URL(x.url).hostname;return ['hdslb.com','bilibili.com','bilivideo.com'].some(d=>host===d||host.endsWith('.'+d));}catch{return false;}});
 }
+const textSaves=new Map();
+function saveTextNative(name,text){return new Promise((ok,fail)=>{const id=Math.random().toString(36).slice(2);textSaves.set(id,{ok,fail});native('save-text',{id,name,text});});}
+function textSaved(r){const job=textSaves.get(r?.id);if(!job)return;textSaves.delete(r.id);if(r.ok)job.ok();else job.fail(Error(r.cancelled?'已取消':r.message||'保存失败，请重试'));}
 async function saveSubtitle(track,format,title){
   // 字幕文件的域名不接受带 Cookie 的跨域请求，不能用 downloadJson
   const response=await fetch(track.url);if(!response.ok)throw Error('字幕接口返回 HTTP '+response.status);
   const body=(await response.json())?.body;if(!body?.length)throw Error('这条字幕是空的');
+  // WebKit 和安卓的网页视图不会处理「下载一段文字」，交给外壳弹保存窗口
+  if(SUBTITLE_ONLY)return saveTextNative(subtitleFileName(title,track,format),subtitleText(body,format));
   const url=URL.createObjectURL(new Blob([subtitleText(body,format)],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');
   a.href=url;a.download=subtitleFileName(title,track,format);a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 function askDownloadQuality(button,list,subtitles=[],note=''){return new Promise(done=>{
   const menu=document.createElement('div');menu.id='bs-download-quality';menu.setAttribute('role','menu');
   const st=document.createElement('style');st.textContent='#bs-download-quality{position:fixed;z-index:2147483646;min-width:180px;padding:6px;border-radius:12px;background:var(--bs-panel,#27272b);color:#f2f2f4;border:1px solid #ffffff14;box-shadow:0 14px 40px #0006;font:13px/1.3 system-ui,"Microsoft YaHei UI",sans-serif;animation:bsq .18s cubic-bezier(.23,1,.32,1)}@keyframes bsq{from{opacity:0;transform:translateY(-4px)}}#bs-download-quality p{margin:4px 10px 6px;color:#9a9aa3;font-size:12px}#bs-download-quality button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:16px;width:100%;padding:9px 10px;border-radius:8px;cursor:pointer}#bs-download-quality button:hover,#bs-download-quality button:focus-visible{background:#ffffff14}#bs-download-quality small{color:#8d8d96}#bs-download-quality{max-height:70vh;overflow:auto}#bs-download-quality .bsq-sub{display:flex;align-items:center;gap:6px;padding:3px 4px 3px 10px}#bs-download-quality .bsq-sub span{flex:1}#bs-download-quality .bsq-sub button{width:auto;padding:6px 9px;background:#ffffff0d}#bs-download-quality hr{border:0;border-top:1px solid #ffffff14;margin:6px 4px}';
-  menu.append(st);const head=document.createElement('p');head.textContent='选择下载清晰度';menu.append(head);
+  menu.append(st);if(list.length){const head=document.createElement('p');head.textContent='选择下载清晰度';menu.append(head);}
   for(const q of list){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');const n=document.createElement('span');n.textContent=q.name;const m=document.createElement('small');m.textContent=q.size;b.append(n,m);b.onclick=()=>finish(q.id);menu.append(b);}
-  if(subtitles.length||note){menu.append(document.createElement('hr'));const title=document.createElement('p');title.textContent=subtitles.length?'字幕':note;menu.append(title);}
+  if(subtitles.length||note){if(list.length)menu.append(document.createElement('hr'));const title=document.createElement('p');title.textContent=subtitles.length?'字幕':note;menu.append(title);}
   for(const track of subtitles){const row=document.createElement('div');row.className='bsq-sub';const n=document.createElement('span');n.textContent=track.name;row.append(n);
     for(const format of ['srt','txt']){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=format.toUpperCase();b.title=format==='srt'?'带时间轴':'只有文字';b.setAttribute('aria-label',track.name+' '+b.textContent);b.onclick=()=>finish({track,format});row.append(b);}
     menu.append(row);}
@@ -324,19 +331,23 @@ async function requestDownload(){
   const button=$('#bili-space-video-download');if(!button||button.dataset.state==='busy')return;
   downloadCancelling=false;button.dataset.state='busy';downloadDisplayPage=currentVideoLink();$('span',button).textContent='解析中';downloadDisplay('正在解析下载信息…');
   try{
-    const bvid=location.pathname.match(/BV[a-zA-Z0-9]{10}/)?.[0];if(!bvid)throw Error('当前内置下载仅支持 BV 视频页');
+    const bvid=location.pathname.match(/BV[a-zA-Z0-9]{10}/)?.[0];if(!bvid)throw Error(SUBTITLE_ONLY?'目前只支持普通视频的字幕':'当前内置下载仅支持 BV 视频页');
     const view=await downloadJson('https://api.bilibili.com/x/web-interface/view?bvid='+bvid);
     if(view.code!==0)throw Error(view.message||'视频信息获取失败');
     const page=Math.max(1,Number(new URLSearchParams(location.search).get('p'))||1),cid=view.data.pages?.[page-1]?.cid;if(!cid)throw Error('未找到当前分P');
     const nav=await downloadJson('https://api.bilibili.com/x/web-interface/nav');
-    const query=downloadWbiQuery({bvid,cid,qn:127,fnver:0,fnval:4048,fourk:1},nav.data?.wbi_img);
-    const info=await downloadJson('https://api.bilibili.com/x/player/wbi/playurl?'+query);
-    if(info.code!==0)throw Error(info.message||'下载地址获取失败');
-    const choices=downloadQualities(info.data);let want=0;
+    let info=null,choices=[],want=0;
+    if(!SUBTITLE_ONLY){
+      const query=downloadWbiQuery({bvid,cid,qn:127,fnver:0,fnval:4048,fourk:1},nav.data?.wbi_img);
+      info=await downloadJson('https://api.bilibili.com/x/player/wbi/playurl?'+query);
+      if(info.code!==0)throw Error(info.message||'下载地址获取失败');
+      choices=downloadQualities(info.data);
+    }
     // 字幕列表拿不到不影响下视频
     const extra=await downloadJson('https://api.bilibili.com/x/player/wbi/v2?'+downloadWbiQuery({aid:view.data.aid,cid},nav.data?.wbi_img)).catch(()=>null);
     const subtitles=subtitleTracks(extra?.data),note=!subtitles.length&&extra?.data?.need_login_subtitle?'登录后可以下载字幕':'';
-    if(choices.length>1||subtitles.length||note){$('span',button).textContent='选择内容';downloadDisplay('选择要下载的清晰度或字幕…');want=await askDownloadQuality(button,choices,subtitles,note);if(!want){settleDownload(false,'已取消下载',true);return;}}
+    if(SUBTITLE_ONLY&&!subtitles.length)throw Error(note||'这个视频没有字幕');
+    if(choices.length>1||subtitles.length||note){$('span',button).textContent='选择内容';downloadDisplay(SUBTITLE_ONLY?'选择要保存的字幕…':'选择要下载的清晰度或字幕…');want=await askDownloadQuality(button,choices,subtitles,note);if(!want){settleDownload(false,'已取消下载',true);return;}}
     if(want.track){const part=view.data.pages?.length>1?` P${page} ${view.data.pages[page-1]?.part||''}`:'';await saveSubtitle(want.track,want.format,(view.data.title||document.title)+part);settleDownload(true,'',true);return;}
     const media=chooseDownloadStreams(info.data,want);if(!/^https:\/\//.test(media.url)||media.audioUrl&&!/^https:\/\//.test(media.audioUrl))throw Error('下载地址不是安全 HTTPS 地址');
     $('span',button).textContent='选择保存位置';downloadDisplay('等待选择保存位置…');native('downloader',{action:'save',...media,title:view.data.title||document.title});
@@ -346,10 +357,10 @@ function settleDownload(ok,message,silent){
   clearTimeout(downloadTimer);downloadCancelling=false;const cancel=$('#bili-space-download-cancel');if(cancel){cancel.hidden=true;cancel.disabled=false;cancel.textContent='取消';delete cancel.dataset.started;}
   const button=$('#bili-space-video-download');
   if(button&&button.dataset.state==='busy'){
-    const progress=$('#bili-space-download-progress');if(progress){progress.hidden=!PREFS.downloader;progress.textContent=ok?'已保存':message.includes('取消')?'已取消':'下载未完成';}downloadDisplayPage='';
+    const progress=$('#bili-space-download-progress');if(progress){progress.hidden=!downloadShown();progress.textContent=ok?'已保存':message.includes('取消')?'已取消':SUBTITLE_ONLY?'':'下载未完成';}downloadDisplayPage='';
     button.dataset.state=ok?'done':'blocked';
-    const label=$('span',button);if(label)label.textContent=ok?'已保存':'下载';
-    setTimeout(()=>{if(button.dataset.state==='busy')return;button.dataset.state='';const text=$('span',button);if(text)text.textContent='下载';},ok?4000:6000);
+    const label=$('span',button);if(label)label.textContent=ok?'已保存':downloadLabel;
+    setTimeout(()=>{if(button.dataset.state==='busy')return;button.dataset.state='';const text=$('span',button);if(text)text.textContent=downloadLabel;},ok?4000:6000);
   }
   if(!silent||message)toast(message);
 }
@@ -4840,7 +4851,7 @@ function boot(){
     downloaderStatus(info){
       downloaderInfo={...downloaderInfo,...(info||{})};
       const line=$('#downloader-status',shadow);if(line)line.textContent=downloaderInfo.message||'';
-      const button=$('#bili-space-video-download');if(button)button.hidden=!PREFS.downloader;
+      const button=$('#bili-space-video-download');if(button)button.hidden=!downloadShown();
     },
     acceptDownloadQueue(value){window.BiliDesktop44?.acceptQueue(value);},
     resolveQueuedDownload(item){return window.BiliDesktop44?.resolveQueuedDownload(item);},
@@ -4866,7 +4877,7 @@ function boot(){
         for(const [el,[value,priority]] of pipHiddenHosts){if(value)el.style.setProperty('display',value,priority);else el.style.removeProperty('display');}pipHiddenHosts.clear();
       }
     },
-    rememberComment,setWebFullscreen,setSwipeActive,swipeChromeKey,setCornerReveal,setImmersive,offerCrashReport,prewarmShown,prewarmState,revealSwipeHeader,testUpNotify,openSwipe,closeSwipe,openFeedback,feedbackResult,clearSearchBusy,setPageZoom,openWhatsNew,showShare,shareCopied,acceptNews,rollFeed,setPageScrolled,scrollPageTop,
+    rememberComment,textSaved,setWebFullscreen,setSwipeActive,swipeChromeKey,setCornerReveal,setImmersive,offerCrashReport,prewarmShown,prewarmState,revealSwipeHeader,testUpNotify,openSwipe,closeSwipe,openFeedback,feedbackResult,clearSearchBusy,setPageZoom,openWhatsNew,showShare,shareCopied,acceptNews,rollFeed,setPageScrolled,scrollPageTop,
     setFullscreen(on){if(!on)holdPlayer(false);fullActive=on;document.documentElement.dataset.bsFull=String(on);root.style.display=on?'none':'';},
     emitPipDanmaku(items,time){for(const item of items)pipDanmaku.emit(item,time);},
     get state(){return {headerBrand:{shown:brandShown,moving:brandMotion.length>0},pipDanmaku:{active:!!pipDanmaku.timer,status:pipDanmaku.status,font:pipDanmaku.font||0,comments:pipDanmaku.active.length},prefs:{...PREFS},status,headerSurfaceReady,videoLoadingEvents:[...videoLoadingEvents],audioBoost:PREFS.volumeBoost,soundBalance:{enabled:!!PREFS.soundBalance,status:playbackVideo()?.dataset.bsBalance||'waiting',gainDb:audioGraphs.get(playbackVideo())?.balanceDb||0},audioState:playbackVideo()?.dataset.bsAudio||'native',frames:gpu?.frames||0,stopped:gpu?.stopped??true,pip:pipActive,full:fullActive,route:pageKind(),loading:$('.search',shadow).getAttribute('aria-busy')==='true',ads:$$('[data-bs-ad=true]').length,proxy:proxyInfo,interpolation:interpolator?{frames:interpolator.frames,generated:interpolator.generated,stopped:interpolator.stopped,status:interpolator.status}:null};}

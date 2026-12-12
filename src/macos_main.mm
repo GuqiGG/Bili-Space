@@ -98,9 +98,20 @@ static BOOL BiliURL(NSURL *url){return [url.scheme isEqualToString:@"https"]&&[@
  else if([type isEqualToString:@"navigate"]){NSURL *url=[NSURL URLWithString:m[@"url"]];if(BiliURL(url))[self.web loadRequest:[NSURLRequest requestWithURL:url]];}
  else if([type isEqualToString:@"open-external"]){NSURL *url=[NSURL URLWithString:m[@"url"]];if([url.scheme isEqualToString:@"https"])[NSWorkspace.sharedWorkspace openURL:url];}
  else if([type isEqualToString:@"copy-video-link"]){NSString *text=m[@"url"];[NSPasteboard.generalPasteboard clearContents];BOOL ok=[NSPasteboard.generalPasteboard setString:text?:@"" forType:NSPasteboardTypeString];[self send:@"videoLinkCopied" value:@{@"ok":@(ok),@"url":text?:@""}];}
+ else if([type isEqualToString:@"save-text"])[self saveText:m];
  else if([type isEqualToString:@"window"]){if([action isEqualToString:@"back"])[self.web goBack];else if([action isEqualToString:@"forward"])[self.web goForward];else if([action isEqualToString:@"reload"])[self.web reload];else if([action isEqualToString:@"minimize"])[self.window miniaturize:nil];else if([action isEqualToString:@"maximize"])[self.window zoom:nil];else if([action isEqualToString:@"fullscreen"])[self.window toggleFullScreen:nil];else if([action isEqualToString:@"close"])[self.window close];else if([action isEqualToString:@"drag"]&&NSApp.currentEvent.type==NSEventTypeLeftMouseDown)[self.window performWindowDragWithEvent:NSApp.currentEvent];}
  else if([type isEqualToString:@"accounts"])[self accounts:m];
  else if([type isEqualToString:@"updates"])[self updates:action];
+}
+// 字幕之类的一小段文字：弹系统的保存窗口，默认放在「下载」
+- (void)saveText:(NSDictionary *)m {
+ NSString *identifier=[m[@"id"] isKindOfClass:NSString.class]?m[@"id"]:@"",*text=[m[@"text"] isKindOfClass:NSString.class]?m[@"text"]:nil,*name=[m[@"name"] isKindOfClass:NSString.class]?[m[@"name"] lastPathComponent]:@"";
+ if(!text||!name.length){[self send:@"textSaved" value:@{@"id":identifier,@"ok":@NO}];return;}
+ NSSavePanel *panel=NSSavePanel.savePanel;panel.nameFieldStringValue=name;panel.canCreateDirectories=YES;panel.directoryURL=[NSFileManager.defaultManager URLsForDirectory:NSDownloadsDirectory inDomains:NSUserDomainMask].firstObject;
+ [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse response){
+  if(response!=NSModalResponseOK){[self send:@"textSaved" value:@{@"id":identifier,@"ok":@NO,@"cancelled":@YES}];return;}
+  NSError *error=nil;BOOL ok=[[text dataUsingEncoding:NSUTF8StringEncoding] writeToURL:panel.URL options:NSDataWritingAtomic error:&error];
+  [self send:@"textSaved" value:@{@"id":identifier,@"ok":@(ok),@"message":error.localizedDescription?:@""}];}];
 }
 // In-app updates: the latest GitHub release's macOS zip, checked against the digest GitHub records for it.
 // A small shell script waits for the app to quit, swaps the .app bundle in place and opens the new one.
