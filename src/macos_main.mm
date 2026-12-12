@@ -50,7 +50,7 @@ static BOOL BiliURL(NSURL *url){return [url.scheme isEqualToString:@"https"]&&[@
  NSMutableDictionary *profile=nil;for(NSMutableDictionary *p in self.state[@"profiles"])if([p[@"id"] isEqual:identifier])profile=p;
  if(!profile){profile=[@{@"id":identifier} mutableCopy];[self.state[@"profiles"] addObject:profile];}
  self.state[@"activeID"]=identifier;self.pendingEvent=event;[self save];
- WKWebViewConfiguration *configuration=[WKWebViewConfiguration new];configuration.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeNone;configuration.applicationNameForUserAgent=@"Version/17.0 Safari/605.1.15 BiliSpace/0.1.87";
+ WKWebViewConfiguration *configuration=[WKWebViewConfiguration new];configuration.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeNone;configuration.preferences.elementFullscreenEnabled=YES;configuration.applicationNameForUserAgent=@"Version/17.0 Safari/605.1.15 BiliSpace/0.1.87";
  configuration.websiteDataStore=self.selfTest?WKWebsiteDataStore.nonPersistentDataStore:[WKWebsiteDataStore dataStoreForIdentifier:[[NSUUID alloc]initWithUUIDString:identifier]];
  [configuration setURLSchemeHandler:self forURLScheme:@"bili-space"];
  [configuration.userContentController addScriptMessageHandler:self name:@"native"];

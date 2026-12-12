@@ -223,12 +223,21 @@ function videoLinkCopied(ok,url){
   if(!ok){toast('复制失败，请重试');return;}clearTimeout(copiedVideoLinkTimer);button.dataset.copied='true';$('.video-link-text',button).textContent=button.dataset.url===url?'已复制':'已复制时间点';
   copiedVideoLinkTimer=setTimeout(()=>{delete button.dataset.copied;$('.video-link-text',button).textContent=button.dataset.url.replace('https://www.','');},1400);
 }
+// B 站的视频页先由服务器渲染好，它的脚本随后才接管（Vue hydration），接管时自己摘掉 data-server-rendered。
+// 在那之前往里面插东西，它会发现对不上，把整块连同已经在播的播放器拆掉重做：闪一下画面和声音就黑了，有时再也起不来。
+let pageAppTimer=0;
+function pageAppPending(host){
+  if(!host?.closest?.('[data-server-rendered]'))return false;
+  // 它的脚本没加载成功时不会接管，别让我们的按钮一直不出现
+  if(document.readyState==='complete'&&performance.now()>20000)return false;
+  clearTimeout(pageAppTimer);pageAppTimer=setTimeout(()=>{mountVideoHome();syncVideoCommentsTabs();},80);return true;
+}
 function mountVideoHome(){
   const bar=$('#bili-space-video-bar');
   if(pageKind()!=='video'){if(bar)bar.hidden=true;return;}
   if(bar){bar.hidden=false;const download=$('#bili-space-video-download',bar),progress=$('#bili-space-download-progress',bar);if(download)download.hidden=!PREFS.downloader;if(progress)progress.hidden=!PREFS.downloader||!progress.textContent;const cancel=$('#bili-space-download-cancel',bar);if(cancel)cancel.hidden=!PREFS.downloader||download?.dataset.state!=='busy'||cancel.dataset.started!=='true';return;}
   const host=$('.left-container')||$('.video-info-container')||$('#viewbox_report')||$('.video-container-v1,.video-container-v2');
-  if(!host)return;
+  if(!host||pageAppPending(host))return;
   const row=document.createElement('div');row.id='bili-space-video-bar';row.className='bs-video-bar';
   row.innerHTML=`<a id="bili-space-video-home" class="bs-video-home" href="https://www.bilibili.com/" aria-label="返回 B站首页">${ICON_TV}<span>首页</span></a><button type="button" id="bili-space-video-download" class="bs-video-download" aria-label="用下载器保存这个视频" title="使用内置下载器保存视频"${PREFS.downloader?'':' hidden'}>${ICON_DOWNLOAD}<span>下载</span></button><span id="bili-space-download-progress" class="bs-download-progress" role="status" aria-live="off" hidden></span><button type="button" id="bili-space-download-cancel" class="bs-video-download" hidden>取消</button>`;
   host.prepend(row);
@@ -262,11 +271,38 @@ function chooseDownloadStreams(data,want=0){
 function downloadQualities(data){const names={};(data?.accept_quality||[]).forEach((q,i)=>{names[q]=data.accept_description?.[i];});
   const seen=new Set(),list=[];for(const v of (data?.dash?.video||[]).filter(x=>x.codecid===7||String(x.codecs||'').startsWith('avc1')).sort((a,b)=>b.id-a.id)){if(seen.has(v.id))continue;seen.add(v.id);list.push({id:v.id,name:names[v.id]||(v.height?v.height+'P':String(v.id)),size:v.width&&v.height?v.width+'×'+v.height:''});}
   return list;}
-function askDownloadQuality(button,list){return new Promise(done=>{
+// 字幕（AI 生成或 UP 上传的）和清晰度放在同一个下载菜单里：SRT 带时间轴，TXT 只有文字，都是 UTF-8。
+function subtitleText(lines,format){
+  const rows=(Array.isArray(lines)?lines:[]).filter(x=>String(x?.content??'').trim()),two=(n,k=2)=>String(n).padStart(k,'0');
+  const at=t=>{const ms=Math.max(0,Math.round((Number(t)||0)*1000));return two(Math.floor(ms/3600000))+':'+two(Math.floor(ms/60000)%60)+':'+two(Math.floor(ms/1000)%60)+','+two(ms%1000,3);};
+  const text=x=>String(x.content).replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
+  if(format==='txt')return rows.map(x=>text(x).join(' ')).join('\r\n')+'\r\n';
+  return rows.map((x,i)=>[i+1,at(x.from)+' --> '+at(x.to),...text(x),''].join('\r\n')).join('\r\n');
+}
+function subtitleFileName(title,track,format){
+  const name=String(title||'字幕').replace(/[<>:"/\\|?*\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120)||'字幕';
+  return name+'.'+String(track.lan||'sub').replace(/[^\w-]/g,'')+'.'+format;
+}
+function subtitleTracks(data){
+  return (data?.subtitle?.subtitles||[]).map(x=>({lan:x.lan,name:x.lan_doc||x.lan,url:String(x.subtitle_url||'').replace(/^(?:https?:)?\/\//,'https://')}))
+    .filter(x=>{try{const host=new URL(x.url).hostname;return ['hdslb.com','bilibili.com','bilivideo.com'].some(d=>host===d||host.endsWith('.'+d));}catch{return false;}});
+}
+async function saveSubtitle(track,format,title){
+  // 字幕文件的域名不接受带 Cookie 的跨域请求，不能用 downloadJson
+  const response=await fetch(track.url);if(!response.ok)throw Error('字幕接口返回 HTTP '+response.status);
+  const body=(await response.json())?.body;if(!body?.length)throw Error('这条字幕是空的');
+  const url=URL.createObjectURL(new Blob([subtitleText(body,format)],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');
+  a.href=url;a.download=subtitleFileName(title,track,format);a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function askDownloadQuality(button,list,subtitles=[],note=''){return new Promise(done=>{
   const menu=document.createElement('div');menu.id='bs-download-quality';menu.setAttribute('role','menu');
-  const st=document.createElement('style');st.textContent='#bs-download-quality{position:fixed;z-index:2147483646;min-width:180px;padding:6px;border-radius:12px;background:var(--bs-panel,#27272b);color:#f2f2f4;border:1px solid #ffffff14;box-shadow:0 14px 40px #0006;font:13px/1.3 system-ui,"Microsoft YaHei UI",sans-serif;animation:bsq .18s cubic-bezier(.23,1,.32,1)}@keyframes bsq{from{opacity:0;transform:translateY(-4px)}}#bs-download-quality p{margin:4px 10px 6px;color:#9a9aa3;font-size:12px}#bs-download-quality button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:16px;width:100%;padding:9px 10px;border-radius:8px;cursor:pointer}#bs-download-quality button:hover,#bs-download-quality button:focus-visible{background:#ffffff14}#bs-download-quality small{color:#8d8d96}';
+  const st=document.createElement('style');st.textContent='#bs-download-quality{position:fixed;z-index:2147483646;min-width:180px;padding:6px;border-radius:12px;background:var(--bs-panel,#27272b);color:#f2f2f4;border:1px solid #ffffff14;box-shadow:0 14px 40px #0006;font:13px/1.3 system-ui,"Microsoft YaHei UI",sans-serif;animation:bsq .18s cubic-bezier(.23,1,.32,1)}@keyframes bsq{from{opacity:0;transform:translateY(-4px)}}#bs-download-quality p{margin:4px 10px 6px;color:#9a9aa3;font-size:12px}#bs-download-quality button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:16px;width:100%;padding:9px 10px;border-radius:8px;cursor:pointer}#bs-download-quality button:hover,#bs-download-quality button:focus-visible{background:#ffffff14}#bs-download-quality small{color:#8d8d96}#bs-download-quality{max-height:70vh;overflow:auto}#bs-download-quality .bsq-sub{display:flex;align-items:center;gap:6px;padding:3px 4px 3px 10px}#bs-download-quality .bsq-sub span{flex:1}#bs-download-quality .bsq-sub button{width:auto;padding:6px 9px;background:#ffffff0d}#bs-download-quality hr{border:0;border-top:1px solid #ffffff14;margin:6px 4px}';
   menu.append(st);const head=document.createElement('p');head.textContent='选择下载清晰度';menu.append(head);
   for(const q of list){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');const n=document.createElement('span');n.textContent=q.name;const m=document.createElement('small');m.textContent=q.size;b.append(n,m);b.onclick=()=>finish(q.id);menu.append(b);}
+  if(subtitles.length||note){menu.append(document.createElement('hr'));const title=document.createElement('p');title.textContent=subtitles.length?'字幕':note;menu.append(title);}
+  for(const track of subtitles){const row=document.createElement('div');row.className='bsq-sub';const n=document.createElement('span');n.textContent=track.name;row.append(n);
+    for(const format of ['srt','txt']){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=format.toUpperCase();b.title=format==='srt'?'带时间轴':'只有文字';b.setAttribute('aria-label',track.name+' '+b.textContent);b.onclick=()=>finish({track,format});row.append(b);}
+    menu.append(row);}
   const finish=id=>{removeEventListener('pointerdown',outside,true);removeEventListener('keydown',key,true);menu.remove();done(id);};
   const outside=e=>{if(!menu.contains(e.target))finish(0);},key=e=>{if(e.key==='Escape'){e.preventDefault();finish(0);}};
   document.body.append(menu);const r=button.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
@@ -285,7 +321,11 @@ async function requestDownload(){
     const info=await downloadJson('https://api.bilibili.com/x/player/wbi/playurl?'+query);
     if(info.code!==0)throw Error(info.message||'下载地址获取失败');
     const choices=downloadQualities(info.data);let want=0;
-    if(choices.length>1){$('span',button).textContent='选择清晰度';downloadDisplay('选择要下载的清晰度…');want=await askDownloadQuality(button,choices);if(!want){settleDownload(false,'已取消下载',true);return;}}
+    // 字幕列表拿不到不影响下视频
+    const extra=await downloadJson('https://api.bilibili.com/x/player/wbi/v2?'+downloadWbiQuery({aid:view.data.aid,cid},nav.data?.wbi_img)).catch(()=>null);
+    const subtitles=subtitleTracks(extra?.data),note=!subtitles.length&&extra?.data?.need_login_subtitle?'登录后可以下载字幕':'';
+    if(choices.length>1||subtitles.length||note){$('span',button).textContent='选择内容';downloadDisplay('选择要下载的清晰度或字幕…');want=await askDownloadQuality(button,choices,subtitles,note);if(!want){settleDownload(false,'已取消下载',true);return;}}
+    if(want.track){const part=view.data.pages?.length>1?` P${page} ${view.data.pages[page-1]?.part||''}`:'';await saveSubtitle(want.track,want.format,(view.data.title||document.title)+part);settleDownload(true,'',true);return;}
     const media=chooseDownloadStreams(info.data,want);if(!/^https:\/\//.test(media.url)||media.audioUrl&&!/^https:\/\//.test(media.audioUrl))throw Error('下载地址不是安全 HTTPS 地址');
     $('span',button).textContent='选择保存位置';downloadDisplay('等待选择保存位置…');native('downloader',{action:'save',...media,title:view.data.title||document.title});
   }catch(e){settleDownload(false,e.message||'解析失败');}
@@ -1114,17 +1154,21 @@ function watchPageScroll(){if(!CONTENT_VIEW)return;let was=null,frame=0;const ch
   addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(check);},{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden){was=null;check();}});check();}
 function scrollPageTop(){if(CONTENT_VIEW)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 // B 站自己的「换一换」只换头部。整页重新载入，从源站获取下一批推荐。
-function rollFeed(){if(!PAGE_VIEW||pageKind(location)!=='home')return;try{sessionStorage.removeItem('bs-feed-log');sessionStorage.removeItem('bs-feed-pos');}catch{}
+const homeHead=()=>[...new Set([...document.querySelectorAll('a[href*="/video/BV"]')].map(a=>a.getAttribute('href').match(/BV\w+/)?.[0]).filter(Boolean))].slice(0,8);
+function rollFeed(){if(!PAGE_VIEW||pageKind(location)!=='home')return;try{sessionStorage.removeItem('bs-feed-log');sessionStorage.removeItem('bs-feed-pos');sessionStorage.setItem('bs-roll-from',homeHead().join());}catch{}
   history.scrollRestoration='manual';scrollTo(0,0);
   const u=new URL(location.href);u.searchParams.set('bs-roll',Date.now().toString(36));location.replace(u.href);}
 function finishHomeRoll(){
   if(!PAGE_VIEW||pageKind(location)!=='home')return;
   const u=new URL(location.href);if(!u.searchParams.has('bs-roll'))return;
   u.searchParams.delete('bs-roll');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
-  // 服务端直出的头部可能还是上一批。点站点的实际按钮，外层 .feed-roll-btn 只是容器。
+  // 服务端直出的头部通常已经是新的一批，再点一次等于刷新两次（有时还把旧视频换回来）。只有头部真的没换时才补点。
+  let from=[];try{from=(sessionStorage.getItem('bs-roll-from')||'').split(',').filter(Boolean);sessionStorage.removeItem('bs-roll-from');}catch{}
+  const stale=()=>{const now=homeHead();return !now.length||now.filter(id=>from.includes(id)).length*2>now.length;};
+  // 点站点的实际按钮，外层 .feed-roll-btn 只是容器。
   let tries=0;
   const roll=()=>{
-    if(pageKind(location)!=='home')return;
+    if(pageKind(location)!=='home'||!stale())return;
     const button=$('.feed-roll-btn button')||$('button.feed-roll-btn,button.roll-btn');
     if(button&&!button.disabled){button.click();return;}
     if(++tries<40)setTimeout(roll,150);
@@ -1812,7 +1856,7 @@ html[data-bs-frost=true] :is(button,.bs-player-tool){border-color:transparent!im
 #bs-close-animation{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg1,#161618);color:var(--bs-accent,#fb7299);text-align:center;animation:bs-close-in 180ms cubic-bezier(.23,1,.32,1) both}#bs-close-animation svg{width:64px;height:64px;animation:bs-tv-exit 240ms cubic-bezier(.77,0,.175,1) both}#bs-close-animation p{color:var(--text1,#eeeef0)}@keyframes bs-close-in{from{opacity:0}to{opacity:1}}@keyframes bs-tv-exit{to{transform:rotate(360deg) scale(.96)}}@media(prefers-reduced-motion:reduce){#bs-close-animation,#bs-close-animation svg{animation:none!important}}
 :root{--bs-accent:#fb7299;--bs-progress:#fb7299;--bs-progress-height:4px;--bs-progress-radius:6px;--bs-feed-columns:4;--bs-header-height:58px;scroll-padding-top:70px}
 html[data-bs-font=true] body,html[data-bs-font=true] button,html[data-bs-font=true] input,html[data-bs-font=true] textarea{font-family:BiliDouyin,"Microsoft YaHei UI",sans-serif!important}
-html[data-bs-theme=dark]{color-scheme:dark;--Ga1:#36363b;--Ga1_s:#36363b;--graph_weak:#4a4a52;--bg1:#161618;--bg2:#202023;--bg3:#29292e;--bg1_rgb:22,22,24;--bg2_rgb:32,32,35;--bg3_rgb:41,41,46;--bg1_float_rgb:32,32,35;--bg2_float_rgb:41,41,46;--bg3_float_rgb:51,51,56;--text1_rgb:238,238,240;--text2_rgb:176,176,184;--line_regular_rgb:48,48,52;--bg1_float:#202023;--bg2_float:#29292e;--bg3_float:#333338;--graph_bg_thin:#202023;--graph_bg_regular:#29292e;--graph_bg_thick:#333338;--text1:#eeeef0;--text2:#b0b0b8;--text3:#8a8a94;--text4:#73737e;--line_light:#27272c;--line_regular:#303034;--line_bold:#45454c}
+html[data-bs-theme=dark]{color-scheme:dark;--brand_blue_thin:rgba(0,174,236,.18);--Ga1:#36363b;--Ga1_s:#36363b;--graph_weak:#4a4a52;--bg1:#161618;--bg2:#202023;--bg3:#29292e;--bg1_rgb:22,22,24;--bg2_rgb:32,32,35;--bg3_rgb:41,41,46;--bg1_float_rgb:32,32,35;--bg2_float_rgb:41,41,46;--bg3_float_rgb:51,51,56;--text1_rgb:238,238,240;--text2_rgb:176,176,184;--line_regular_rgb:48,48,52;--bg1_float:#202023;--bg2_float:#29292e;--bg3_float:#333338;--graph_bg_thin:#202023;--graph_bg_regular:#29292e;--graph_bg_thick:#333338;--text1:#eeeef0;--text2:#b0b0b8;--text3:#8a8a94;--text4:#73737e;--line_light:#27272c;--line_regular:#303034;--line_bold:#45454c}
 html[data-bs-theme=dark] body{background:#161618!important;color:#eeeef0}
 /* 首页卡片只排版、绘制看得见的：拖窗口改大小时，屏幕外的上百张卡片不用跟着重新排版 */
 html[data-bs-page=home] .bili-feed4-layout :is(.feed-card,.bili-video-card,.floor-single-card){content-visibility:auto;contain-intrinsic-size:auto 300px}
@@ -1928,9 +1972,11 @@ html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#b
    window), the 16:9 player with its danmaku bar outgrows that height and the bar slides over the like/coin row. The
    wrappers take their height from their width instead and still grow to fit. They keep that height while the player
    floats (mini, web fullscreen) so the page does not jump; only the wide mode keeps Bilibili's own size. */
-html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#playerWrap,#bilibili-player,.bpx-docker:not(.bpx-docker-minor)):not(:has(.bpx-player-container[data-screen=wide])){height:auto!important;aspect-ratio:16/9}
+html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#playerWrap,#bilibili-player,.bpx-docker:not(.bpx-docker-minor)):not(:has(.bpx-player-container:is([data-screen=wide],[data-screen=web]))){height:auto!important;aspect-ratio:16/9}
 html[data-bs-page=video] .video-toolbar-container{flex-wrap:wrap!important;gap:12px!important}
 /* Video comments tabs sit above the existing right column. Keep its layout and components in place. */
+/* B 站的右栏整体 pointer-events:none，只有它自己的内层能点；我们放进去的标签和评论得自己开 */
+#bili-space-comment-tabs,#bs-video-comments-panel{pointer-events:auto}
 #bili-space-comment-tabs{display:flex;gap:16px;margin:0 0 12px;border-bottom:1px solid var(--line_regular,#bbb);color:var(--text1,inherit)}
 #bili-space-comment-tabs>button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:inherit;cursor:pointer;padding:8px 12px;font:inherit}
 #bili-space-comment-tabs>button[aria-selected=true]{border-bottom-color:var(--bs-accent);font-weight:600}
@@ -2534,6 +2580,9 @@ const SWIPE_FRAME_CSS=`html,body{overflow:hidden!important;background:#000!impor
 #bilibili-player{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;margin:0!important;z-index:2147483646!important}
 #bilibili-player .bpx-player-container,#bilibili-player .bpx-player-primary-area{width:100%!important;height:100%!important}
 #bilibili-player .bpx-player-container{box-shadow:none!important}
+/* 预加载的视频停在屏幕外，B 站以为页面滚过了播放器，会切进它自己的小窗：画面往左上偏、能被拖走，播放和暂停两个图标叠在中间。精选里不要小窗。 */
+#bilibili-player .bpx-player-container[data-screen=mini]{position:relative!important;inset:auto!important;border-radius:0!important}
+#bilibili-player [class*=bpx-player-mini-]{display:none!important}
 .bs-gpu-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2;background:#000}
 .bpx-player-ending-panel,.bpx-player-ending-wrap,.bpx-player-toast-auto{display:none!important}
 .bpx-player-sending-area,.bpx-player-control-wrap,.bpx-player-shadow-progress-area,.bpx-player-top-wrap,.bpx-player-dialog-wrap{display:none!important}
@@ -2711,6 +2760,7 @@ function swipeSlot(i){
       const syncRate=()=>{if(swipe?.slots.get(swipe.index)===slot)syncFixedPlaybackRate(v,swipeKeyHeld===v);};
       for(const type of ['loadedmetadata','playing','ratechange'])v.addEventListener(type,syncRate);
       syncRate();v.addEventListener('ended',()=>{if(swipe&&swipe.slots.get(swipe.index)===slot)swipeGo(1);});v.addEventListener('play',()=>{if(swipe&&swipe.slots.get(swipe.index)!==slot)v.pause();});{const mark=()=>doc.documentElement.classList.toggle('bs-really-paused',v.paused&&!v.ended);for(const t of ['play','playing','pause','emptied','loadstart'])v.addEventListener(t,mark);mark();}}
+    if(swipe.slots.get(swipe.index)===slot)swipeLeaveMini(slot);
     if(swipe.slots.get(swipe.index)===slot){swipeProgress();swipeSyncDanmakuToggle();if(swipe.comments&&(slot.tick=(slot.tick||0)+1)%4===0){swipeStyleComments(doc);filterComments(doc.querySelector('#commentapp bili-comments'));}}
     if(swipe.slots.get(swipe.index)!==slot){if(!v.paused)v.pause();slot.preloaded=true;}
     else if(!slot.started&&v.readyState>=2){
@@ -2723,6 +2773,12 @@ function swipeSlot(i){
     if(!slot.ready&&v.readyState>=2&&slot.styled){slot.ready=true;el.classList.add('ready');}
   },120);
   return slot;
+}
+// 样式只管住画面；小窗状态里 B 站还会收起弹幕和字幕，所以轮到这一条时把播放器请回普通模式（它偶尔会再切一次，隔一秒再看）。
+function swipeLeaveMini(slot){
+  const win=slot.frame.contentWindow,box=slot.doc?.querySelector('.bpx-player-container'),now=performance.now();
+  if(box?.dataset.screen!=='mini'||now-(slot.miniAt||0)<1000)return;
+  slot.miniAt=now;try{win.player?.requestStatue?.(0);}catch{}
 }
 // 手机和平板上手指上下一划就换视频（往上是下一条），轻点还是暂停/播放；评论区里、按钮和输入框上的手势不管。
 function swipeTouch(target,skip){let y0=null,x0=0,at=0;
@@ -3195,7 +3251,7 @@ function syncVideoCommentsTabs(kind=pageKind()){
     videoCommentsMedia.addEventListener('change',()=>syncVideoCommentsTabs());
   }
   if(videoCommentsMedia.matches){removeVideoCommentsTabs();return;}
-  const layout=document.querySelector('.video-container-v1,.video-container-v2,.video-container');
+  const layout=document.querySelector('.video-container-v1,.video-container-v2,.video-container');if(pageAppPending(layout))return;
   const left=layout?.querySelector(':scope > .left-container'),right=layout?.querySelector(':scope > .right-container');
   const state=videoCommentsTabs;
   // If the site mounted a new comment area or replaced a column, use its new component.
@@ -3614,7 +3670,7 @@ function mountShell(){
   root=document.createElement('bili-space-shell');root.id='bili-space-root';shadow=root.attachShadow({mode:'open'});
   root.dataset.platform=NATIVE_PLATFORM;
   shadow.innerHTML=`<style>${shellCss}
-:host([data-platform=macos]) .header-left{padding-left:78px}:host([data-platform=macos]) .lights,:host([data-platform=macos]) .window-actions,:host([data-platform=linux]) .lights,:host([data-platform=linux]) .window-actions{display:none!important}:host([data-platform=macos]) .row:has([data-pref=trafficLights]),:host([data-platform=linux]) .row:has([data-pref=trafficLights]),:host([data-platform=macos]) .row:has([data-pref=srMode]),:host([data-platform=linux]) .row:has([data-pref=srMode]),:host([data-platform=macos]) .row:has([data-pref=fiMode]),:host([data-platform=linux]) .row:has([data-pref=fiMode]){display:none}
+:host([data-platform=macos]) .header-left{padding-left:78px}:host([data-platform=macos]) .video-home-top{left:78px}:host([data-platform=macos]) .lights,:host([data-platform=macos]) .window-actions,:host([data-platform=linux]) .lights,:host([data-platform=linux]) .window-actions{display:none!important}:host([data-platform=macos]) .row:has([data-pref=trafficLights]),:host([data-platform=linux]) .row:has([data-pref=trafficLights]),:host([data-platform=macos]) .row:has([data-pref=srMode]),:host([data-platform=linux]) .row:has([data-pref=srMode]),:host([data-platform=macos]) .row:has([data-pref=fiMode]),:host([data-platform=linux]) .row:has([data-pref=fiMode]){display:none}
 
 /* Still clipped for its own show/hide, but with room around it so a hovered button's bounce and tint are not cut off. */.history-controls{display:flex;align-items:center;gap:2px;flex:0 0 auto;height:32px;overflow:clip;overflow-clip-margin:10px}.history-controls[hidden],.history-back[hidden],.history-forward[hidden]{display:none!important}.history-controls button:disabled{opacity:.35;cursor:default}.history-controls button:disabled:hover{background:transparent;color:var(--muted)}.history-back,.history-forward{display:grid;place-items:center;transition:background 120ms cubic-bezier(.2,.8,.2,1),color 120ms cubic-bezier(.2,.8,.2,1)}.history-back:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--bg))}.history-back:active{transform:scale(.95)}
 .favorites-wrap{position:relative;flex:0 0 auto}/* 稍后再看, favourites and messages sit a little closer to each other than to the search box and the avatar. */.header-right>:is(.watchlater,.favorites-wrap,.messages):not([hidden])~:is(.favorites-wrap,.messages){margin-left:-5px}/* Header controls stay on their own compositing layer: a layer that came and went with each hover bounce made the
@@ -4390,13 +4446,19 @@ function installImmersive(){if(!CONTENT_VIEW)return;let on=false,timer=0;
   document.addEventListener('click',soon,true);document.addEventListener('keydown',e=>{if(e.key==='Escape')soon();},true);
   const leave=()=>{if(on){on=false;native('immersive',{on:false});}};document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();});addEventListener('pagehide',leave);if(window.__bsImmersiveLeft!==true){window.__bsImmersiveLeft=true;native('immersive',{on:false});}}
 function setImmersive(v){if(!CHROME_VIEW||!shadow)return;immersive=!!v;shadow.host.toggleAttribute('data-immersive',immersive);reportChromeLayout();}
-function watchWebFullscreen(){if(CHROME_VIEW||(!CONTENT_VIEW&&NATIVE_PLATFORM!=='windows'))return;let was=false,expandedPlayer=null;
+// Windows 的顶栏是单独一层，由外壳收起来；Mac、Linux、安卓的顶栏就在页面里，没有外壳来通知，自己跟着播放器收。
+function watchWebFullscreen(){if(CHROME_VIEW)return;let was=false,expandedPlayer=null;
   const player='.bpx-player-container';
   const expanded=player+':is([data-screen=web],[data-screen=webscreen],[data-screen=full])';
   const check=()=>{
     expandedPlayer=document.querySelector(expanded);
     const on=!!(document.fullscreenElement||expandedPlayer);
-    if(on!==was){was=on;native('web-fullscreen',{on});}
+    if(!CHROME_HOST&&shadow){
+      const full=!!document.fullscreenElement||expandedPlayer?.dataset.screen==='full';
+      if(full!==fullActive)window.BiliSpace?.setFullscreen?.(full);
+      shadow.host.style.display=on?'none':'';
+    }
+    if(on!==was){was=on;if(CONTENT_VIEW||NATIVE_PLATFORM==='windows')native('web-fullscreen',{on});}
   };
   // Check replacements in the same mutation batch as attribute changes, before the player can paint.
   const hasExpanded=node=>node.nodeType===1&&(node.matches(expanded)||node.querySelector(expanded));
