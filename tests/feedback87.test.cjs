@@ -68,3 +68,16 @@ test('the right column tabs and comments take clicks although the site turns the
   assert.match(source,/#bili-space-comment-tabs,#bs-video-comments-panel\{pointer-events:auto\}/);
   assert.match(source,/html\[data-bs-theme=dark\]\{color-scheme:dark;--brand_blue_thin:rgba\(/);
 });
+
+test('wide mode fits the picture between the title row and the window bottom, centred, and lets go of it afterwards',async t=>{
+  const a=app({url:video,html:'<!doctype html><html><body><div class="video-container-v1"><div class="left-container"><div id="playerWrap"><div class="bpx-player-container" data-screen="normal"><div class="bpx-player-sending-area"></div><video></video></div></div></div><div class="right-container"><div class="right-container-inner"><div class="up-panel-container"></div><div id="list"></div></div></div></div></body></html>'});
+  t.after(a.close);const {w}=a,d=w.document,html=d.documentElement,player=d.querySelector('.bpx-player-container');w.scrollTo=()=>{};
+  Object.defineProperty(html,'clientWidth',{value:1920});Object.defineProperty(w,'innerHeight',{value:1000,configurable:true});
+  d.querySelector('#playerWrap').getBoundingClientRect=()=>({top:220,bottom:1050,left:0,right:0,width:0,height:0});
+  d.querySelector('.left-container').getBoundingClientRect=()=>({left:0,right:1000,top:0,bottom:0});d.querySelector('.right-container').getBoundingClientRect=()=>({left:1024,right:1344,top:0,bottom:0});
+  player.dataset.screen='wide';await delay(40);
+  assert.equal(html.dataset.bsWide,'true');assert.equal(html.style.getPropertyValue('--bs-wide-w'),Math.round(780*16/9)+'px');
+  assert(d.querySelector('#list').hasAttribute('data-bs-wide-after'));
+  player.dataset.screen='normal';await delay(40);
+  assert.equal(html.dataset.bsWide,undefined);assert.equal(html.style.getPropertyValue('--bs-wide-w'),'');assert.equal(d.querySelector('[data-bs-wide-after]'),null);
+});

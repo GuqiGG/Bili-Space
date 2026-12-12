@@ -357,23 +357,30 @@ function alignVideoToolbar(){
   if(!delta)return;
   toolbar.style.setProperty('margin-top',Math.max(-480,Math.min(480,Math.round(base+delta)))+'px','important');
 }
-// 宽屏模式：B 站按自己的窄栏算高度，在这里会比窗口还高，每次都得往下滚才看得到进度条。
+// 宽屏模式，和 B 站网页版一样：标题和 UP 主一行在上，视频在下面横跨两栏，整体居中；视频按 16:9 缩到底边正好落在窗口底，
+// 不用滚动就能看到控制栏。B 站自己的算法按它的窄栏和页头来，放在这里会比窗口还高。
 let wideOn=false,wideTimer=0;
 function syncWideLayout(){
   if(!PAGE_VIEW)return;const html=document.documentElement,box=document.querySelector('.bpx-player-container'),on=pageKind()==='video'&&box?.dataset.screen==='wide';
-  if(!on){if(wideOn){wideOn=false;delete html.dataset.bsWide;for(const k of ['h','w','push'])html.style.removeProperty('--bs-wide-'+k);document.querySelector('[data-bs-wide-after]')?.removeAttribute('data-bs-wide-after');scheduleVideoAlign();}return;}
+  if(!on){if(wideOn){wideOn=false;delete html.dataset.bsWide;for(const k of ['h','w','row','push'])html.style.removeProperty('--bs-wide-'+k);document.querySelector('[data-bs-wide-after]')?.removeAttribute('data-bs-wide-after');scheduleVideoAlign();}return;}
   const row=document.querySelector('.video-container-v1,.video-container-v2'),left=row?.querySelector(':scope > .left-container'),right=row?.querySelector(':scope > .right-container'),wrap=document.querySelector('#playerWrap');if(!row||!left||!wrap)return;
-  const header=parseFloat(getComputedStyle(html).getPropertyValue('--bs-header-height'))||68,style=getComputedStyle(row),full=row.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-  const bar=box.querySelector('.bpx-player-sending-area')?.offsetHeight||46,fit=Math.round(Math.min(full*9/16+bar,innerHeight-header-16));
-  const entering=!wideOn;wideOn=true;html.style.setProperty('--bs-wide-w',Math.round(full)+'px');html.style.setProperty('--bs-wide-h',Math.max(240,fit)+'px');html.dataset.bsWide='true';
+  const entering=!wideOn,style=getComputedStyle(row),pad=(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0),full=html.clientWidth-pad,bar=box.querySelector('.bpx-player-sending-area')?.offsetHeight||46;
+  wideOn=true;html.dataset.bsWide='true';
+  // 整行变窄后标题可能多折一行、视频跟着下移，所以量两遍
+  let width=Math.round(full);
+  for(let i=0;i<2;i++){
+    html.style.setProperty('--bs-wide-w',width+'px');html.style.setProperty('--bs-wide-row',Math.round(width+pad)+'px');
+    const top=wrap.getBoundingClientRect().top+scrollY;width=Math.round(Math.max(Math.min(full,720),Math.min(full,(innerHeight-top)*16/9)));
+  }
+  html.style.setProperty('--bs-wide-w',width+'px');html.style.setProperty('--bs-wide-row',Math.round(width+pad)+'px');html.style.setProperty('--bs-wide-h',Math.round(width*9/16+bar)+'px');
   // 右栏在旁边时：UP 主信息留在标题旁边，它后面的内容整体让到播放器下面
   const stacked=!right||right.getBoundingClientRect().left<left.getBoundingClientRect().right-4,inner=right?.querySelector('.right-container-inner')||right,tabs=right?.querySelector('#bili-space-comment-tabs');
   const first=inner?.querySelector(':scope > .up-panel-container'),after=stacked?null:tabs||first?.nextElementSibling;
   const old=document.querySelector('[data-bs-wide-after]');if(old&&old!==after)old.removeAttribute('data-bs-wide-after');
   if(after){html.style.setProperty('--bs-wide-push','0px');after.setAttribute('data-bs-wide-after','');html.style.setProperty('--bs-wide-push',Math.max(0,Math.round(wrap.getBoundingClientRect().bottom+16-after.getBoundingClientRect().top))+'px');}
-  if(entering){scheduleVideoAlign();const y=wrap.getBoundingClientRect().top+scrollY-header-8;if(Math.abs(scrollY-y)>4&&wrap.getBoundingClientRect().bottom>innerHeight)scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+  if(entering){scheduleVideoAlign();if(scrollY>0&&scrollY<innerHeight)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 }
-addEventListener('resize',()=>{if(wideOn){clearTimeout(wideTimer);wideTimer=setTimeout(syncWideLayout,80);}});
+addEventListener('resize',()=>{if(wideOn){clearTimeout(wideTimer);wideTimer=setTimeout(()=>{syncWideLayout();/* 顶栏高度随窗口稍后才变，再量一次 */wideTimer=setTimeout(syncWideLayout,400);},80);}});
 function scheduleVideoAlign(){
   const video=playbackVideo();
   if(video&&!video.dataset.bsAlign){
@@ -2088,10 +2095,13 @@ html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#p
 html[data-bs-page=video][data-bs-webfull=true]:not([data-bs-pip=true]):not([data-bs-full=true]){overflow:hidden!important}
 html[data-bs-page=video][data-bs-webfull=true]:not([data-bs-pip=true]):not([data-bs-full=true]) .bpx-player-container:is([data-screen=web],[data-screen=webscreen]){position:fixed!important;inset:var(--bs-header-height,68px) 0 0 0!important;width:100%!important;max-width:none!important;height:calc(100vh - var(--bs-header-height,68px))!important;max-height:none!important;margin:0!important;transform:none!important;z-index:2147483000!important;background:#000}
 html[data-bs-page=video][data-bs-webfull=true]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#bili-space-video-bar,.fixed-sidenav-storage,.float-nav-exp,.palette-button-wrap,.bili-header){visibility:hidden!important}
-/* 宽屏：真的占满整行，高度按窗口剩下的地方算，连弹幕栏一起放得进一屏；右栏的列表让到播放器下面（--bs-wide-push 由 syncWideLayout 量出来）。 */
+/* 宽屏：标题一行在上，视频横跨两栏、整体居中，底边贴着窗口底；右栏的列表让到播放器下面（尺寸由 syncWideLayout 量出来）。 */
+html[data-bs-page=video][data-bs-wide=true]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(.video-container-v1,.video-container-v2){max-width:var(--bs-wide-row)!important}
 html[data-bs-page=video][data-bs-wide=true]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#playerWrap,#bilibili-player,.bpx-docker:not(.bpx-docker-minor),.bpx-player-container[data-screen=wide]){height:var(--bs-wide-h)!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important}
 html[data-bs-page=video][data-bs-wide=true]:not([data-bs-pip=true]):not([data-bs-full=true]) #playerWrap{width:var(--bs-wide-w)!important;max-width:none!important;position:relative;z-index:3}
 html[data-bs-page=video][data-bs-wide=true]:not([data-bs-pip=true]):not([data-bs-full=true]) .right-container [data-bs-wide-after]{margin-top:var(--bs-wide-push)!important}
+/* B 站自己也会给弹幕列表加一整个播放器高的上边距，两份叠起来右栏就空了一大截 */
+html[data-bs-page=video][data-bs-wide=true]:not([data-bs-pip=true]):not([data-bs-full=true]) .right-container #danmukuBox{margin-top:0!important}
 html[data-bs-page=video] .video-toolbar-container{flex-wrap:wrap!important;gap:12px!important}
 /* Video comments tabs sit above the existing right column. Keep its layout and components in place. */
 /* B 站的右栏整体 pointer-events:none，只有它自己的内层能点；我们放进去的标签和评论得自己开 */
