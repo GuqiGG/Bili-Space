@@ -30,7 +30,7 @@ bool serve(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environ
 bool spacePage(const std::string& clean){const std::string prefix="https://space.bilibili.com/";if(clean.rfind(prefix,0)!=0)return false;auto id=clean.substr(prefix.size());if(id.rfind("zh-Hans/",0)==0)id=id.substr(8);if(!id.empty()&&id.back()=='/')id.pop_back();return !id.empty()&&id.size()<=20&&id.find_first_not_of("0123456789")==std::string::npos;}
 bool page(const std::string& uri){if(uri.find("bs-roll=")!=std::string::npos)return false;auto clean=uri.substr(0,uri.find_first_of("?#"));return spacePage(clean)||clean=="https://message.bilibili.com/"||clean=="https://message.bilibili.com"||clean=="https://www.bilibili.com/"||clean=="https://www.bilibili.com/zh-Hans"||clean=="https://www.bilibili.com/zh-Hans/"||clean=="https://t.bilibili.com/"||clean=="https://t.bilibili.com/zh-Hans"||clean=="https://www.bilibili.com/history"||clean=="https://www.bilibili.com/account/history"||clean=="https://www.bilibili.com/zh-Hans/history";}
 fs::path cachePath(const std::string& uri,const std::string& scope){UpdateHash hash;hash.start();hash.add(uri.data(),DWORD(uri.size()));return dataPath/L"web-cache"/wide(scope)/wide(hash.finish()+".html");}
-// 精简 B 站页面：埋点上报、广告采集，以及客户端用不到的脚本（站内消息浮窗、稍后看小窗、跨标签选主）不再下载和运行。
+// 精简 B 站页面：埋点上报、广告采集，以及客户端用不到的脚本（稍后看小窗、跨标签选主）不再下载和运行。
 // 一个视频页十几秒就有六十多个上报请求。播放进度、历史记录走 api.bilibili.com，风控指纹脚本也不在内，都不受影响。
 // 回 403 而不是空脚本：页面走它自己「没加载到」的分支，不会以为加载成功后去调用不存在的对象。
 bool unwanted(const std::string& uri){
@@ -39,7 +39,7 @@ bool unwanted(const std::string& uri){
  if(host=="data.bilibili.com")return true;
  if(host=="cm.bilibili.com")return config.value("hideAds",true);
  if(host!="s1.hdslb.com")return false;
- for(const char* path:{"/bfs/seed/log/report/","/bfs/cm/cm-sdk/","/bfs/seed/crayon/im/message-notify.js","/bfs/static/blive/blfe-message-navbar/","/bfs/seed/jinkela/short/watchlater-pip/","/bfs/seed/jinkela/short/leader-election/"})if(uri.compare(slash,strlen(path),path)==0)return true;
+ for(const char* path:{"/bfs/seed/log/report/","/bfs/cm/cm-sdk/","/bfs/seed/jinkela/short/watchlater-pip/","/bfs/seed/jinkela/short/leader-election/"})if(uri.compare(slash,strlen(path),path)==0)return true;
  return false;
 }
 bool refuse(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env){
