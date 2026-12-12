@@ -30,8 +30,24 @@ bool serve(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environ
 bool spacePage(const std::string& clean){const std::string prefix="https://space.bilibili.com/";if(clean.rfind(prefix,0)!=0)return false;auto id=clean.substr(prefix.size());if(id.rfind("zh-Hans/",0)==0)id=id.substr(8);if(!id.empty()&&id.back()=='/')id.pop_back();return !id.empty()&&id.size()<=20&&id.find_first_not_of("0123456789")==std::string::npos;}
 bool page(const std::string& uri){if(uri.find("bs-roll=")!=std::string::npos)return false;auto clean=uri.substr(0,uri.find_first_of("?#"));return spacePage(clean)||clean=="https://message.bilibili.com/"||clean=="https://message.bilibili.com"||clean=="https://www.bilibili.com/"||clean=="https://www.bilibili.com/zh-Hans"||clean=="https://www.bilibili.com/zh-Hans/"||clean=="https://t.bilibili.com/"||clean=="https://t.bilibili.com/zh-Hans"||clean=="https://www.bilibili.com/history"||clean=="https://www.bilibili.com/account/history"||clean=="https://www.bilibili.com/zh-Hans/history";}
 fs::path cachePath(const std::string& uri,const std::string& scope){UpdateHash hash;hash.start();hash.add(uri.data(),DWORD(uri.size()));return dataPath/L"web-cache"/wide(scope)/wide(hash.finish()+".html");}
+// 精简 B 站页面：埋点上报、广告采集，以及客户端用不到的脚本（站内消息浮窗、稍后看小窗、跨标签选主）不再下载和运行。
+// 一个视频页十几秒就有六十多个上报请求。播放进度、历史记录走 api.bilibili.com，风控指纹脚本也不在内，都不受影响。
+// 回 403 而不是空脚本：页面走它自己「没加载到」的分支，不会以为加载成功后去调用不存在的对象。
+bool unwanted(const std::string& uri){
+ if(uri.rfind("https://",0)!=0||!config.value("slimPages",true))return false;
+ const auto slash=uri.find('/',8);if(slash==std::string::npos)return false;const auto host=uri.substr(8,slash-8);
+ if(host=="data.bilibili.com")return true;
+ if(host=="cm.bilibili.com")return config.value("hideAds",true);
+ if(host!="s1.hdslb.com")return false;
+ for(const char* path:{"/bfs/seed/log/report/","/bfs/cm/cm-sdk/","/bfs/seed/crayon/im/message-notify.js","/bfs/static/blive/blfe-message-navbar/","/bfs/seed/jinkela/short/watchlater-pip/","/bfs/seed/jinkela/short/leader-election/"})if(uri.compare(slash,strlen(path),path)==0)return true;
+ return false;
+}
+bool refuse(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env){
+ ICoreWebView2WebResourceRequest* request{};args->get_Request(&request);if(!request)return false;LPWSTR raw{};request->get_Uri(&raw);const std::string uri=raw?utf8(raw):"";CoTaskMemFree(raw);request->Release();if(!unwanted(uri))return false;
+ ICoreWebView2WebResourceResponse* response{};if(FAILED(env->CreateWebResourceResponse(nullptr,403,L"Not needed",L"Access-Control-Allow-Origin: *\r\nCache-Control: no-store",&response))||!response)return false;args->put_Response(response);response->Release();return true;
+}
 void handle(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env){
- if(serve(args,env))return;COREWEBVIEW2_WEB_RESOURCE_CONTEXT context{};args->get_ResourceContext(&context);if(context!=COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT)return;
+ if(refuse(args,env)||serve(args,env))return;COREWEBVIEW2_WEB_RESOURCE_CONTEXT context{};args->get_ResourceContext(&context);if(context!=COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT)return;
  ICoreWebView2WebResourceRequest* request{};args->get_Request(&request);if(!request)return;LPWSTR raw{};request->get_Uri(&raw);std::string uri=raw?utf8(raw):"";CoTaskMemFree(raw);request->Release();if(!page(uri))return;
  ICoreWebView2Deferral* deferral{};if(FAILED(args->GetDeferral(&deferral)))return;args->AddRef();env->AddRef();account50::readJar([args,env,deferral,uri](json jar){try{auto scope=account50::mid(jar);bool authenticated=false;for(const auto& c:jar)if(c.value("name",std::string{})=="SESSDATA"&&!c.value("value",std::string{}).empty())authenticated=true;if(scope.empty()||!authenticated)scope="guest";auto path=cachePath(uri,scope);std::error_code error;auto age=fs::exists(path,error)?fs::file_time_type::clock::now()-fs::last_write_time(path,error):std::chrono::hours(24*31);
  if(!error&&age<std::chrono::hours(24*30)){auto bytes=read(path);if(!bytes.empty()&&bytes.size()<8*1024*1024){IStream* stream{};if(SUCCEEDED(CreateStreamOnHGlobal(nullptr,TRUE,&stream))){ULONG written{};stream->Write(bytes.data(),ULONG(bytes.size()),&written);LARGE_INTEGER zero{};stream->Seek(zero,STREAM_SEEK_SET,nullptr);ICoreWebView2WebResourceResponse* response{};if(SUCCEEDED(env->CreateWebResourceResponse(stream,200,L"OK",L"Content-Type: text/html; charset=utf-8\r\nCache-Control: no-cache\r\nX-Bili-Space-Cache: hit\r\n",&response))){args->put_Response(response);response->Release();if(testing)log("official HTML cache hit");}stream->Release();}}}

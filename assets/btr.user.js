@@ -3730,9 +3730,6 @@ const chrome = (() => {
     if (!range || !Number.isSafeInteger(range.length)) return null;
     const track = owner.track(url);
     if (!track || !owner.sampleQuality()) return null;
-    // Bili-Space: a split range is handed over only when its slowest piece is in, which kept the first picture
-    // waiting for seconds. Until the video plays, Bilibili's own streaming loader brings it; after that, all lines.
-    if (owner.opening()) return null;
     if (nativeSwitchPending()) owner.nativeSwitchRequest();
     return { owner, url, range, track };
   }
@@ -3741,7 +3738,40 @@ const chrome = (() => {
   // thread budget and transfer statistics. FetchLoader can swallow reader errors:
   // finish and validate the range before resolving fetch, so failure rejects the
   // request instead of becoming an invisible error in a partially delivered body.
+  // Bili-Space: until the video plays, the split download races one plain request to the address Bilibili chose.
+  // A split range is complete only when its slowest piece is in (seconds, when one line is slow); the plain one is
+  // quick unless that address is a far node. Whichever finishes first is used and the other is cancelled.
+  async function plainRange(plan, signal) {
+    const { range, track } = plan;
+    const response = await passthroughFetch(plan.url, { headers: { Range: `bytes=${range.start}-${range.end}` }, credentials: "omit", signal });
+    const found = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get("content-range") || "");
+    if (response.status !== 206 || !found || Number(found[1]) !== range.start || Number(found[2]) !== range.end) throw new Error("媒体 Range 校验失败");
+    const bytes = new Uint8Array(await response.arrayBuffer()), total = Number(found[3]);
+    if (bytes.byteLength !== range.length) throw new Error("媒体 Range 长度不符");
+    return { total, bytes, headers: new Headers({
+      "Content-Type": track.representation.mimeType || track.representation.mime_type || `${track.kind}/mp4`,
+      "Content-Length": String(range.length), "Content-Range": `bytes ${range.start}-${range.end}/${total}`, "Accept-Ranges": "bytes"
+    }) };
+  }
   async function download(plan, signal, progress = () => {}) {
+    if (!plan.owner.opening()) return splitDownload(plan, signal, progress);
+    const split = new AbortController(), plain = new AbortController();
+    const cancel = () => { split.abort(signal.reason); plain.abort(signal.reason); };
+    if (signal?.aborted) throw signal.reason;
+    signal?.addEventListener("abort", cancel, { once: true });
+    const rest = reason => new DOMException(reason, "AbortError");
+    try {
+      return await Promise.any([
+        splitDownload(plan, split.signal, progress).then(result => { plain.abort(rest("另一条线路先到")); return result; }),
+        plainRange(plan, plain.signal).then(result => { split.abort(rest("另一条线路先到")); progress(result.bytes.byteLength, result.total); return result; })
+      ]);
+    } catch (error) {
+      throw signal?.aborted ? signal.reason : error?.errors?.[0] || error;
+    } finally {
+      signal?.removeEventListener("abort", cancel);
+    }
+  }
+  async function splitDownload(plan, signal, progress = () => {}) {
     const { owner, range, track } = plan;
     if (signal?.aborted) throw signal.reason;
     if (owner.disposed) throw new DOMException("加速任务已停止", "AbortError");

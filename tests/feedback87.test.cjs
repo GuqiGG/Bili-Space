@@ -81,3 +81,30 @@ test('wide mode fits the picture between the title row and the window bottom, ce
   player.dataset.screen='normal';await delay(40);
   assert.equal(html.dataset.bsWide,undefined);assert.equal(html.style.getPropertyValue('--bs-wide-w'),'');assert.equal(d.querySelector('[data-bs-wide-after]'),null);
 });
+
+const load=(from,to,names,extra='')=>Function(extra+slice(from,to)+`return {${names}};`)();
+test('跳过恰饭 uses one record per part: the matching cid, highest priority, newest',()=>{
+  const {sponsorSegments}=load('function sponsorSegments(','async function sponsorLoad','sponsorSegments');
+  const data={videos:{BV1:[{id:1,cid:7,priority:10,s:[[1,5,'赞助商','']]},{id:2,cid:7,priority:30,s:[[10,20,'得物','']]},{id:3,cid:8,priority:90,s:[[0,99,'别的分P','']]}]}};
+  assert.deepEqual(sponsorSegments(data,{bv:'BV1',cid:'7'}),[{start:10,end:20,brand:'得物',cat:'sponsor'}]);
+  assert.deepEqual(sponsorSegments(data,{bv:'BV2',cid:'7'}),[]);assert.deepEqual(sponsorSegments(null,{bv:'BV1',cid:''}),[]);
+  assert.match(source,/hash\.slice\(0,2\)/); // 只发哈希前 4 位，不发 BV 号
+});
+test('我的评论 reads the viewer\'s own comment out of like and reply notices',()=>{
+  const {commentsFromFeeds}=load('function commentsFromFeeds(','async function syncComments','commentsFromFeeds');
+  const uri='https://www.bilibili.com/video/BV1xx411c7mD';
+  const like=commentsFromFeeds('like',{total:{items:[{item:{type:'reply',item_id:11,title:'我写的',detail_name:'视频',uri,ctime:5}},{item:{type:'video',item_id:12}}]}},'9');
+  assert.deepEqual(like,[{id:11,text:'我写的',at:5,title:'视频',url:uri+'#reply11',mid:'9'}]);
+  const reply=commentsFromFeeds('reply',{items:[{item:{type:'reply',root_id:1,target_id:2,root_reply_content:'楼主',target_reply_content:'我的回复',uri}},{item:{type:'reply',root_id:3,target_id:0,root_reply_content:'我的评论',target_reply_content:'',uri}},{item:{type:'video',uri}}]},'9');
+  assert.deepEqual(reply.map(x=>[x.id,x.text]),[[2,'我的回复'],[3,'我的评论']]);
+});
+test('Toy works keep their own colours and only make room for the header',t=>{
+  const a=app({url:'https://www.bilibili.com/toy/MemeMash/index.html',html:'<!doctype html><html><body><div class="toy-shell-stage"></div></body></html>',config:{theme:'dark'}});t.after(a.close);const html=a.w.document.documentElement;
+  assert.equal(html.dataset.bsPage,'toy');assert.equal(html.dataset.bsTheme,'site');assert.equal(html.classList.contains('bili_dark'),false);assert.equal(html.dataset.bsFont,'false');assert.equal(html.style.backgroundColor,'');
+});
+test('Windows refuses telemetry and unused scripts but never playback history, risk control or the player',()=>{
+  const cpp=fs.readFileSync('src/local_shell.hpp','utf8'),rule=cpp.slice(cpp.indexOf('bool unwanted('),cpp.indexOf('bool refuse('));
+  assert.match(rule,/data\.bilibili\.com/);assert.match(rule,/value\("hideAds",true\)/);assert.match(rule,/value\("slimPages",true\)/);
+  assert.doesNotMatch(rule,/api\.bilibili\.com|fingerprint|player|CaptchaLoader|comment/);
+  const group=fs.readFileSync('src/taskgroup.hpp','utf8');assert.match(group,/GetWindow\(hwnd,GW_OWNER\)/);assert.match(group,/SetParent\(hwnd,parent\)/);
+});

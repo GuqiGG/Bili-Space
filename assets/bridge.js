@@ -75,6 +75,16 @@ const feedFilter=(()=>{
     setPrefs(next){prefs=next;},watched:()=>load(WATCHED),markWatched(ids,at=now()){const have=load(WATCHED),fresh=ids.filter(id=>/^BV\w{10}$/.test(id)&&!have[id]);if(fresh.length)put(WATCHED,Object.fromEntries(fresh.map(id=>[id,at])));return fresh.length;},
     hide(bvid){if(bvid)put(HIDDEN,{[bvid]:now()});}};
 })();
+// 自己发出去的评论：B 站没有「我发过的评论」列表，发的时候在这里留一份（发送接口成功返回后），由 enhance.js 存起来。
+const sentComment=(()=>{
+  const ADD=/^https:\/\/api\.bilibili\.com\/x\/v2\/reply\/add(?:\?|$)/;let listener=null;const early=[];
+  const take=text=>{try{const j=typeof text==='string'?JSON.parse(text):text,r=j?.code===0&&j.data?.reply;if(!r?.content)return;
+    const c={id:String(r.rpid_str||r.rpid||''),text:String(r.content.message||''),at:Number(r.ctime)||Math.floor(Date.now()/1000),mid:String(r.mid||r.member?.mid||'')};if(!/^\d+$/.test(c.id))return;if(listener)listener(c);else early.push(c);}catch{}};
+  const full=url=>{try{return new URL(url?.url??url,location.href).href;}catch{return '';}};
+  if(typeof window.fetch==='function'){const real=window.fetch;window.fetch=function(input){const job=real.apply(this,arguments);if(ADD.test(full(input)))job.then(r=>r.clone().text()).then(take).catch(()=>{});return job;};}
+  if(typeof XMLHttpRequest==='function'){const open=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(method,url){if(ADD.test(full(url)))this.addEventListener('load',()=>{try{take(this.responseType===''||this.responseType==='text'?this.responseText:this.response);}catch{}},{once:true});return open.apply(this,arguments);};}
+  return {on(fn){listener=fn;early.splice(0).forEach(fn);},take};
+})();
 // 首页推荐的记录与回放：首页从客户端的本地缓存打开（启动更快），这样打开的页面浏览器放不进后退缓存，
 // 去历史等页面再回来时首页会重新加载，之前往下刷出来的推荐全没了。这里把 B 站每次请求到的推荐（每页 12 条）记下来，
 // 回到首页时按原来的顺序交给 B 站自己渲染，补齐到离开时的条数再滚回原位；手动刷新还是换一批。
