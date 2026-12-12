@@ -3730,6 +3730,9 @@ const chrome = (() => {
     if (!range || !Number.isSafeInteger(range.length)) return null;
     const track = owner.track(url);
     if (!track || !owner.sampleQuality()) return null;
+    // Bili-Space: a split range is handed over only when its slowest piece is in, which kept the first picture
+    // waiting for seconds. Until the video plays, Bilibili's own streaming loader brings it; after that, all lines.
+    if (owner.opening()) return null;
     if (nativeSwitchPending()) owner.nativeSwitchRequest();
     return { owner, url, range, track };
   }
@@ -4032,8 +4035,11 @@ const chrome = (() => {
       for (let i = 0; i < video.buffered.length; i++) if (video.buffered.start(i) <= time && video.buffered.end(i) > time) return video.buffered.end(i) - time;
       return 0;
     }
+    let begun = !video.paused && video.readyState >= 3 && bufferedAhead() > 2;
+    const openedAt = performance.now();
     const owner = {
       disposed: false, jobs, settings, sampleQuality,
+      opening: () => !begun && performance.now() - openedAt < 8000,
       track: url => tracks.find(track => urls(track.representation).some(candidate => pathOf(candidate) === pathOf(url))) || null,
       resolver(url, track) {
         const parsed = new URL(url), key = parsed.pathname + parsed.search;
@@ -4081,7 +4087,7 @@ const chrome = (() => {
     for (const name of ["playing", "waiting", "stalled", "seeking", "seeked", "ended", "loadedmetadata", "error", "progress", "timeupdate"]) video.addEventListener(name, () => {
       if (name !== "timeupdate" && name !== "progress") note(`media ${name}`, `buffer ${bufferedAhead().toFixed(2)}s`);
       if (name === "error") options.onLog?.("B 站播放器出错了", video.error?.message || `媒体错误 ${video.error?.code}`, "error", "playback");
-      if (name === "playing") lastError = "";
+      if (name === "playing") { lastError = ""; begun = true; }
       if (name === "timeupdate") sampleQuality();
       else publish();
     }, { signal: events.signal });

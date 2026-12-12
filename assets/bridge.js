@@ -1,6 +1,80 @@
 // HDR：客户端的画面合成在一些 HDR 显示器上会把 HDR 视频显示得发白（浏览器里正常）。用户关掉「HDR 画质」时，告诉 B 站屏幕不支持 HDR，它就不给 HDR/杜比视界，放普通画质。
 if(typeof INITIAL!=='undefined'&&INITIAL&&INITIAL.hdrVideo===false&&typeof window.matchMedia==='function'){const realMatch=window.matchMedia.bind(window);
   window.matchMedia=q=>{const m=realMatch(q);if(!/dynamic-range\s*:\s*high/i.test(String(q)))return m;return new Proxy(m,{get(t,k){if(k==='matches')return false;const v=Reflect.get(t,k);return typeof v==='function'?v.bind(t):v;}});};}
+// 推荐过滤：首页和精选共用。在接口返回时就把不要的去掉（不留空格子），服务器直出的头几张卡片由 enhance.js 按同一套规则收起。
+// 看过的视频、不想看的视频、UP 主粉丝数只记在本机 localStorage（同一个 www.bilibili.com，首页和视频标签共用）。
+const feedFilter=(()=>{
+  const WATCHED='bs-watched',HIDDEN='bs-feed-hidden',FANS='bs-up-fans',LIMIT={[WATCHED]:4000,[HIDDEN]:1000,[FANS]:2000},FANS_AGE=7*86400;
+  let prefs=typeof INITIAL==='undefined'?{}:INITIAL,followOffset='',followDone=false;
+  const known=new Map(),asking=new Map(),now=()=>Math.floor(Date.now()/1000);
+  const load=key=>{try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}};
+  const put=(key,patch)=>{try{let all={...load(key),...patch};const ids=Object.keys(all);
+    if(ids.length>LIMIT[key]){const at=v=>Array.isArray(v)?v[1]:v;all=Object.fromEntries(ids.sort((a,b)=>at(all[b])-at(all[a])).slice(0,LIMIT[key]*.9).map(id=>[id,all[id]]));}
+    localStorage.setItem(key,JSON.stringify(all));}catch{}};
+  const num=key=>Math.max(0,Number(prefs[key])||0),list=key=>Array.isArray(prefs[key])?prefs[key]:[];
+  const number=text=>{const m=String(text??'').replace(/,/g,'').match(/([\d.]+)\s*(亿|萬|万)?/);return m?Math.round(Number(m[1])*(m[2]==='亿'?1e8:m[2]?1e4:1)):null;};
+  const seconds=text=>/^\d+(:\d+)+$/.test(String(text??'').trim())?String(text).trim().split(':').reduce((a,b)=>a*60+Number(b),0):null;
+  const normal=it=>({bvid:it.bvid||'',title:it.title||'',mid:it.owner?.mid||it.room_info?.uid||0,name:it.owner?.name||'',play:it.stat?.view??null,duration:it.duration||null,followed:!!it.is_followed,video:!it.goto||it.goto==='av'});
+  // 关注的 UP 主不受播放量和粉丝数限制：自己选的，不用再替他筛。
+  function reason(it,{follow=true,at=load(WATCHED),hidden=load(HIDDEN)}={}){
+    if(!it)return '';
+    if(it.bvid&&hidden[it.bvid])return 'hidden';
+    const ups=list('feedBlockUps');if(ups.length&&(ups.includes(it.name)||it.mid&&ups.includes(String(it.mid))))return 'up';
+    const title=it.title.toLowerCase();if(list('feedBlockWords').some(w=>w&&title.includes(String(w).toLowerCase())))return 'word';
+    if(follow&&prefs.feedOnlyFollow&&!it.followed)return 'follow';
+    if(!it.video)return '';
+    if(prefs.feedHideWatched&&it.bvid&&at[it.bvid])return 'watched';
+    if(num('feedMinDuration')&&it.duration&&it.duration<num('feedMinDuration'))return 'duration';
+    if(it.followed)return '';
+    if(num('feedMinPlay')&&it.play!=null&&it.play<num('feedMinPlay'))return 'play';
+    if(num('feedMinFans')&&it.mid){const fans=load(FANS)[it.mid];if(!fans)return 'pending';if(fans[0]<num('feedMinFans'))return 'fans';}
+    return '';
+  }
+  // 粉丝数接口不用登录；同时最多问 6 个，问到的记一周
+  async function learnFans(mids){
+    if(!num('feedMinFans'))return;const have=load(FANS),old=now()-FANS_AGE,fresh={};
+    const todo=[...new Set(mids.map(String))].filter(m=>Number(m)>0&&!(have[m]?.[1]>old));
+    const ask=async()=>{while(todo.length){const mid=todo.shift();
+      const job=asking.get(mid)||realFeedFetch('https://api.bilibili.com/x/relation/stat?vmid='+mid).then(r=>r.json()).then(j=>Number.isFinite(j?.data?.follower)?j.data.follower:null).catch(()=>null).finally(()=>asking.delete(mid));
+      asking.set(mid,job);const n=await job;if(n!=null)fresh[mid]=[n,now()];}};
+    await Promise.all(Array.from({length:6},ask));if(Object.keys(fresh).length)put(FANS,fresh);
+  }
+  const realFeedFetch=(...a)=>nativeFeedFetch(...a),nativeFeedFetch=typeof window.fetch==='function'?window.fetch.bind(window):()=>Promise.reject();
+  const active=({follow=true}={})=>!!(prefs.feedHideWatched||follow&&prefs.feedOnlyFollow||num('feedMinPlay')||num('feedMinDuration')||num('feedMinFans')||list('feedBlockUps').length||list('feedBlockWords').length||Object.keys(load(HIDDEN)).length);
+  async function keep(items,options={}){
+    const rows=items.map(it=>[it,normal(it)]);for(const [,n] of rows)if(n.bvid)known.set(n.bvid,n);
+    await Promise.race([learnFans(rows.filter(([,n])=>!n.followed&&n.video).map(([,n])=>n.mid)),new Promise(r=>setTimeout(r,2500))]);
+    const at=load(WATCHED),hidden=load(HIDDEN);
+    return rows.filter(([,n])=>{const why=reason(n,{...options,at,hidden});return !why||why==='pending';}).map(([it])=>it);
+  }
+  // 「首页只看关注」：推荐里关注的人很少，直接换成关注动态里的投稿，按时间往下翻
+  async function followed(){
+    if(followDone)return [];
+    const j=await realFeedFetch('https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/all?timezone_offset=-480&type=video&platform=web&page=1'+(followOffset?'&offset='+encodeURIComponent(followOffset):''),{credentials:'include'}).then(r=>r.json());
+    if(j?.code!==0)return null;
+    followOffset=j.data?.offset||'';followDone=!j.data?.has_more||!followOffset;
+    return (j.data?.items||[]).map(d=>{const a=d.modules?.module_dynamic?.major?.archive,u=d.modules?.module_author;if(!a?.bvid||!u)return null;
+      return {id:Number(a.aid)||0,bvid:a.bvid,cid:0,goto:'av',uri:'https://www.bilibili.com/video/'+a.bvid,pic:a.cover,title:a.title,duration:seconds(a.duration_text)||0,pubdate:Number(u.pub_ts)||0,
+        owner:{mid:u.mid,name:u.name,face:u.face},stat:{view:number(a.stat?.play)??0,like:0,danmaku:number(a.stat?.danmaku)??0,vt:0},av_feature:null,is_followed:1,rcmd_reason:{reason_type:0},show_info:1,track_id:'',pos:0,room_info:null,ogv_info:null,business_info:null,is_stock:0,enable_vt:0,vt_display:'',dislike_switch:0,dislike_switch_pc:0};}).filter(Boolean);
+  }
+  async function page(j){
+    const want=Math.max(4,Math.min(8,j.data.item.length));
+    if(prefs.feedOnlyFollow){let out=[];for(let i=0;i<3&&out.length<want;i++){const more=await followed();if(more===null)return;if(!more.length)break;out=out.concat(await keep(more));}j.data.item=out;return;}
+    let out=await keep(j.data.item);const seen=new Set(j.data.item.map(x=>x.bvid));
+    // 筛掉太多时多要几页补上，不然往下滚一次只出来一两张
+    for(let i=0;i<3&&out.length<want;i++){const n=20+Math.floor(Math.random()*400);
+      const more=await realFeedFetch(`https://api.bilibili.com/x/web-interface/index/top/feed/rcmd?ps=12&fresh_type=4&fresh_idx=${n}&fresh_idx_1h=${n}&brush=${n}`,{credentials:'include'}).then(r=>r.json()).catch(()=>null);
+      const items=(more?.data?.item||[]).filter(x=>x.bvid&&!seen.has(x.bvid));if(!items.length)break;for(const x of items)seen.add(x.bvid);out=out.concat(await keep(items));}
+    j.data.item=out;
+  }
+  async function response(res){
+    if(!res.ok||!active())return res;
+    try{const j=await res.clone().json();if(j?.code!==0||!Array.isArray(j.data?.item))return res;await page(j);return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}});}catch{return res;}
+  }
+  return {reason,active,keep,response,learnFans,number,seconds,known,
+    setPrefs(next){prefs=next;},watched:()=>load(WATCHED),markWatched(ids,at=now()){const have=load(WATCHED),fresh=ids.filter(id=>/^BV\w{10}$/.test(id)&&!have[id]);if(fresh.length)put(WATCHED,Object.fromEntries(fresh.map(id=>[id,at])));return fresh.length;},
+    hide(bvid){if(bvid)put(HIDDEN,{[bvid]:now()});}};
+})();
 // 首页推荐的记录与回放：首页从客户端的本地缓存打开（启动更快），这样打开的页面浏览器放不进后退缓存，
 // 去历史等页面再回来时首页会重新加载，之前往下刷出来的推荐全没了。这里把 B 站每次请求到的推荐（每页 12 条）记下来，
 // 回到首页时按原来的顺序交给 B 站自己渲染，补齐到离开时的条数再滚回原位；手动刷新还是换一批。
@@ -106,7 +180,7 @@ if(location.hostname==='www.bilibili.com'&&/^\/(?:zh-Hans\/?)?(?:index\.html)?$/
    stat.net++;
    const revision=snapshotRevision;
    const snapshotKey=type==='4'&&scrollIndexOffset?[Number(index)+scrollIndexOffset,rows,count,type,columns].join('|'):key;
-   return realFetch.apply(this,arguments).then(response=>{
+   return realFetch.apply(this,arguments).then(response=>feedFilter.response(response)).then(response=>{
      if(response.ok&&revision===snapshotRevision&&pages.size<MAX_PAGES){
        response.clone().text().then(body=>{
          if(revision===snapshotRevision&&body.length<MAX_PAGE_LENGTH&&/"code"\s*:\s*0\b/.test(body))remember(snapshotKey,body);

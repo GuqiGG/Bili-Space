@@ -113,7 +113,9 @@ void revealPendingTabs(){for(auto t:videoTabs())revealPendingTab(t);}
 Tab* spareTab{};
 unsigned long long spareGeneration{};
 constexpr UINT_PTR spareTimer=7757,prewarmDropTimer=7791;
-void scheduleSpare(UINT ms){if(!memoryPressure&&!spareTab&&windowHandle)SetTimer(windowHandle,spareTimer,ms,nullptr);}
+// 省内存模式：不备空白页、不预加载，同时最多留 3 个视频
+bool memorySaver(){return config.value("memorySaver",false);}
+void scheduleSpare(UINT ms){if(!memoryPressure&&!memorySaver()&&!spareTab&&windowHandle)SetTimer(windowHandle,spareTimer,ms,nullptr);}
 void notifyPrewarm(const std::wstring& key,const char* state);
 void dropSpare(){
     if(!spareTab)return;
@@ -128,7 +130,7 @@ void dropSpare(){
     delete t;
 }
 void warmSpareTab(){
-    if(memoryPressure||spareTab||!authEnvironment50||updateRequired)return;
+    if(memoryPressure||memorySaver()||spareTab||!authEnvironment50||updateRequired)return;
     for(auto o:videoTabs())if(o->pendingShow){scheduleSpare(3000);return;} // a video is still loading: stay out of its way
     auto t=new Tab;t->spare=true;spareTab=t;tabs.push_back(t);auto env=authEnvironment50;
     const auto generation=++spareGeneration;
@@ -245,7 +247,7 @@ void openVideoTab(const std::wstring& uri,const std::wstring& key,Tab* opener=nu
         if(existing->controller&&!existing->pendingShow)activateTab(existing);
         return;
     }
-    if(list.size()>=maxVideoTabs){Tab* oldest{};for(auto t:list)if(t!=activeTab&&(!oldest||t->used<oldest->used))oldest=t;closeTab(oldest);}
+    for(const size_t limit=memorySaver()?3:maxVideoTabs;list.size()>=limit;list=videoTabs()){Tab* oldest{};for(auto t:list)if(t!=activeTab&&(!oldest||t->used<oldest->used))oldest=t;if(!oldest)break;closeTab(oldest);}
     if(prewarmedFor(uri,key)){
         auto t=spareTab;spareTab=nullptr;notifyPrewarm(t->prewarmKey,"none");t->spare=t->warm=false;t->prewarmKey.clear();t->video=true;t->url=uri;t->key=key;t->opener=opener;t->order=++tabClock;t->used=t->order;dockSync();tabMemory(t,false);
         RECT rc{};GetClientRect(windowHandle,&rc);t->controller->put_Bounds(rc);t->pendingShow=true;log("video view opened (prewarmed)");

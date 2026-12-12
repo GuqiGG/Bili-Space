@@ -38,7 +38,7 @@ test('精选 brings a preloaded player back out of the site mini window',async t
   const doc=frame.contentDocument,asked=[];
   doc.open();doc.write('<!doctype html><head></head><div id="bilibili-player"><div class="bpx-player-container" data-screen="mini"><video></video></div></div>');doc.close();
   frame.contentWindow.player={requestStatue:n=>{asked.push(n);doc.querySelector('.bpx-player-container').dataset.screen='normal';}};
-  await delay(500);assert.deepEqual(asked,[0]);
+  for(let i=0;i<150&&!asked.length;i++)await delay(20);assert.deepEqual(asked,[0]);
   const css=slice('const SWIPE_FRAME_CSS=`','`;');
   assert.match(css,/\.bpx-player-container\[data-screen=mini\]\{position:relative!important;inset:auto!important/);
   assert.match(css,/\[class\*=bpx-player-mini-\]\{display:none!important\}/);
@@ -53,14 +53,15 @@ test('subtitles are written as SRT with timings and as plain text',()=>{
   assert.deepEqual(subtitleTracks({subtitle:{subtitles:[{lan:'zh',lan_doc:'中文',subtitle_url:'//aisubtitle.hdslb.com/a'},{lan:'x',subtitle_url:'//evil.example/a'},{lan:'y',subtitle_url:''}]}}),[{lan:'zh',name:'中文',url:'https://aisubtitle.hdslb.com/a'}]);
 });
 
-test('the header inside the page steps aside for web and element fullscreen where no host window does it',async t=>{
+test('web fullscreen keeps the header and starts the video below it; element fullscreen hides the header where no host window does it',async t=>{
   const a=app({url:video,html:'<!doctype html><html><body><div class="bpx-player-container" data-screen="normal"><video></video></div></body></html>',runtime:{platform:'macos'}});
   t.after(a.close);const d=a.w.document,player=d.querySelector('.bpx-player-container'),header=d.querySelector('#bili-space-root');
-  for(const [screen,display,full] of [['web','none',undefined],['normal','',undefined],['full','none','true'],['normal','','false']]){
+  for(const [screen,display,full] of [['web','',undefined],['normal','',undefined],['full','none','true'],['normal','','false']]){
     player.dataset.screen=screen;await delay(30);
-    assert.equal(header.style.display,display,screen);assert.equal(d.documentElement.dataset.bsFull,full,screen);
+    assert.equal(header.style.display,display,screen);assert.equal(d.documentElement.dataset.bsFull,full,screen);assert.equal(d.documentElement.dataset.bsWebfull,String(screen==='web'),screen);
   }
   assert(!a.messages.some(m=>m.type==='web-fullscreen'));
+  assert.match(source,/:is\(\[data-screen=web\],\[data-screen=webscreen\]\)\{position:fixed!important;inset:var\(--bs-header-height,68px\) 0 0 0!important/);
 });
 
 test('the right column tabs and comments take clicks although the site turns the column off',()=>{
