@@ -4299,16 +4299,6 @@ function requestPip(){
   if(WINDOWS_NATIVE_PIP&&!pipActive&&(PREFS.nativePip===true||document.pictureInPictureElement===video))return toggleWindowsPip(video);
   const enter=()=>native('window',{action:'pip'});if(document.fullscreenElement)document.exitFullscreen().then(enter).catch(()=>toast('请先退出全屏后进入画中画'));else enter();
 }
-function syncPlayerAppearance(quality){
-  const reference=$('.bpx-player-ctrl-quality-result,.bpx-player-ctrl-quality-text',quality)||quality;
-  const css=getComputedStyle(reference),sample=$('.bpx-player-ctrl-quality-menu,.bpx-player-ctrl-playbackrate-menu,.bilibili-player-video-quality-menu');
-  const menu=sample&&getComputedStyle(sample),background=menu?.backgroundColor;
-  $$('.bs-player-tool',quality.parentElement).forEach(el=>{
-    const rect=quality.getBoundingClientRect();el.style.setProperty('--bs-player-height',rect.height+'px');el.style.setProperty('--bs-player-offset','0px');const own=el.getBoundingClientRect();el.style.setProperty('--bs-player-offset',(rect.top-own.top)+'px');el.style.fontFamily=css.fontFamily;el.style.fontWeight=css.fontWeight;el.style.setProperty('--bs-player-color',css.color);el.style.setProperty('--bs-player-font',css.fontSize);el.style.setProperty('--bs-player-opacity',css.opacity);
-    el.style.setProperty('--bs-player-menu-bg',background&&background!=='rgba(0, 0, 0, 0)'?background:'rgba(21,21,21,.9)');
-    el.style.setProperty('--bs-player-menu-radius',menu?.borderRadius||'4px');el.style.setProperty('--bs-player-menu-font',menu?.fontSize||'12px');el.style.setProperty('--bs-player-menu-color',menu?.color||css.color);
-  });
-}
 // Presentation-only controls. Leave Bilibili in charge of the selected stream and the player layout.
 let originalView=null,originalPending=false,playbackInfo=null;
 function syncViewActions(){

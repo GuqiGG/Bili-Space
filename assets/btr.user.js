@@ -2409,9 +2409,6 @@ const chrome = (() => {
     return playinfo?.data?.dash ? playinfo.data : playinfo?.result?.dash ? playinfo.result : playinfo;
   }
 
-  function dashData(playinfo) {
-    return dashBody(playinfo)?.dash || null;
-  }
 
   function mimeFor(representation, fallbackKind) {
     const mime = representation?.mimeType || representation?.mime_type || `${fallbackKind}/mp4`;

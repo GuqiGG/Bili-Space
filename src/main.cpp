@@ -391,7 +391,6 @@ void runDownloadPlan(std::wstring url,std::wstring audio,fs::path target,std::st
 }
 void launchDownloadWorker(const std::wstring& url,const std::wstring& audio,const fs::path& target,const std::string& identity={}){if(downloadWorkerOwner.thread.joinable())downloadWorkerOwner.thread.join();const int connections=std::clamp(config.value("downloadConnections",256),1,512);downloadWorkerOwner.thread=std::thread([=]{runDownloadPlan(url,audio,target,identity,connections);});}
 
-void runDownload(std::wstring url,fs::path target){runDownloadPlan(url,{},target);}
 void saveDownload(const std::string& url,const std::string& title,const std::string& audio){
     if(!downloadMediaUrl(wide(url))||(!audio.empty()&&!downloadMediaUrl(wide(audio)))){executeEverywhere("window.BiliSpace?.downloadResult({ok:false,message:'下载地址不是受支持的 B站媒体地址'})");return;}
     if(downloadBusy.exchange(true)){executeEverywhere("window.BiliSpace?.downloadResult({ok:false,message:'已有下载正在进行'})");return;}
