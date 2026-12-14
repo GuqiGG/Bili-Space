@@ -102,7 +102,11 @@ setInterval(sponsorTick,250);
 // 精选 plays its videos inside frames; while it is open the picture enhancer works on its current one.
 var swipeCurrentVideo=()=>null;
 function enhanceTarget(){return swipeCurrentVideo()||playbackVideo();}
-function playbackVideo(){const main=[...new Set($$('.bpx-player-video-wrap video,#bilibili-player video,.bilibili-player-video video'))],all=main.length?main:$$('video').filter(v=>!v.closest('.video-page-card-small,.bili-video-card,.feed-card,.card-box,.rec-list,.recommend-list-v1'));return all.sort((a,b)=>{const score=v=>{const r=v.getBoundingClientRect();return (!v.hidden&&getComputedStyle(v).display!=='none'&&r.width>1&&r.height>1?100:0)+v.readyState;};return score(b)-score(a);})[0]||null;}
+// 页面上一个 video 都没有时（首页大部分时候）直接返回：几个计时器每次都来问，不用每次整页查三遍选择器
+const pageVideos=document.getElementsByTagName('video');
+// 首页卡片上悬停时 B 站会放一个结构和正式播放器一样的预览，它不算正在看的视频（音量增强、画中画都不该作用到它上面）
+const PREVIEW_CARD='.video-page-card-small,.bili-video-card,.feed-card,.card-box,.rec-list,.recommend-list-v1';
+function playbackVideo(){if(!pageVideos.length)return null;const outside=v=>!v.closest(PREVIEW_CARD),main=[...new Set($$('.bpx-player-video-wrap video,#bilibili-player video,.bilibili-player-video video'))].filter(outside),all=main.length?main:$$('video').filter(outside);return all.sort((a,b)=>{const score=v=>{const r=v.getBoundingClientRect();return (!v.hidden&&getComputedStyle(v).display!=='none'&&r.width>1&&r.height>1?100:0)+v.readyState;};return score(b)-score(a);})[0]||null;}
 const AD_SELECTOR = [
   '.recommended-swipe','.bili-feed4-layout .recommended-swipe',
   '.ad-report','.ad-floor-exp','.ad-floor-cover','.video-page-card-small.ad',
@@ -596,13 +600,7 @@ function compactHomeFeed(addedCards){
   if(pending){clearTimeout(stuckCheckTimer);stuckCheckTimer=setTimeout(compactHomeFeed,3100);}
   filterHomeCards(inners.map(([card])=>card));
   for(const host of grids)wakeHomeLoader(host);
-  if(!navigator.connection?.saveData){
-    let budget=12;
-    for(const img of $$('.bili-feed4-layout [data-bs-feed=card] img[loading=lazy]')){
-      if(!budget)break;const r=img.getBoundingClientRect();if(r.top>=innerHeight*2.5)break;
-      if(r.bottom>=0){img.loading='eager';img.decoding='async';if(r.top>innerHeight)img.fetchPriority='low';budget--;}
-    }
-  }
+  if(!navigator.connection?.saveData)eagerNearbyCovers();
 }
 // ---- 推荐过滤（规则在 bridge.js 的 feedFilter）----
 // 接口拿到的卡片在进页面前就筛过；服务器直出的头几张、设置改动后已经在页面上的，在这里按同一套规则收起。
@@ -765,10 +763,29 @@ function installFloatingChannels(){
     if(event.key==='Escape')setFloatingChannels($('.header-channel-fixed[data-bs-expanded=true]'),false);
   });
 }
+// 「加载更多」的锚点离视口多近，由 IntersectionObserver 在排版之后告诉我们。刚改完卡片就读它的位置会逼浏览器同步重新排版，
+// 这是首页往下翻时我们自己代码里最大的一块开销（8 秒滚动里约 140 ms）。锚点变近时补一次唤醒，和以前每次扫描时检查的效果一样。
+const homeAnchorState=new WeakMap();let homeAnchorWatch=null;
+function homeAnchorNear(anchor,host){
+  if(typeof IntersectionObserver!=='function'){const r=anchor.getBoundingClientRect();return anchor.isConnected&&r.height>0&&r.bottom>0&&r.bottom<innerHeight+180;}
+  homeAnchorWatch??=new IntersectionObserver(entries=>{for(const e of entries){const state=homeAnchorState.get(e.target);if(!state)continue;const was=state.near;
+    state.near=e.isIntersecting&&e.boundingClientRect.height>0;if(state.near&&!was&&state.host.isConnected)wakeHomeLoader(state.host);}},{rootMargin:'0px 0px 180px 0px'});
+  let state=homeAnchorState.get(anchor);if(!state){state={near:false,host};homeAnchorState.set(anchor,state);homeAnchorWatch.observe(anchor);}
+  return anchor.isConnected&&state.near;
+}
+// 往下 1.5 屏以内的封面提前加载（不等 B 站的懒加载）。位置同样交给 IntersectionObserver，不在改完卡片后逐张读位置。
+const coverWatched=new WeakSet();let coverWatch=null;
+function eagerNearbyCovers(){
+  const covers=$$('.bili-feed4-layout [data-bs-feed=card] img[loading=lazy]');
+  if(typeof IntersectionObserver!=='function'){let budget=12;for(const img of covers){if(!budget)break;const r=img.getBoundingClientRect();if(r.top>=innerHeight*2.5)break;if(r.bottom>=0){img.loading='eager';img.decoding='async';if(r.top>innerHeight)img.fetchPriority='low';budget--;}}return;}
+  coverWatch??=new IntersectionObserver(entries=>{for(const e of entries){if(!e.isIntersecting)continue;const img=e.target;coverWatch.unobserve(img);
+    if(img.getAttribute('loading')==='lazy'){img.setAttribute('loading','eager');img.decoding='async';if(e.boundingClientRect.top>innerHeight)img.fetchPriority='low';}}},{rootMargin:'0px 0px 150% 0px'});
+  for(const img of covers)if(!coverWatched.has(img)){coverWatched.add(img);coverWatch.observe(img);}
+}
 function wakeHomeLoader(host){
   if(!PREFS.hideAds||navigator.connection?.saveData)return;
   const anchor=$('.load-more-anchor',host);if(!anchor)return;
-  const near=()=>{const r=anchor.getBoundingClientRect();return anchor.isConnected&&r.height>0&&r.bottom>0&&r.bottom<innerHeight+180;};
+  const near=()=>homeAnchorNear(anchor,host);
   if(!near())return;
   const key=location.href+':'+$$('.bili-video-card a[href*="/video/"],.floor-single-card:not(.floor-skeleton)',host).length;
   if(key===homeLoadWakeKey)return;

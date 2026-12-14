@@ -158,3 +158,31 @@ test('原生代码的性质测试在 Windows CI 里编译运行',()=>{
   assert.match(script,/zig\.exe c\+\+ tests\/native_property_probe\.cpp [^\n]*-o verification\/native-property-probe\.exe/);
   assert.match(script,/& verification\/native-property-probe\.exe\r?\nif \(\$LASTEXITCODE\) \{ throw /);
 });
+
+// ---------- 首页滚动提速：整理卡片时不再读位置（那会逼浏览器同步重新排版），交给 IntersectionObserver ----------
+test('整理首页卡片时不读锚点和封面的位置；它们靠近视口后由观察器回调唤醒加载、提前加载封面',async t=>{
+  const cards=Array.from({length:6},(_,i)=>`<article class="feed-card"><div class="bili-feed-card"><div class="bili-video-card"><a href="/video/BV12345678${String(i).padStart(2,'0')}/"><img loading="lazy" src="x${i}.jpg"></a></div></div></article>`).join('');
+  const observers=[];let rects=0;
+  const a=app({config:{hideAds:true},html:`<!doctype html><html><body><main class="bili-feed4-layout"><div class="feed2"><div class="feed-list">${cards}</div><div class="load-more-anchor"></div></div></main></body></html>`,before:w=>{
+    w.IntersectionObserver=class{constructor(cb,opts){this.cb=cb;this.opts=opts;this.targets=new Set();observers.push(this);}observe(el){this.targets.add(el);}unobserve(el){this.targets.delete(el);}disconnect(){this.targets.clear();}};
+    const real=w.Element.prototype.getBoundingClientRect;w.Element.prototype.getBoundingClientRect=function(){if(this.matches('.load-more-anchor,img'))rects++;return real.call(this);};
+  }});t.after(a.close);
+  await new Promise(r=>setTimeout(r,400));
+  const d=a.w.document,anchor=d.querySelector('.load-more-anchor'),imgs=[...d.querySelectorAll('img')];
+  assert.equal(rects,0,'整理时读了锚点或封面的位置');
+  const io=q=>observers.find(o=>[...o.targets].some(el=>el.matches(q)));
+  assert(io('.load-more-anchor'),'锚点没交给观察器');assert(io('img'),'封面没交给观察器');
+  // 封面进入下方 1.5 屏：改成立即加载，之后不再观察
+  const cover=io('img');cover.cb(imgs.slice(0,2).map(target=>({target,isIntersecting:true,boundingClientRect:{top:2000,height:100}})));
+  assert.deepEqual(imgs.map(i=>i.getAttribute('loading')),['eager','eager','lazy','lazy','lazy','lazy']);assert.equal(imgs[0].fetchPriority,'low');assert(!cover.targets.has(imgs[0]));
+  // 锚点变近：触发一次 B 站自己的滚动检查（不用等下一次扫描）
+  let wakes=0;a.w.addEventListener('scroll',()=>wakes++);
+  io('.load-more-anchor').cb([{target:anchor,isIntersecting:true,boundingClientRect:{top:900,height:10}}]);
+  await new Promise(r=>setTimeout(r,600));
+  assert(wakes>=1,'锚点变近后没有唤醒加载');assert.equal(rects,0);
+});
+test('首页卡片上的悬停预览不算正在看的视频',t=>{
+  const a=app({html:'<!doctype html><html><body><div class="bili-video-card"><div class="bpx-player-video-wrap"><video></video></div></div></body></html>'});t.after(a.close);
+  a.w.BiliSpace.setPlayerVolume(150,true);
+  assert.equal(a.messages.filter(m=>m.type==='config'&&m.value&&'volumeBoost' in m.value).length,0,'音量设到了悬停预览上');
+});
