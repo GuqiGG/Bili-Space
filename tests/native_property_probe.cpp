@@ -155,5 +155,20 @@ int wmain(){
         if(chance(.2))raw=raw.substr(0,pick(raw.size()+1));shown=raw;const auto out=cleanNews(raw);return out.is_array()&&out.size()<=10;
     });
 
+    // ---------- 下载文件名（0.99.2）：任何标题都得到 Windows 能保存的名字 ----------
+    property("下载文件名合法",20000,[&](std::string& shown)->bool{
+        const std::string t=chance(.2)?any("CON","nul","Com1","aux.","LPT9 ","  ","...",""):word("ab字😀 .<>:\"/\\|?*\x01",0,130);shown=t;const auto n=downloadFileName(t);
+        if(n.empty()||n.size()>200)return false;for(const wchar_t c:n)if(c<32||std::wstring(L"<>:\"/\\|?*").find(c)!=std::wstring::npos)return false;
+        if(n.back()==L' '||n.back()==L'.')return false;
+        static const std::wregex reserved(LR"(^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|\s|$))",std::regex::icase);if(std::regex_search(n,reserved))return false;
+        for(size_t i=0;i<n.size();i++){if(n[i]>=0xd800&&n[i]<=0xdbff){if(i+1>=n.size()||n[i+1]<0xdc00||n[i+1]>0xdfff)return false;i++;}else if(n[i]>=0xdc00&&n[i]<=0xdfff)return false;}
+        return true;});
+    // ---------- 扩展页面（issue #42）：只放行点过「选项」的扩展自己的页面 ----------
+    property("扩展页面只放行打开过的",20000,[&](std::string& shown)->bool{
+        ext::openedExtensions={L"abcdefghijklmnopabcdefghijklmnop"};
+        const std::string u=any("chrome-extension://","https://","chrome-extension:/")+any("abcdefghijklmnopabcdefghijklmnop","pppppppppppppppppppppppppppppppp","abcdefghijklmnopabcdefghijklmno","abcdefghijklmnopabcdefghijklmnopx")+any("","/","/options.html","@evil.com/","?x")+word("ab/.",0,6);
+        shown=u;const bool ok=ext::extensionPageAllowed(wide(u));
+        return !ok||(u.rfind("chrome-extension://abcdefghijklmnopabcdefghijklmnop",0)==0&&(u.size()==51||u[51]=='/'));});
+
     std::cout<<(failures?"FAILED ":"all passed ")<<failures<<"\n";return failures?1:0;
 }
