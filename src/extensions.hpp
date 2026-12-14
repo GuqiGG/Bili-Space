@@ -80,11 +80,12 @@ std::filesystem::path pick(bool directory){
     std::filesystem::path result;if(SUCCEEDED(d->Show(windowHandle))){IShellItem* item{};if(SUCCEEDED(d->GetResult(&item))){PWSTR p{};if(SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH,&p))){result=p;CoTaskMemFree(p);}item->Release();}}
     d->Release();return result;}
 
+void remember(const std::string& id,const std::filesystem::path& root);
 void install(const std::filesystem::path& root){
     auto p=profile();if(!p){report("error","当前 WebView2 运行库不支持浏览器扩展，请更新 Microsoft Edge WebView2");return;}
-    auto h=callback<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler,HRESULT,ICoreWebView2BrowserExtension*>([](HRESULT hr,ICoreWebView2BrowserExtension* e){
+    auto h=callback<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler,HRESULT,ICoreWebView2BrowserExtension*>([root](HRESULT hr,ICoreWebView2BrowserExtension* e){
         if(FAILED(hr)||!e){report("error","这个扩展无法载入（可能用了客户端不支持的权限）");return S_OK;}
-        LPWSTR name{};e->get_Name(&name);std::string n=name?utf8(name):"扩展";CoTaskMemFree(name);log("extensions: added "+n);report("added",n);return S_OK;});
+        LPWSTR name{},id{};e->get_Name(&name);e->get_Id(&id);std::string n=name?utf8(name):"扩展";if(id)remember(utf8(id),root);CoTaskMemFree(name);CoTaskMemFree(id);log("extensions: added "+n);report("added",n);return S_OK;});
     p->AddBrowserExtension(root.c_str(),h);h->Release();p->Release();}
 
 template<class F> void withExtension(const std::string& id,F f){
@@ -95,20 +96,50 @@ template<class F> void withExtension(const std::string& id,F f){
         report("error","没有找到这个扩展");return S_OK;});
     p->GetBrowserExtensions(h);h->Release();p->Release();}
 
-// the extension's options page, shown inside the client's own page view (no browser window)
+// 扩展的 ID 由 WebView2 按目录算出来，从目录推不回 ID。所以导入时记下「ID → 目录」（installed.json），打开选项页时按 ID 找。
+// 以前导入的没有记录：按扩展名称（含 __MSG_ 多语言名）去匹配 manifest，只有唯一一个对得上才用（issue #42：以前拿第一个有选项页的扩展，装了几个就会打开错的）。
+std::filesystem::path registry(){return folder()/L"installed.json";}
+json installed(){try{auto j=json::parse(read(registry()));return j.is_object()?j:json::object();}catch(...){return json::object();}}
+void remember(const std::string& id,const std::filesystem::path& root){auto j=installed();j[id]=utf8(root.wstring());std::error_code ec;std::filesystem::create_directories(folder(),ec);std::ofstream(registry(),std::ios::binary)<<j.dump(1);}
+std::string manifestName(const std::filesystem::path& dir,const json& m){
+    std::string name=m.value("name",std::string{});
+    if(name.rfind("__MSG_",0)==0&&name.size()>8&&name.ends_with("__")){
+        auto key=name.substr(6,name.size()-8);auto lower=[](std::string t){for(auto& c:t)c=char(tolower((unsigned char)c));return t;};
+        for(const auto& lang:{m.value("default_locale",std::string{"en"}),std::string{"zh_CN"},std::string{"en"}}){
+            try{auto msgs=json::parse(read(dir/L"_locales"/wide(lang)/L"messages.json"));for(auto& [k,v]:msgs.items())if(lower(k)==lower(key)&&v.is_object()&&v.contains("message"))return v["message"].get<std::string>();}catch(...){}}
+    }
+    return name;}
+std::string optionsPage(const std::filesystem::path& dir){
+    try{auto m=json::parse(read(dir/L"manifest.json"));std::string o=m.contains("options_ui")?m["options_ui"].value("page",std::string{}):m.value("options_page",std::string{});
+        while(!o.empty()&&o[0]=='/')o.erase(0,1);if(!o.empty()&&o.find("..")==std::string::npos&&std::filesystem::exists(dir/wide(o)))return o;}catch(...){}
+    return {};}
+std::filesystem::path extensionRoot(const std::string& id,const std::string& name){
+    namespace fs=std::filesystem;auto j=installed();
+    if(j.contains(id)&&j[id].is_string()){fs::path d=wide(j[id].get<std::string>());if(fs::exists(d/L"manifest.json"))return d;}
+    std::vector<fs::path> same;std::error_code ec;
+    for(auto& e:fs::recursive_directory_iterator(folder(),ec)){if(e.path().filename()!=L"manifest.json")continue;
+        try{auto d=e.path().parent_path();if(manifestName(d,json::parse(read(e.path())))==name)same.push_back(d);}catch(...){}}
+    if(same.size()==1){remember(id,same[0]);return same[0];}
+    return {};}
+std::set<std::wstring> openedExtensions; // 用户点过「选项」的扩展：只有它们自己的页面可以在客户端里打开
+bool extensionPageAllowed(const std::wstring& uri){
+    if(uri.rfind(L"chrome-extension://",0)!=0||uri.size()<19+32)return false;
+    const auto id=uri.substr(19,32);return (uri.size()==19+32||uri[19+32]==L'/')&&openedExtensions.count(id);}
 void openOptions(const std::string& id){
     if(id.size()!=32||id.find_first_not_of("abcdefghijklmnop")!=std::string::npos)return;
-    std::string page="options.html";std::error_code ec;
-    for(auto& e:std::filesystem::recursive_directory_iterator(folder(),ec)){if(e.path().filename()!=L"manifest.json")continue;
-        try{auto m=json::parse(read(e.path()));std::string o=m.contains("options_ui")?m["options_ui"].value("page",std::string{}):m.value("options_page",std::string{});
-            if(!o.empty()&&std::filesystem::exists(e.path().parent_path()/wide(o))){page=o;break;}}catch(...){}}
-    if(homeTab&&homeTab->view){homeTab->view->Navigate(wide("chrome-extension://"+id+"/"+page).c_str());activateTab(homeTab);}}
+    withExtension(id,[id](ICoreWebView2BrowserExtension* e){
+        LPWSTR raw{};e->get_Name(&raw);const std::string name=raw?utf8(raw):"";CoTaskMemFree(raw);
+        const auto root=extensionRoot(id,name);const auto page=root.empty()?std::string{}:optionsPage(root);
+        if(page.empty()){report("error",root.empty()?"找不到这个扩展的文件，请移除后重新导入":"这个扩展没有选项页");return;}
+        openedExtensions.insert(wide(id));log("extensions: options "+name);
+        if(homeTab&&homeTab->view){homeTab->view->Navigate(wide("chrome-extension://"+id+"/"+page).c_str());activateTab(homeTab);}});}
 
 void action(const json& m){
     auto a=m.value("action",std::string{}),id=m.value("id",std::string{});
     try{
         if(a=="list"){report();return;}
-        if(a=="import-file"||a=="import-folder"){auto src=pick(a=="import-folder");if(src.empty())return;install(unpack(src));return;}
+        if(a=="import-file"||a=="import-folder"){auto src=testing&&m.contains("path")?std::filesystem::path(wide(m.value("path",std::string{}))):pick(a=="import-folder"); // 测试版可以直接给路径，不弹选文件窗口
+            if(src.empty())return;install(unpack(src));return;}
         if(a=="toggle"){bool on=m.value("enabled",true);withExtension(id,[on](ICoreWebView2BrowserExtension* e){auto h=callback<ICoreWebView2BrowserExtensionEnableCompletedHandler,HRESULT>([](HRESULT){report();return S_OK;});e->Enable(on?TRUE:FALSE,h);h->Release();});return;}
         if(a=="remove"){withExtension(id,[](ICoreWebView2BrowserExtension* e){auto h=callback<ICoreWebView2BrowserExtensionRemoveCompletedHandler,HRESULT>([](HRESULT hr){report(SUCCEEDED(hr)?"removed":"error",SUCCEEDED(hr)?"":"移除失败");return S_OK;});e->Remove(h);h->Release();});return;}
         if(a=="options"){openOptions(id);return;}

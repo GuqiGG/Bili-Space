@@ -5,6 +5,8 @@
 // visible; a background view pauses its media and suspends unless it owns the native PiP window.
 struct Tab{ICoreWebView2Controller* controller{};ICoreWebView2* view{};Tab* opener{};bool video=false,closed=false,pendingShow=false,spare=false,warm=false,webFullscreen=false,nativePip=false;std::wstring url,key,injectionId,prewarmKey;std::string title,cover;unsigned long long used=0,order=0;
     std::optional<UINT64> prewarmNavigation;
+    // 备用页被拿去开另一个视频时，里面还留着的旧视频。新视频到之前，旧页面报的地址不算数，也不能揭开它（不然点 A 出来的是预加载的 D）
+    std::wstring staleKey;
     bool prewarmReady=false;
 };
 std::vector<Tab*> tabs;Tab* homeTab{};Tab* activeTab{};unsigned long long tabClock=0;bool viewScopeActive=true;
@@ -146,7 +148,7 @@ constexpr UINT_PTR pendingRevealTimer=7755;
 void revealPendingTab(Tab* t){
     if(!t||!t->pendingShow||t->closed||!t->controller)return;
     // A prepared view reports its blank first page as loaded once its video starts loading; that is not the video yet.
-    {LPWSTR source{};t->view->get_Source(&source);const bool blank=!source||wcsncmp(source,L"about:",6)==0;CoTaskMemFree(source);if(blank)return;}
+    {LPWSTR source{};t->view->get_Source(&source);const bool blank=!source||wcsncmp(source,L"about:",6)==0;const bool stale=!blank&&!t->staleKey.empty()&&videoTabKey(source)==t->staleKey;if(testing&&!blank)log("reveal check: tab "+utf8(t->key)+" shows "+utf8(videoTabKey(source))+(stale?" (old page, kept hidden)":""));CoTaskMemFree(source);if(blank||stale)return;}
     t->pendingShow=false;Tab* from=activeTab;
     if(from&&from!=t->opener&&from!=t){
         t->controller->put_IsVisible(FALSE);
@@ -335,7 +337,7 @@ bool prewarmedFor(const std::wstring& uri,const std::wstring& key){
     return videoTabKey(source)==key&&!differentVideoPart(uri,source,key)&&!differentVideoPart(source,uri,key);
 }
 void openVideoTab(const std::wstring& requested,const std::wstring& key,Tab* opener=nullptr){
-    if(testing)log("video tab requested @"+std::to_string(GetTickCount64()));
+    if(testing)log("video tab requested @"+std::to_string(GetTickCount64())+" "+utf8(key)+(opener==spareTab&&spareTab?" from spare":opener==homeTab?" from home":opener?" from tab "+utf8(opener->key):""));
     const auto uri=videoNavigationUrl(requested,key);
     auto list=videoTabs();
     // An in-page recommendation can leave two tabs with the same BV. Prefer the requested part, then the visible tab.
@@ -358,7 +360,7 @@ void openVideoTab(const std::wstring& requested,const std::wstring& key,Tab* ope
     if(spareTab&&spareTab->warm&&spareTab->controller&&spareTab->view){
         const bool hit=prewarmedFor(uri,key);
         KillTimer(windowHandle,prewarmDropTimer);
-        auto t=spareTab;spareTab=nullptr;clearPrewarm(t);t->spare=t->warm=false;t->video=true;t->url=uri;t->key=key;t->opener=opener;t->order=++tabClock;t->used=t->order;dockSync();tabMemory(t,false);
+        auto t=spareTab;spareTab=nullptr;{const auto old=videoTabKey(currentSource(t));t->staleKey=!hit&&old!=key?old:std::wstring{};}clearPrewarm(t);t->spare=t->warm=false;t->video=true;t->url=uri;t->key=key;t->opener=opener;t->order=++tabClock;t->used=t->order;dockSync();tabMemory(t,false);
         if(hit){
             RECT rc{};GetClientRect(windowHandle,&rc);t->controller->put_Bounds(rc);t->pendingShow=true;log("video view opened (prewarmed)");
             t->view->ExecuteScript(L"window.BiliSpace?.prewarmShown?.()",nullptr);revealPendingTab(t);if(t->pendingShow)SetTimer(windowHandle,pendingRevealTimer,300,nullptr); // 已经准备好了，直接显示
@@ -392,6 +394,7 @@ std::wstring currentSource(Tab* t){if(!t||!t->view)return {};LPWSTR source{};t->
 void syncTabSource(ICoreWebView2* view){
     Tab* t=tabForView(view);if(!t||!t->video||t->closed)return;
     const auto source=currentSource(t),key=videoTabKey(source);if(key.empty())return;
+    if(!t->staleKey.empty()){if(key==t->staleKey)return;t->staleKey.clear();}
     t->url=source;if(key!=t->key){t->key=key;dockSync();}
 }
 // Compares pages by host and path, ignoring the locale prefix, a trailing slash, the query and the fragment.

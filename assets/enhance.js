@@ -3,7 +3,7 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:60,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:60,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
@@ -1653,7 +1653,7 @@ function applyPageFlags(){
   html.dataset.bsAds=String(PREFS.hideAds);html.dataset.bsWatched=String(PREFS.watchedBadge!==false);
   html.dataset.bsFixedFeed=String(Number.isInteger(PREFS.feedFixedColumns)&&PREFS.feedFixedColumns>=2&&PREFS.feedFixedColumns<=8);
   html.dataset.bsAlways=String(PREFS.progressAlways);html.dataset.bsThumb=String(PREFS.progressThumb);
-  html.style.setProperty('--bs-accent',PREFS.accent);
+  html.style.setProperty('--bs-accent',PREFS.accent);html.style.setProperty('--bs-tree-line',dark?'#3c3c44':'#d2d2d8');
   const kind=pageKind();html.dataset.bsPage=kind;if(CONTENT_VIEW)html.dataset.bsHosted='true';
   return {dark,toy};
 }
@@ -1909,7 +1909,7 @@ function scheduleScan(cards=null){
     pauseOffscreenLoops();
     syncRoute({addedCards});
     if(!homeFeedActive())markAds();
-    linkifyDescriptions();cacheSpaceBackgrounds();applyAudioBoost();watchVideoLoading();syncAccessibleCc();const launcher=$('#__bilibili_thread_ripper_launcher__');if(launcher)launcher.style.setProperty('display','none','important');mountPlayerTools();if(PREFS.fiMode!=='off'&&(!interpolator||interpolator.video!==enhanceTarget()))startInterpolation();if(PREFS.srMode!=='off'&&(!gpu||gpu.video!==enhanceTarget()))startGpu();
+    linkifyDescriptions();cacheSpaceBackgrounds();applyAudioBoost();watchVideoLoading();syncAccessibleCc();mountRateMenu();const launcher=$('#__bilibili_thread_ripper_launcher__');if(launcher)launcher.style.setProperty('display','none','important');mountPlayerTools();if(PREFS.fiMode!=='off'&&(!interpolator||interpolator.video!==enhanceTarget()))startInterpolation();if(PREFS.srMode!=='off'&&(!gpu||gpu.video!==enhanceTarget()))startGpu();
   },180);
 }
 
@@ -3654,6 +3654,71 @@ function filterComments(host){
       if(el.shadowRoot)walk(el.shadowRoot);}};
   walk(host.shadowRoot);
 }
+// ---- 评论树（commentTree，默认开）：像 YouTube 那样，回复按「回复谁」挂到那条下面再缩进一级，用线连起来 ----
+// B 站的回复本来是平铺的一列，「回复 @某人」只是文字。每条回复的数据里有 parent（回复的是哪一条），据此排成树。
+// 只用 CSS 的 order 调顺序、用伪元素画线，不挪 B 站自己的节点（它的渲染器会按自己的顺序复用节点）。
+// 尺寸来自实测：楼主头像 40px、中心在楼左边 40px；回复整体缩进 80px，回复头像 24px、中心在回复顶部往下 23px。
+const TREE_INDENT=32,TREE_MAX=3,TREE_ROOT_X=-40,TREE_AVATAR_Y=23;
+// 不透明的固定颜色：半透明的线在不同影子层里取到的文字颜色不一样，叠在一起还会变深，接缝处深一块浅一块
+const TREE_LINE='var(--bs-tree-line,#3c3c44)';
+const TREE_CSS_THREAD=`#comment[data-bs-tree]{position:relative}#comment[data-bs-tree]::after{content:'';position:absolute;left:39px;top:66px;bottom:-1px;width:2px;border-radius:1px;background:${TREE_LINE};pointer-events:none}`;
+const TREE_CSS_REPLIES=`#expander-contents[data-bs-tree]{display:flex;flex-direction:column}
+#expander-contents[data-bs-tree]>bili-comment-reply-renderer{position:relative;margin-left:var(--bs-indent,0px)}
+#expander-contents[data-bs-tree]>bili-comment-reply-renderer::after{content:'';position:absolute;pointer-events:none;z-index:-1;top:-1px;bottom:-1px;left:var(--bs-rails-left);width:var(--bs-rails-width);background:var(--bs-rails,none)}
+#expander-contents[data-bs-tree]>#expander-footer{order:999999} /* 分页条也在回复容器里，排在最后 */
+#expander-footer[data-bs-tree]{position:relative}
+#expander-footer[data-bs-tree]::before{content:'';position:absolute;pointer-events:none;left:-41px;top:0;height:12px;width:35px;border-left:2px solid ${TREE_LINE};border-bottom:2px solid ${TREE_LINE};border-bottom-left-radius:10px;box-sizing:border-box}`;
+// 每条回复自己的影子里：拐弯挂在头像上（表情图把一行撑高时头像会往下挪），往上伸到回复顶部为止，超出的部分裁掉
+const TREE_CSS_REPLY=`:host([data-bs-tree]){clip-path:inset(-1px -4000px -4000px -4000px)} /* 上下各多 1 像素：110% 缩放时每条回复的边界落在小数像素上，不重叠就会露缝 */
+:host([data-bs-tree]) #user-avatar::before{content:'';position:absolute;pointer-events:none;right:calc(100% + 4px);bottom:calc(50% - 1px);height:400px;width:var(--bs-elbow-width);border-left:2px solid ${TREE_LINE};border-bottom:2px solid ${TREE_LINE};border-bottom-left-radius:12px;box-sizing:border-box}`;
+const treeSheets=new WeakMap(),treeSigs=new WeakMap();
+function treeSheet(doc,kind){let s=treeSheets.get(doc);if(!s){const w=doc.defaultView;s={thread:new w.CSSStyleSheet(),replies:new w.CSSStyleSheet(),reply:new w.CSSStyleSheet()};s.thread.replaceSync(TREE_CSS_THREAD);s.replies.replaceSync(TREE_CSS_REPLIES);s.reply.replaceSync(TREE_CSS_REPLY);treeSheets.set(doc,s);}return s[kind];}
+function treeAdopt(root,sheet,on){const has=root.adoptedStyleSheets.includes(sheet);if(on&&!has)root.adoptedStyleSheets=[...root.adoptedStyleSheets,sheet];else if(!on&&has)root.adoptedStyleSheets=root.adoptedStyleSheets.filter(x=>x!==sheet);}
+const treeFlag=(el,on)=>{if(!el)return;if(on)el.setAttribute('data-bs-tree','');else el.removeAttribute('data-bs-tree');};
+const TREE_PROPS=['order','--bs-indent','--bs-elbow-left','--bs-elbow-width','--bs-rails','--bs-rails-left','--bs-rails-width'];
+// 第 k 层（从 1 开始）回复的拐弯从哪一列出来：第 1 层从楼主头像，往下每层从上一层回复的头像中心（以回复区左边为 0）
+const treeColumn=k=>k===1?TREE_ROOT_X:(k-2)*TREE_INDENT+12;
+// 给一楼的回复排树：返回每条回复的显示顺序、缩进和要画的线（纯计算，测试直接调它）
+// 先按父子关系深度优先排好顺序，超过三级的按第三级显示；线按「显示出来的层级」画：
+// 一条回复后面（在出现更浅的一级之前）还有同一级的，这一列的竖线就一直连下去，不会在压平的那几层断开。
+function commentTreeLayout(items,footerShown){
+  const ids=new Set(items.map(x=>String(x.rpid))),kids=new Map(),list=[],seen=new Set();
+  for(const x of items){const p=String(x.parent??''),key=ids.has(p)&&p!==String(x.rpid)?p:'root';if(!kids.has(key))kids.set(key,[]);kids.get(key).push(x);}
+  const visit=(key,depth)=>{for(const x of kids.get(key)||[]){const id=String(x.rpid);if(seen.has(id))continue;seen.add(id);list.push({id,depth:Math.min(depth,TREE_MAX)});visit(id,depth+1);}};
+  visit('root',1);for(const x of items)if(!seen.has(String(x.rpid)))list.push({id:String(x.rpid),depth:1});
+  if(footerShown)list.push({id:null,depth:1}); // 分页条接在最后，算第一级
+  // continues[i][k]：第 i 条之后、出现比 k 浅的一级之前，还有没有第 k 级的
+  const out=new Map(),n=list.length,more=Array.from({length:TREE_MAX+1},()=>false);const continues=new Array(n);
+  for(let i=n-1;i>=0;i--){continues[i]=more.slice();const d=list[i].depth;more[d]=true;for(let k=d+1;k<=TREE_MAX;k++)more[k]=false;}
+  list.forEach((x,i)=>{if(!x.id)return;const d=x.depth,left=(d-1)*TREE_INDENT,col=treeColumn(d),rails=[];
+    for(let k=1;k<=d;k++)if(continues[i][k])rails.push([treeColumn(k),0]);
+    if(i+1<n&&list[i+1].depth===d+1)rails.push([treeColumn(d+1),TREE_AVATAR_Y+12]);
+    out.set(x.id,{order:i,depth:d,left,elbowLeft:col-1-left,elbowWidth:-4-(col-1-left),rails});});
+  return out;
+}
+function layoutCommentTree(host){
+  const sr=host?.shadowRoot;if(!sr)return;const on=!!PREFS.commentTree,doc=host.ownerDocument;
+  for(const thread of sr.querySelectorAll('bili-comment-thread-renderer')){const ts=thread.shadowRoot;if(!ts)continue;
+    const comment=ts.querySelector('#comment'),rs=ts.querySelector('bili-comment-replies-renderer')?.shadowRoot;
+    const contents=rs?.querySelector('#expander-contents'),footer=rs?.querySelector('#expander-footer');
+    const replies=contents?[...contents.children].filter(e=>e.localName==='bili-comment-reply-renderer'&&e.data):[];
+    const footerShown=!!footer&&!!footer.textContent.trim();
+    const sig=on+'|'+replies.map(r=>r.data.rpid+':'+r.data.parent).join(',')+'|'+footerShown;
+    if(treeSigs.get(thread)===sig)continue;treeSigs.set(thread,sig);
+    treeAdopt(ts,treeSheet(doc,'thread'),on);if(rs)treeAdopt(rs,treeSheet(doc,'replies'),on);
+    treeFlag(comment,on&&replies.length>0);treeFlag(contents,on&&replies.length>0);treeFlag(footer,on&&replies.length>0&&footerShown);
+    for(const r of replies){if(r.shadowRoot)treeAdopt(r.shadowRoot,treeSheet(doc,'reply'),on);treeFlag(r,on);}
+    if(!on||!replies.length){for(const r of replies)for(const k of TREE_PROPS)r.style.removeProperty(k);continue;}
+    const layout=commentTreeLayout(replies.map(r=>({rpid:r.data.rpid,parent:r.data.parent})),footerShown);
+    for(const r of replies){const t=layout.get(String(r.data.rpid));if(!t)continue;
+      // 竖线画在 ::after 里：它的左边对齐回复区往左 48px，宽度盖到最深一层的列
+      const base=-48,bg=t.rails.map(([x,y])=>`linear-gradient(${TREE_LINE},${TREE_LINE}) ${x-base-1}px ${y}px/2px calc(100% - ${y}px) no-repeat`);
+      r.style.order=String(t.order);r.style.setProperty('--bs-indent',t.left+'px');r.style.setProperty('--bs-elbow-left',t.elbowLeft+'px');r.style.setProperty('--bs-elbow-width',t.elbowWidth+'px');
+      r.style.setProperty('--bs-rails-left',(base-t.left)+'px');r.style.setProperty('--bs-rails-width',(t.left-base+TREE_INDENT*TREE_MAX)+'px');r.style.setProperty('--bs-rails',bg.join(',')||'none');}
+  }
+}
+let commentTreeWasOn=false;
+if(!CHROME_VIEW)setInterval(()=>{const on=!!PREFS.commentTree;if(!on&&!commentTreeWasOn)return;commentTreeWasOn=on;for(const host of document.querySelectorAll('bili-comments'))layoutCommentTree(host);},700);
 const VIDEO_COMMENT_LAYOUT='(max-width: 1060px)';
 let videoCommentsTabs,videoCommentsMedia;
 function removeVideoCommentsTabs(){
@@ -3956,7 +4021,7 @@ function tabContent(tab=currentTab){
     `<div class="row block-list"><label for="feed-block-ups">不看这些 UP 主<span class="hint">一行一个昵称或 UID，首页和精选都不再出现</span></label><textarea id="feed-block-ups" data-block-list="feedBlockUps" rows="4" spellcheck="false" placeholder="一行一个昵称或 UID">${escapeHtml((PREFS.feedBlockUps||[]).join('\n'))}</textarea></div>`+
     `<div class="row block-list"><label for="feed-block-words">标题屏蔽词<span class="hint">一行一个，标题里出现就不推荐</span></label><textarea id="feed-block-words" data-block-list="feedBlockWords" rows="4" spellcheck="false" placeholder="一行一个词">${escapeHtml((PREFS.feedBlockWords||[]).join('\n'))}</textarea></div>`+
     `<h3>首页卡片过滤</h3>${toggle('feedHideLive','隐藏直播','首页推荐里的直播卡片')}${toggle('feedHideBangumi','隐藏番剧和影视','番剧、国创、电影、纪录片等卡片')}${toggle('feedHideCourse','隐藏课程','付费课程卡片')}${toggle('feedHideManga','隐藏漫画','漫画卡片')}<div class="actions"><button class="link" id="rescan">重新检查当前页面</button><span class="status" id="ad-count"></span></div>`+
-    `<div class="section-label">评论区</div>${toggle('videoCommentsTabs','视频右栏显示评论标签','在视频页的右栏切换简介和评论')}${NATIVE_PLATFORM==='windows'?toggle('saveCommentImages','右键保存评论图片','在评论图片上右键，选择保存位置'):''}`+
+    `<div class="section-label">评论区</div>${toggle('commentTree','评论树','回复挂到它回复的那条下面、缩进一级，用线连起来')}${toggle('videoCommentsTabs','视频右栏显示评论标签','在视频页的右栏切换简介和评论')}${NATIVE_PLATFORM==='windows'?toggle('saveCommentImages','右键保存评论图片','在评论图片上右键，选择保存位置'):''}`+
     `<div class="section-label">评论屏蔽</div>${toggle('commentBlock','屏蔽评论','名单里的用户发的评论，或者含有屏蔽词的评论（楼中楼回复也算）不显示')}`+
     `<div class="row block-list"><label for="block-users">屏蔽用户名<span class="hint">一行一个，昵称完全一样才屏蔽</span></label><textarea id="block-users" data-block-list="commentBlockUsers" rows="4" spellcheck="false" placeholder="一行一个用户名">${escapeHtml((PREFS.commentBlockUsers||[]).join('\n'))}</textarea></div>`+
     `<div class="row block-list"><label for="block-words">屏蔽词<span class="hint">一行一个，评论里出现就屏蔽</span></label><textarea id="block-words" data-block-list="commentBlockWords" rows="4" spellcheck="false" placeholder="一行一个词">${escapeHtml((PREFS.commentBlockWords||[]).join('\n'))}</textarea></div>`;
@@ -4559,6 +4624,42 @@ function togglePlaybackInfo(){
   area.append(panel);bindPlaybackInfo(info,video);watchSegments(info);
   document.addEventListener('visibilitychange',info.onVisibility);
   schedulePlaybackInfo(info);syncViewActions();
+}
+// 倍速菜单：B 站只给到 2 倍。最上面加一条竖着的自定义滑条（0.25–4 倍，可以滚轮微调）和 3.0x。
+// 菜单加宽到 100 像素放一条横的滑条；竖的会让菜单比普通大小的播放器还高，被裁掉。优先用播放器自己的 setPlaybackRate，它不认的速度再直接改 video。
+const RATE_MIN=.25,RATE_MAX=4,RATE_STEP=.05;
+const rateText=r=>(Math.round(r*100)/100).toFixed(r*10%1?2:1).replace(/(\.\d)0$/,'$1')+'x';
+function setPlayerRate(rate){
+  const v=playbackVideo();rate=Math.round(Math.min(RATE_MAX,Math.max(RATE_MIN,Number(rate)||1))/RATE_STEP)*RATE_STEP;rate=Math.round(rate*100)/100;
+  try{window.player?.setPlaybackRate?.(rate);}catch{}
+  if(v&&Math.abs(v.playbackRate-rate)>.001)v.playbackRate=rate;
+  syncRateMenu();
+}
+function syncRateMenu(){
+  const box=$('.bpx-player-ctrl-playbackrate');if(!box||!box.querySelector('.bs-rate-custom'))return;
+  const v=playbackVideo(),rate=v?Math.round(v.playbackRate*100)/100:1,range=$('.bs-rate-range',box);
+  if(range&&range!==document.activeElement)range.value=String(rate);
+  const label=$('.bs-rate-value',box);if(label)label.textContent=rateText(rate);
+  const listed=[...box.querySelectorAll('.bpx-player-ctrl-playbackrate-menu-item[data-value]')];
+  const known=listed.some(li=>Math.abs(Number(li.dataset.value)-rate)<.001);
+  $('.bs-rate-three',box)?.classList.toggle('bpx-state-active',Math.abs(rate-3)<.001);
+  if(!known){for(const li of listed)li.classList.remove('bpx-state-active');const result=$('.bpx-player-ctrl-playbackrate-result',box);if(result)result.textContent=rateText(rate);}
+}
+function mountRateMenu(){
+  const menu=$('.bpx-player-ctrl-playbackrate-menu');if(!menu||menu.querySelector('.bs-rate-custom'))return;
+  if(!$('#bs-rate-style')){const st=document.createElement('style');st.id='bs-rate-style';st.textContent='.bpx-player-ctrl-playbackrate-menu:has(.bs-rate-custom){width:100px!important;margin-left:-15px}.bpx-player-ctrl-playbackrate-menu .bs-rate-custom{display:grid;justify-items:center;gap:2px;height:auto!important;padding:8px 10px 6px!important;cursor:default}.bs-rate-custom .bs-rate-value{font-size:13px;line-height:16px;color:#fff;font-variant-numeric:tabular-nums}.bs-rate-custom .bs-rate-range{width:80px;height:16px;margin:0;accent-color:var(--bs-accent,#00aeec);cursor:pointer}';document.head.append(st);}
+  const custom=document.createElement('li');custom.className='bpx-player-ctrl-playbackrate-menu-item bs-rate-custom';custom.title='拖动或滚轮调倍速';
+  custom.innerHTML=`<span class="bs-rate-value">1.0x</span><input class="bs-rate-range" type="range" min="${RATE_MIN}" max="${RATE_MAX}" step="${RATE_STEP}" value="1" aria-label="自定义倍速">`;
+  const three=document.createElement('li');three.className='bpx-player-ctrl-playbackrate-menu-item bs-rate-three';three.textContent='3.0x';
+  menu.prepend(custom,three);
+  // 不让 B 站的菜单把我们的点击当成它自己的选项
+  for(const el of [custom,three])for(const t of ['click','mousedown','pointerdown'])el.addEventListener(t,e=>e.stopPropagation());
+  three.addEventListener('click',()=>setPlayerRate(3));
+  const range=$('.bs-rate-range',custom);
+  range.addEventListener('input',()=>setPlayerRate(range.value));
+  custom.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();setPlayerRate((playbackVideo()?.playbackRate||1)+(e.deltaY<0?RATE_STEP:-RATE_STEP));},{passive:false});
+  if(!window.__bsRateWatch){window.__bsRateWatch=true;document.addEventListener('ratechange',e=>{if(e.target instanceof HTMLVideoElement)syncRateMenu();},true);}
+  syncRateMenu();
 }
 function mountPlayerTools(){
   $$('.bs-player-tool').forEach(el=>el.remove());
