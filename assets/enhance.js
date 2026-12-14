@@ -102,7 +102,11 @@ setInterval(sponsorTick,250);
 // 精选 plays its videos inside frames; while it is open the picture enhancer works on its current one.
 var swipeCurrentVideo=()=>null;
 function enhanceTarget(){return swipeCurrentVideo()||playbackVideo();}
-function playbackVideo(){const main=[...new Set($$('.bpx-player-video-wrap video,#bilibili-player video,.bilibili-player-video video'))],all=main.length?main:$$('video').filter(v=>!v.closest('.video-page-card-small,.bili-video-card,.feed-card,.card-box,.rec-list,.recommend-list-v1'));return all.sort((a,b)=>{const score=v=>{const r=v.getBoundingClientRect();return (!v.hidden&&getComputedStyle(v).display!=='none'&&r.width>1&&r.height>1?100:0)+v.readyState;};return score(b)-score(a);})[0]||null;}
+// 页面上一个 video 都没有时（首页大部分时候）直接返回：几个计时器每次都来问，不用每次整页查三遍选择器
+const pageVideos=document.getElementsByTagName('video');
+// 首页卡片上悬停时 B 站会放一个结构和正式播放器一样的预览，它不算正在看的视频（音量增强、画中画都不该作用到它上面）
+const PREVIEW_CARD='.video-page-card-small,.bili-video-card,.feed-card,.card-box,.rec-list,.recommend-list-v1';
+function playbackVideo(){if(!pageVideos.length)return null;const outside=v=>!v.closest(PREVIEW_CARD),main=[...new Set($$('.bpx-player-video-wrap video,#bilibili-player video,.bilibili-player-video video'))].filter(outside),all=main.length?main:$$('video').filter(outside);return all.sort((a,b)=>{const score=v=>{const r=v.getBoundingClientRect();return (!v.hidden&&getComputedStyle(v).display!=='none'&&r.width>1&&r.height>1?100:0)+v.readyState;};return score(b)-score(a);})[0]||null;}
 const AD_SELECTOR = [
   '.recommended-swipe','.bili-feed4-layout .recommended-swipe',
   '.ad-report','.ad-floor-exp','.ad-floor-cover','.video-page-card-small.ad',
@@ -298,11 +302,13 @@ function subtitleText(lines,format){
   const rows=(Array.isArray(lines)?lines:[]).filter(x=>String(x?.content??'').trim()),two=(n,k=2)=>String(n).padStart(k,'0');
   const at=t=>{const ms=Math.max(0,Math.round((Number(t)||0)*1000));return two(Math.floor(ms/3600000))+':'+two(Math.floor(ms/60000)%60)+':'+two(Math.floor(ms/1000)%60)+','+two(ms%1000,3);};
   const text=x=>String(x.content).replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
-  if(format==='txt')return rows.map(x=>text(x).join(' ')).join('\r\n')+'\r\n';
+  if(format==='txt')return rows.length?rows.map(x=>text(x).join(' ')).join('\r\n')+'\r\n':'';
   return rows.map((x,i)=>[i+1,at(x.from)+' --> '+at(x.to),...text(x),''].join('\r\n')).join('\r\n');
 }
 function subtitleFileName(title,track,format){
-  const name=String(title||'字幕').replace(/[<>:"/\\|?*\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120)||'字幕';
+  // 按字符截断，不切开表情这类两个码元的字；CON、NUL 这些是 Windows 保留名，前面加个下划线
+  let name=[...String(title||'字幕').replace(/[<>:"/\\|?*\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim()].slice(0,120).join('').trim()||'字幕';
+  if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|\s|$)/i.test(name))name='_'+name;
   return name+'.'+String(track.lan||'sub').replace(/[^\w-]/g,'')+'.'+format;
 }
 function subtitleTracks(data){
@@ -596,13 +602,7 @@ function compactHomeFeed(addedCards){
   if(pending){clearTimeout(stuckCheckTimer);stuckCheckTimer=setTimeout(compactHomeFeed,3100);}
   filterHomeCards(inners.map(([card])=>card));
   for(const host of grids)wakeHomeLoader(host);
-  if(!navigator.connection?.saveData){
-    let budget=12;
-    for(const img of $$('.bili-feed4-layout [data-bs-feed=card] img[loading=lazy]')){
-      if(!budget)break;const r=img.getBoundingClientRect();if(r.top>=innerHeight*2.5)break;
-      if(r.bottom>=0){img.loading='eager';img.decoding='async';if(r.top>innerHeight)img.fetchPriority='low';budget--;}
-    }
-  }
+  if(!navigator.connection?.saveData)eagerNearbyCovers();
 }
 // ---- 推荐过滤（规则在 bridge.js 的 feedFilter）----
 // 接口拿到的卡片在进页面前就筛过；服务器直出的头几张、设置改动后已经在页面上的，在这里按同一套规则收起。
@@ -765,10 +765,29 @@ function installFloatingChannels(){
     if(event.key==='Escape')setFloatingChannels($('.header-channel-fixed[data-bs-expanded=true]'),false);
   });
 }
+// 「加载更多」的锚点离视口多近，由 IntersectionObserver 在排版之后告诉我们。刚改完卡片就读它的位置会逼浏览器同步重新排版，
+// 这是首页往下翻时我们自己代码里最大的一块开销（8 秒滚动里约 140 ms）。锚点变近时补一次唤醒，和以前每次扫描时检查的效果一样。
+const homeAnchorState=new WeakMap();let homeAnchorWatch=null;
+function homeAnchorNear(anchor,host){
+  if(typeof IntersectionObserver!=='function'){const r=anchor.getBoundingClientRect();return anchor.isConnected&&r.height>0&&r.bottom>0&&r.bottom<innerHeight+180;}
+  homeAnchorWatch??=new IntersectionObserver(entries=>{for(const e of entries){const state=homeAnchorState.get(e.target);if(!state)continue;const was=state.near;
+    state.near=e.isIntersecting&&e.boundingClientRect.height>0;if(state.near&&!was&&state.host.isConnected)wakeHomeLoader(state.host);}},{rootMargin:'0px 0px 180px 0px'});
+  let state=homeAnchorState.get(anchor);if(!state){state={near:false,host};homeAnchorState.set(anchor,state);homeAnchorWatch.observe(anchor);}
+  return anchor.isConnected&&state.near;
+}
+// 往下 1.5 屏以内的封面提前加载（不等 B 站的懒加载）。位置同样交给 IntersectionObserver，不在改完卡片后逐张读位置。
+const coverWatched=new WeakSet();let coverWatch=null;
+function eagerNearbyCovers(){
+  const covers=$$('.bili-feed4-layout [data-bs-feed=card] img[loading=lazy]');
+  if(typeof IntersectionObserver!=='function'){let budget=12;for(const img of covers){if(!budget)break;const r=img.getBoundingClientRect();if(r.top>=innerHeight*2.5)break;if(r.bottom>=0){img.loading='eager';img.decoding='async';if(r.top>innerHeight)img.fetchPriority='low';budget--;}}return;}
+  coverWatch??=new IntersectionObserver(entries=>{for(const e of entries){if(!e.isIntersecting)continue;const img=e.target;coverWatch.unobserve(img);
+    if(img.getAttribute('loading')==='lazy'){img.setAttribute('loading','eager');img.decoding='async';if(e.boundingClientRect.top>innerHeight)img.fetchPriority='low';}}},{rootMargin:'0px 0px 150% 0px'});
+  for(const img of covers)if(!coverWatched.has(img)){coverWatched.add(img);coverWatch.observe(img);}
+}
 function wakeHomeLoader(host){
   if(!PREFS.hideAds||navigator.connection?.saveData)return;
   const anchor=$('.load-more-anchor',host);if(!anchor)return;
-  const near=()=>{const r=anchor.getBoundingClientRect();return anchor.isConnected&&r.height>0&&r.bottom>0&&r.bottom<innerHeight+180;};
+  const near=()=>homeAnchorNear(anchor,host);
   if(!near())return;
   const key=location.href+':'+$$('.bili-video-card a[href*="/video/"],.floor-single-card:not(.floor-skeleton)',host).length;
   if(key===homeLoadWakeKey)return;
@@ -992,6 +1011,8 @@ async function readOfficialSearchHistory(){let raw=await officialHistoryRequest(
 async function loadOfficialSearchHistory(){try{const records=await readOfficialSearchHistory();officialHistoryStatus='';acceptSearchHistory(records.map(x=>x.value));}catch{officialHistoryStatus='暂时无法获取历史记录';if(shadow&&root?.isConnected&&!$('#search-panel',shadow).hidden)renderSearchPanel();}}
 function changeSearchHistory(action,term){const operation=officialHistoryQueue.then(async()=>{let records=await readOfficialSearchHistory();if(action==='add')records=[{value:term,timestamp:Date.now()},...records.filter(x=>x.value!==term)].slice(0,20);else if(action==='delete')records=records.filter(x=>x.value!==term);else records=[];await officialHistoryRequest('COLS_SET',JSON.stringify(records));await officialHistoryRequest('COLS_SET','1','search_history:migrated');officialHistoryStatus='';acceptSearchHistory(records.map(x=>x.value));});officialHistoryQueue=operation.catch(()=>{officialHistoryStatus='暂时无法获取历史记录';toast('无法更新B站搜索历史，请稍后重试。');if(shadow&&root?.isConnected&&!$('#search-panel',shadow).hidden)renderSearchPanel();});return officialHistoryQueue;}
 
+// 搜索框里按上下键：第一次按上选最后一项、按下选第一项，之后循环（0.1.39 修过第一次按上选成倒数第二项）
+function stepSearch(active,length,key){return active<0||active>=length?(key==='ArrowUp'?length-1:0):(active+(key==='ArrowDown'?1:-1)+length)%length;}
 function closeSearchPanel(){if(!shadow)return;const panel=$('#search-panel',shadow);if(!panel.hidden&&panel.dataset.closing!=='true'&&panel.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const visual=getComputedStyle(panel);openSearchPanel.motion?.cancel();panel.dataset.closing='true';const m=openSearchPanel.motion=panel.animate([{opacity:visual.opacity,transform:visual.transform},{opacity:0,transform:'translateY(-4px) scale(.98)'}],{duration:140,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});m.onfinish=()=>{if(openSearchPanel.motion!==m)return;panel.hidden=true;delete panel.dataset.closing;m.cancel();openSearchPanel.motion=null;};}else if(panel.dataset.closing!=='true')panel.hidden=true;$('.search input',shadow).setAttribute('aria-expanded','false');$('.search input',shadow).removeAttribute('aria-activedescendant');clearTimeout(searchSuggestTimer);searchSuggestRequest?.abort();searchSuggestRevision++;searchActive=-1;}
 function renderSearchPanel(){
   const panel=$('#search-panel',shadow),input=$('.search input',shadow);panel.replaceChildren();searchActive=-1;input.removeAttribute('aria-activedescendant');
@@ -1017,7 +1038,7 @@ function installSearchPanel(){
   input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls','search-panel');input.setAttribute('aria-expanded','false');
   input.addEventListener('focus',openSearchPanel);input.addEventListener('click',()=>{if(panel.hidden)openSearchPanel();});input.addEventListener('input',e=>{if(e.isComposing||searchComposing){searchSuggestions=[];renderSearchPanel();return;}panel.hidden=false;input.setAttribute('aria-expanded','true');queueSearchSuggestions();});
   input.addEventListener('compositionstart',()=>searchComposing=true);input.addEventListener('compositionend',()=>{searchComposing=false;openSearchPanel();});
-  input.addEventListener('keydown',e=>{if(e.isComposing||searchComposing)return;const keyboardChoices=()=>$$('[data-search-kind='+ (input.value.length?'suggestion':'history')+']',panel);const options=keyboardChoices();if(e.key==='Escape'&&!panel.hidden){e.preventDefault();e.stopPropagation();closeSearchPanel();return;}if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();e.stopPropagation();if(panel.hidden)openSearchPanel();const choices=keyboardChoices();if(!choices.length)return;searchActive=searchActive<0?(e.key==='ArrowUp'?choices.length-1:0):(searchActive+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length;choices.forEach((el,i)=>{el.classList.toggle('selected',i===searchActive);el.setAttribute('aria-selected',String(i===searchActive));});input.setAttribute('aria-activedescendant',choices[searchActive].id);choices[searchActive].scrollIntoView?.({block:'nearest'});}else if(e.key==='Enter'&&!panel.hidden&&options[searchActive]){e.preventDefault();e.stopPropagation();chooseSearch(options[searchActive].dataset.query);}});
+  input.addEventListener('keydown',e=>{if(e.isComposing||searchComposing)return;const keyboardChoices=()=>$$('[data-search-kind='+ (input.value.length?'suggestion':'history')+']',panel);const options=keyboardChoices();if(e.key==='Escape'&&!panel.hidden){e.preventDefault();e.stopPropagation();closeSearchPanel();return;}if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();e.stopPropagation();if(panel.hidden)openSearchPanel();const choices=keyboardChoices();if(!choices.length)return;searchActive=stepSearch(searchActive,choices.length,e.key);choices.forEach((el,i)=>{el.classList.toggle('selected',i===searchActive);el.setAttribute('aria-selected',String(i===searchActive));});input.setAttribute('aria-activedescendant',choices[searchActive].id);choices[searchActive].scrollIntoView?.({block:'nearest'});}else if(e.key==='Enter'&&!panel.hidden&&options[searchActive]){e.preventDefault();e.stopPropagation();chooseSearch(options[searchActive].dataset.query);}});
   panel.addEventListener('pointerdown',e=>e.preventDefault());panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.historyMore){searchHistoryExpanded=!searchHistoryExpanded;renderSearchPanel();}else if(b.dataset.remove!==undefined){changeSearchHistory('delete',b.dataset.remove);renderSearchPanel();}else if(b.dataset.clear){changeSearchHistory('clear');renderSearchPanel();}else if(b.dataset.query!==undefined)chooseSearch(b.dataset.query);});
   form.addEventListener('focusout',e=>{if(!form.contains(e.relatedTarget))closeSearchPanel();});document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(form))closeSearchPanel();},{passive:true});
 }
@@ -1403,13 +1424,15 @@ const homeHead=()=>[...new Set([...document.querySelectorAll('a[href*="/video/BV
 function rollFeed(){if(!PAGE_VIEW||pageKind(location)!=='home')return;try{sessionStorage.removeItem('bs-feed-log');sessionStorage.removeItem('bs-feed-pos');sessionStorage.setItem('bs-roll-from',homeHead().join());}catch{}
   history.scrollRestoration='manual';scrollTo(0,0);
   const u=new URL(location.href);u.searchParams.set('bs-roll',Date.now().toString(36));location.replace(u.href);}
+// 重新载入后的头部和换之前一半以上相同，才算没换（再点一次 B 站自己的换一换）；还没出来也算没换
+function rollStale(from,now){return !now.length||now.filter(id=>from.includes(id)).length*2>now.length;}
 function finishHomeRoll(){
   if(!PAGE_VIEW||pageKind(location)!=='home')return;
   const u=new URL(location.href);if(!u.searchParams.has('bs-roll'))return;
   u.searchParams.delete('bs-roll');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
   // 服务端直出的头部通常已经是新的一批，再点一次等于刷新两次（有时还把旧视频换回来）。只有头部真的没换时才补点。
   let from=[];try{from=(sessionStorage.getItem('bs-roll-from')||'').split(',').filter(Boolean);sessionStorage.removeItem('bs-roll-from');}catch{}
-  const stale=()=>{const now=homeHead();return !now.length||now.filter(id=>from.includes(id)).length*2>now.length;};
+  const stale=()=>rollStale(from,homeHead());
   // 点站点的实际按钮，外层 .feed-roll-btn 只是容器。
   let tries=0;
   const roll=()=>{
@@ -4376,16 +4399,6 @@ function requestPip(){
   if(NATIVE_PLATFORM==='macos'||NATIVE_PLATFORM==='ios'){if(!systemPip(video))toast('这台设备不支持画中画');return;}
   if(WINDOWS_NATIVE_PIP&&!pipActive&&(PREFS.nativePip===true||document.pictureInPictureElement===video))return toggleWindowsPip(video);
   const enter=()=>native('window',{action:'pip'});if(document.fullscreenElement)document.exitFullscreen().then(enter).catch(()=>toast('请先退出全屏后进入画中画'));else enter();
-}
-function syncPlayerAppearance(quality){
-  const reference=$('.bpx-player-ctrl-quality-result,.bpx-player-ctrl-quality-text',quality)||quality;
-  const css=getComputedStyle(reference),sample=$('.bpx-player-ctrl-quality-menu,.bpx-player-ctrl-playbackrate-menu,.bilibili-player-video-quality-menu');
-  const menu=sample&&getComputedStyle(sample),background=menu?.backgroundColor;
-  $$('.bs-player-tool',quality.parentElement).forEach(el=>{
-    const rect=quality.getBoundingClientRect();el.style.setProperty('--bs-player-height',rect.height+'px');el.style.setProperty('--bs-player-offset','0px');const own=el.getBoundingClientRect();el.style.setProperty('--bs-player-offset',(rect.top-own.top)+'px');el.style.fontFamily=css.fontFamily;el.style.fontWeight=css.fontWeight;el.style.setProperty('--bs-player-color',css.color);el.style.setProperty('--bs-player-font',css.fontSize);el.style.setProperty('--bs-player-opacity',css.opacity);
-    el.style.setProperty('--bs-player-menu-bg',background&&background!=='rgba(0, 0, 0, 0)'?background:'rgba(21,21,21,.9)');
-    el.style.setProperty('--bs-player-menu-radius',menu?.borderRadius||'4px');el.style.setProperty('--bs-player-menu-font',menu?.fontSize||'12px');el.style.setProperty('--bs-player-menu-color',menu?.color||css.color);
-  });
 }
 // Presentation-only controls. Leave Bilibili in charge of the selected stream and the player layout.
 let originalView=null,originalPending=false,playbackInfo=null;

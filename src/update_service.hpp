@@ -117,18 +117,27 @@ struct UpdateHash{
 bool updatePackageMatches(const fs::path& file,unsigned long long size,const std::string& sha256){
     return fs::is_regular_file(file)&&fs::file_size(file)==size&&updateFileHash(file)==sha256;
 }
+// 几个更新源都通过校验后合成一个：取版本最高的；同一版本缺安装包地址时从别的源补上；任何一个源要求强制更新都算数
+// （0.1.39 修过：较新的备用源把网站的强制更新要求覆盖掉）。tests/native_property_probe.cpp 用随机清单测它。
+json mergeUpdates(const std::vector<json>& candidates){
+    json selected;bool requiredByAnySource=false;
+    for(const auto& candidate:candidates){requiredByAnySource=requiredByAnySource||candidate.value("required",false);
+        if(selected.is_null()||releaseVersion(candidate.at("version"))>releaseVersion(selected.at("version")))selected=candidate;
+        else if(candidate.at("version")==selected.at("version")&&!selected.contains("setupUrl")&&candidate.contains("setupUrl")){for(auto key:{"setupUrl","setupSize","setupSha256"})selected[key]=candidate[key];}
+    }
+    if(!selected.is_null()&&requiredByAnySource&&selected.value("available",false)){selected["required"]=true;selected["force"]=true;}
+    return selected;
+}
 void startUpdateCheck(){
     if(updateBusy)return;updateBusy=true;updateChecked=true;updateState["busy"]=true;updateState["message"]="正在检查更新…";pushUpdateState();updateLog("check started");
     std::thread([]{try{
-        json selected;std::string error;bool requiredByAnySource=false;
+        std::vector<json> candidates;std::string error;
         for(auto url:{"https://bili.gvqi.top/updates/windows-x64.json","https://raw.githubusercontent.com/GuqiGG/Bili-Space/master/update-site/public/updates/windows-x64.json"}){
-            try{UpdateHttp http;http.open(url);std::string bytes;http.stream(256*1024,[&](const char* p,DWORD n){bytes.append(p,n);});auto candidate=validateUpdate(json::parse(bytes),appVersion);requiredByAnySource=requiredByAnySource||candidate.value("required",false);
-                if(selected.is_null()||releaseVersion(candidate.at("version"))>releaseVersion(selected.at("version")))selected=candidate;
-                else if(candidate.at("version")==selected.at("version")&&!selected.contains("setupUrl")&&candidate.contains("setupUrl")){for(auto key:{"setupUrl","setupSize","setupSha256"})selected[key]=candidate[key];}
+            try{UpdateHttp http;http.open(url);std::string bytes;http.stream(256*1024,[&](const char* p,DWORD n){bytes.append(p,n);});candidates.push_back(validateUpdate(json::parse(bytes),appVersion));
             }catch(const std::exception& e){error=e.what();}
         }
+        json selected=mergeUpdates(candidates);
         if(selected.is_null())throw std::runtime_error(error.empty()?"更新服务器不可用":error);
-        if(requiredByAnySource&&selected.value("available",false)){selected["required"]=true;selected["force"]=true;}
         selected["ready"]=false;
         if(selected.value("available",false)&&selected.contains("setupUrl"))try{
             auto package=dataPath/L"updates"/wide("Bili-Space-"+selected.at("version").get<std::string>()+"-Setup.exe");

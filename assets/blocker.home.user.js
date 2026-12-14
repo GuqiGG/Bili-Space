@@ -522,56 +522,6 @@
         document.body.classList.toggle('hide-live-cards', settings.hideLiveCards);
     }
 
-    // 通用的「可切换」菜单项注册器
-    function registerToggleMenu(getLabel, onToggle) {
-        let id = null;
-        const register = () => {
-            try {
-                id = GM_registerMenuCommand(getLabel(), () => {
-                    onToggle();
-                    if (id !== null) {
-                        try { GM_unregisterMenuCommand(id); } catch (_) { /* ignore */ }
-                    }
-                    register();
-                });
-            } catch (e) { log('注册菜单失败:', e); }
-        };
-        register();
-    }
-
-    function registerToggleMenus() {
-        registerToggleMenu(
-            () => settings.hideLiveCards ? '✓ 首页隐藏直播卡片（已开启）' : '○ 首页隐藏直播卡片（已关闭）',
-            () => {
-                settings.hideLiveCards = !settings.hideLiveCards;
-                GM_setValue(STORAGE_KEYS.HIDE_LIVE, settings.hideLiveCards);
-                applyHideLiveClass();
-                showToast(settings.hideLiveCards ? '已开启隐藏直播卡片' : '已关闭隐藏直播卡片');
-            }
-        );
-        registerToggleMenu(
-            () => settings.blockAdCards ? '✓ 屏蔽广告和运营推广（已开启）' : '○ 屏蔽广告和运营推广（已关闭）',
-            () => {
-                settings.blockAdCards = !settings.blockAdCards;
-                GM_setValue(STORAGE_KEYS.BLOCK_AD, settings.blockAdCards);
-                applyAdFilterState();
-                showToast(settings.blockAdCards ? '已开启广告屏蔽' : '已关闭广告屏蔽');
-            }
-        );
-        registerToggleMenu(
-            () => settings.videoProfileButton ? '✓ 视频页 UP 主信息拉黑按钮（已开启）' : '○ 视频页 UP 主信息拉黑按钮（已关闭）',
-            () => {
-                settings.videoProfileButton = !settings.videoProfileButton;
-                GM_setValue(STORAGE_KEYS.VIDEO_PROFILE_BUTTON, settings.videoProfileButton);
-                if (settings.videoProfileButton) {
-                    findAndProcessVideoUp();
-                } else {
-                    removeVideoProfileOverlay();
-                }
-                showToast(settings.videoProfileButton ? '已开启视频页 UP 主信息拉黑按钮' : '已关闭视频页 UP 主信息拉黑按钮');
-            }
-        );
-    }
 
     // ==================== 非破坏式广告过滤 ====================
     function markAdCards(root = document) {
