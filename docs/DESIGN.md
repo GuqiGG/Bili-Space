@@ -483,3 +483,10 @@
 - 不要改动 `D:\Bili-Space`（用户自己装的那份），除非用户要求。
 - 测试绝不发送系统级键鼠输入（keybd_event、mouse_event、SetCursorPos），只用 CDP 操作测试窗口。用户在玩游戏时不要弹出测试窗口。
 - 不打印、不保存 GitHub token。不要使用裸 `git stash`。
+
+## 5.40 弹幕列表
+
+- 播放器下方弹幕开关左边的列表按钮，打开后列出这个视频的全部弹幕：按 6 分钟一段读 `seg.so`（和画中画弹幕同一个接口），最多 60 段。只画看得见的几十行，几万条也不卡。
+- 弹幕 id 有 19 位，超过 JS 数字精度，只用接口里的字符串 id（protobuf 第 12 个字段）。
+- 点赞 `POST /x/v2/dm/thumbup/add`（oid=cid、dmid、op 1/2、platform=web_player、csrf），举报 `POST /x/dm/report/add`（cid、dmid、reason 1–12、选「其他」时带 content、csrf），csrf 取 Cookie 里的 bili_jct；没登录时不发请求。测试只用模拟接口，不能用作者的账号真去点赞、举报。
+- 面板里的按键、点击、滚轮不往外传，播放器自己的快捷键不会被触发；Esc 先关举报框再关列表。换视频时列表自动关掉。

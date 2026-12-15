@@ -17,7 +17,7 @@ function parsePipDanmaku(buffer){
  const bytes=new Uint8Array(buffer);if(bytes.length>8*1024*1024)throw Error('弹幕数据过大');const decoder=new TextDecoder();
  function fields(start,end,visit){let p=start;const varint=()=>{let n=0,m=1;for(let i=0;i<10;i++){if(p>=end)throw Error('弹幕数据不完整');const b=bytes[p++];if(i<7)n+=(b&127)*m;if(!(b&128))return n;m*=128;}throw Error('弹幕编码错误');};
   while(p<end){const tag=varint(),field=Math.floor(tag/8),wire=tag&7;if(!field)throw Error('弹幕字段错误');if(wire===0)visit(field,varint(),false);else if(wire===2){const n=varint(),a=p;p+=n;if(p>end)throw Error('弹幕数据越界');visit(field,[a,p],true);}else if(wire===1||wire===5){p+=wire===1?8:4;if(p>end)throw Error('弹幕数据越界');}else throw Error('弹幕格式不支持');}}
- const result=[];fields(0,bytes.length,(field,value,nested)=>{if(field!==1||!nested)return;if(result.length>=12000)throw Error('弹幕条目过多');const item={time:0,mode:1,size:25,color:0xffffff,text:''};fields(value[0],value[1],(f,v,isText)=>{if(isText){if(f===7)item.text=decoder.decode(bytes.subarray(v[0],v[1])).slice(0,300);}else if(f===2)item.time=v/1000;else if(f===3)item.mode=v;else if(f===4)item.size=v;else if(f===5)item.color=v&0xffffff;});if(item.text&&Number.isFinite(item.time)&&item.time>=0&&[1,2,3,4,5,6].includes(item.mode))result.push(item);});return result.sort((a,b)=>a.time-b.time);
+ const result=[];fields(0,bytes.length,(field,value,nested)=>{if(field!==1||!nested)return;if(result.length>=12000)throw Error('弹幕条目过多');const item={time:0,mode:1,size:25,color:0xffffff,text:''};fields(value[0],value[1],(f,v,isText)=>{if(isText){if(f===7)item.text=decoder.decode(bytes.subarray(v[0],v[1])).slice(0,300);else if(f===12)item.id=decoder.decode(bytes.subarray(v[0],v[1])).slice(0,24);else if(f===6)item.hash=decoder.decode(bytes.subarray(v[0],v[1])).slice(0,16);}else if(f===8)item.ctime=v;else if(f===2)item.time=v/1000;else if(f===3)item.mode=v;else if(f===4)item.size=v;else if(f===5)item.color=v&0xffffff;});if(item.text&&Number.isFinite(item.time)&&item.time>=0&&[1,2,3,4,5,6].includes(item.mode))result.push(item);});return result.sort((a,b)=>a.time-b.time);
 }
 class PipDanmaku {
  constructor(){this.cache=new Map();this.pending=new Map();this.active=[];this.lanes=[];this.merge=new Map();this.last=-1;this.generation=0;this.status='关闭';}
@@ -4740,8 +4740,102 @@ function mountRateMenu(){
   if(!window.__bsRateWatch){window.__bsRateWatch=true;document.addEventListener('ratechange',e=>{if(e.target instanceof HTMLVideoElement)syncRateMenu();},true);}
   syncRateMenu();
 }
+
+// ---- 弹幕列表：播放器下方弹幕开关左边一个列表按钮，看这个视频的全部弹幕，可以点赞、复制、举报，点一条跳到那一秒 ----
+// 弹幕按 6 分钟一段从 seg.so 读（和画中画弹幕同一个接口）；弹幕 id 有 19 位，超过 JS 数字的精度，只用接口里的字符串 id。
+// 点赞和举报走 B 站网页版自己用的接口，用登录 Cookie 里的 bili_jct 作 csrf。
+const DM_REPORT_REASONS=[[1,'违法违禁'],[2,'色情低俗'],[3,'赌博诈骗'],[4,'人身攻击'],[5,'侵犯隐私'],[6,'垃圾广告'],[7,'引战'],[8,'剧透'],[9,'恶意刷屏'],[10,'视频无关'],[12,'青少年不良信息'],[11,'其他']];
+const DM_LIST_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></svg>';
+const DM_ICONS={like:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 10.5v9h-3v-9ZM7.5 10.5l3.6-6.3a1.6 1.6 0 0 1 3 .9l-.6 3.9h4.7a2 2 0 0 1 2 2.4l-1.3 6.2a2 2 0 0 1-2 1.4H7.5"/></svg>',copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg>',report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 20.5v-16M5.5 4.5h11l-2 4 2 4h-11"/></svg>'};
+const DM_LIST_CSS=`.bs-dm-list-btn{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:6px;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;opacity:.85;cursor:pointer;flex:none;transition:background 160ms cubic-bezier(.32,.72,0,1),opacity 160ms}
+.bs-dm-list-btn:hover,.bs-dm-list-btn[aria-expanded=true]{opacity:1;background:color-mix(in srgb,currentColor 12%,transparent)}.bs-dm-list-btn svg{width:19px;height:19px}
+#bs-dm-list{position:absolute;right:14px;bottom:60px;z-index:120;display:flex;flex-direction:column;width:min(380px,calc(100% - 28px));height:min(460px,calc(100% - 90px));min-height:200px;border-radius:14px;background:rgba(32,32,35,.96);color:#eeeef0;box-shadow:0 22px 60px #0000008c,0 4px 14px #0000004d;font:13px/1.4 system-ui,"Microsoft YaHei UI",sans-serif;overflow:hidden;transform-origin:85% 100%;animation:bs-dm-in 300ms cubic-bezier(.32,.72,0,1)}
+#bs-dm-list[hidden]{display:none}@keyframes bs-dm-in{from{opacity:0;transform:translateY(8px) scale(.97)}}
+#bs-dm-list header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}#bs-dm-list header strong{font-size:14px;font-weight:600}#bs-dm-list header small{color:#9a9aa3;font-size:12px;margin-right:auto}
+#bs-dm-list header button{width:26px;height:26px;border:0;border-radius:50%;background:#ffffff12;color:#c8c8d0;cursor:pointer;font-size:16px;line-height:1}
+#bs-dm-list .bs-dm-search{margin:0 12px 8px;height:32px;padding:0 12px;border:0;border-radius:8px;background:#ffffff10;color:inherit;font:inherit;outline:0}#bs-dm-list .bs-dm-search:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--bs-accent,#fb7299) 55%,transparent)}
+#bs-dm-list .bs-dm-scroll{flex:1;min-height:0;overflow-y:auto;position:relative;scrollbar-width:thin;scrollbar-color:#ffffff26 transparent}
+#bs-dm-list .bs-dm-row{position:absolute;left:0;right:0;height:34px;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;box-sizing:border-box;cursor:pointer}
+#bs-dm-list .bs-dm-row:hover,#bs-dm-list .bs-dm-row:focus-visible{background:#ffffff0d;outline:0}#bs-dm-list .bs-dm-row[data-now]{background:color-mix(in srgb,var(--bs-accent,#fb7299) 14%,transparent)}
+#bs-dm-list .bs-dm-time{flex:none;width:42px;color:#8f8f98;font-variant-numeric:tabular-nums;font-size:12px}#bs-dm-list .bs-dm-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bs-dm-list .bs-dm-acts{flex:none;display:flex;gap:2px;opacity:0;transition:opacity 140ms}#bs-dm-list .bs-dm-row:hover .bs-dm-acts,#bs-dm-list .bs-dm-row:focus-within .bs-dm-acts{opacity:1}
+#bs-dm-list .bs-dm-acts button{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:#b8b8c0;cursor:pointer;padding:0}#bs-dm-list .bs-dm-acts button:hover{background:#ffffff14;color:#fff}#bs-dm-list .bs-dm-acts svg{width:16px;height:16px}
+#bs-dm-list .bs-dm-acts button[aria-pressed=true]{color:var(--bs-accent,#fb7299)}#bs-dm-list .bs-dm-acts button[aria-pressed=true] path{fill:color-mix(in srgb,var(--bs-accent,#fb7299) 30%,transparent)}
+#bs-dm-list .bs-dm-state{padding:28px 16px;text-align:center;color:#9a9aa3}
+#bs-dm-report{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:rgba(32,32,35,.98);animation:bs-dm-in 260ms cubic-bezier(.32,.72,0,1)}#bs-dm-report[hidden]{display:none}
+#bs-dm-report p{margin:14px 16px 4px;color:#9a9aa3;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bs-dm-report .reasons{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 16px;overflow:auto}
+#bs-dm-report .reasons button{height:34px;border:0;border-radius:8px;background:#ffffff0f;color:inherit;font:inherit;cursor:pointer}#bs-dm-report .reasons button:hover{background:#ffffff1c}#bs-dm-report .reasons button[aria-pressed=true]{background:color-mix(in srgb,var(--bs-accent,#fb7299) 30%,transparent)}
+#bs-dm-report textarea{margin:4px 16px;min-height:54px;padding:8px 10px;border:0;border-radius:8px;background:#ffffff10;color:inherit;font:inherit;resize:none;outline:0}#bs-dm-report textarea[hidden]{display:none}
+#bs-dm-report .go{display:flex;justify-content:flex-end;gap:8px;margin-top:auto;padding:12px 16px}#bs-dm-report .go button{height:32px;padding:0 16px;border:0;border-radius:8px;background:#ffffff12;color:inherit;font:inherit;cursor:pointer}#bs-dm-report .go .primary{background:var(--bs-accent,#fb7299);color:#fff}#bs-dm-report .go .primary:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){#bs-dm-list,#bs-dm-report{animation:none}}`;
+const dmList={key:'',cid:0,items:[],shown:[],liked:new Set(),loading:null};
+const dmTime=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s;};
+const dmCsrf=()=>document.cookie.match(/(?:^|;\s*)bili_jct=([^;]+)/)?.[1]||'';
+async function dmPost(url,body){const r=await fetch(url,{method:'POST',credentials:'include',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});const j=await r.json().catch(()=>({code:-1}));return j;}
+async function loadDanmakuList(){
+  const key=currentVideoLink();if(dmList.key===key&&(dmList.items.length||dmList.loading))return dmList.loading;
+  dmList.key=key;dmList.items=[];dmList.liked=new Set();const loader=new PipDanmaku();loader.abort=new AbortController();
+  return dmList.loading=(async()=>{try{
+    const cid=await loader.identify(),nav=await loader.json('https://api.bilibili.com/x/web-interface/nav',true);loader.cid=cid;loader.keys=nav.wbi_img;
+    const duration=playbackVideo()?.duration||Number(window.__INITIAL_STATE__?.videoData?.duration)||360,count=Math.min(60,Math.max(1,Math.ceil(duration/360)));
+    const parts=[];for(let i=1;i<=count;i++){parts.push(await loader.segment(i).catch(()=>[]));if(dmList.key!==key)return;}
+    const seen=new Set();dmList.cid=cid;dmList.items=parts.flat().filter(x=>{const k=x.id||x.time+'|'+x.text;if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>a.time-b.time);
+  }finally{if(dmList.key===key)dmList.loading=null;}})();
+}
+function mountDanmakuList(){
+  if(document.getElementById('bs-dm-list')&&(pageKind()!=='video'||dmList.key!==currentVideoLink()))closeDanmakuList();
+  if(!PAGE_VIEW||pageKind()!=='video')return;
+  const sw=document.querySelector('.bpx-player-dm-switch');if(!sw||pageAppPending(sw)||sw.previousElementSibling?.classList.contains('bs-dm-list-btn'))return;
+  if(!document.getElementById('bs-dm-list-css'))document.head.append(Object.assign(document.createElement('style'),{id:'bs-dm-list-css',textContent:DM_LIST_CSS}));
+  const button=document.createElement('button');button.type='button';button.className='bs-dm-list-btn';button.title='弹幕列表';button.setAttribute('aria-label','弹幕列表');button.setAttribute('aria-expanded','false');button.innerHTML=DM_LIST_ICON;
+  button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleDanmakuList();});sw.before(button);
+}
+function closeDanmakuList(){const panel=document.getElementById('bs-dm-list');if(panel)panel.remove();document.querySelectorAll('.bs-dm-list-btn').forEach(b=>b.setAttribute('aria-expanded','false'));}
+function toggleDanmakuList(){
+  if(document.getElementById('bs-dm-list')){closeDanmakuList();return;}
+  const host=document.querySelector('.bpx-player-container')||document.querySelector('.bpx-player-video-wrap')?.parentElement;if(!host)return;
+  const panel=document.createElement('section');panel.id='bs-dm-list';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','弹幕列表');
+  panel.innerHTML='<header><strong>弹幕列表</strong><small>正在读取…</small><button type="button" aria-label="关闭">×</button></header><input class="bs-dm-search" type="search" placeholder="搜索弹幕" aria-label="搜索弹幕" maxlength="40"><div class="bs-dm-scroll" tabindex="-1"><div class="bs-dm-state">正在读取弹幕…</div></div><section id="bs-dm-report" hidden></section>';
+  host.append(panel);document.querySelectorAll('.bs-dm-list-btn').forEach(b=>b.setAttribute('aria-expanded','true'));
+  // 播放器自己的快捷键（空格、方向键）不能被列表里的输入和点击触发
+  for(const t of ['keydown','keyup','click','dblclick','wheel','pointerdown'])panel.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Escape'){e.preventDefault();if(!$('#bs-dm-report',panel).hidden)$('#bs-dm-report',panel).hidden=true;else closeDanmakuList();}},t==='wheel'?{passive:true}:false);
+  $('header button',panel).onclick=closeDanmakuList;
+  const scroll=$('.bs-dm-scroll',panel),search=$('.bs-dm-search',panel),count=$('header small',panel),ROW=34;
+  const draw=()=>{const list=dmList.shown,top=scroll.scrollTop,first=Math.max(0,Math.floor(top/ROW)-6),last=Math.min(list.length,first+Math.ceil(scroll.clientHeight/ROW)+12),now=playbackVideo()?.currentTime??-1;
+    let body=scroll.firstElementChild;if(!body||!body.classList.contains('bs-dm-body')){scroll.replaceChildren();body=document.createElement('div');body.className='bs-dm-body';body.style.position='relative';scroll.append(body);}
+    body.style.height=list.length*ROW+'px';const rows=[];
+    for(let i=first;i<last;i++){const d=list[i],row=document.createElement('div');row.className='bs-dm-row';row.tabIndex=0;row.style.top=i*ROW+'px';row.dataset.index=String(i);if(now>=d.time&&now<d.time+3)row.dataset.now='';
+      const time=document.createElement('span');time.className='bs-dm-time';time.textContent=dmTime(d.time);const text=document.createElement('span');text.className='bs-dm-text';text.textContent=d.text;text.title=d.text;
+      const acts=document.createElement('span');acts.className='bs-dm-acts';acts.innerHTML=`<button type="button" data-act="like" aria-label="点赞" title="点赞" aria-pressed="${dmList.liked.has(d.id)}">${DM_ICONS.like}</button><button type="button" data-act="copy" aria-label="复制" title="复制">${DM_ICONS.copy}</button><button type="button" data-act="report" aria-label="举报" title="举报">${DM_ICONS.report}</button>`;
+      row.append(time,text,acts);rows.push(row);}
+    body.replaceChildren(...rows);};
+  const filter=()=>{const q=search.value.trim().toLocaleLowerCase();dmList.shown=q?dmList.items.filter(d=>d.text.toLocaleLowerCase().includes(q)):dmList.items;count.textContent=q?`${dmList.shown.length} / ${dmList.items.length} 条`:`${dmList.items.length} 条`;
+    if(!dmList.shown.length){scroll.replaceChildren(Object.assign(document.createElement('div'),{className:'bs-dm-state',textContent:dmList.items.length?'没有找到这条弹幕':'这个视频还没有弹幕'}));return;}draw();};
+  scroll.addEventListener('scroll',()=>{if(scroll.firstElementChild?.classList.contains('bs-dm-body'))draw();},{passive:true});search.addEventListener('input',()=>{scroll.scrollTop=0;filter();});
+  scroll.addEventListener('click',e=>{const row=e.target.closest('.bs-dm-row');if(!row)return;const d=dmList.shown[Number(row.dataset.index)];if(!d)return;const act=e.target.closest('[data-act]')?.dataset.act;
+    if(!act){const v=playbackVideo();if(v){v.currentTime=Math.max(0,d.time-.3);}return;}
+    if(act==='copy'){navigator.clipboard?.writeText(d.text).then(()=>toast('已复制弹幕'),()=>toast('复制失败'));return;}
+    if(!dmCsrf()){toast(act==='like'?'登录后才能点赞弹幕':'登录后才能举报弹幕');return;}
+    if(!d.id){toast('这条弹幕没有编号，没法'+(act==='like'?'点赞':'举报'));return;}
+    if(act==='like')likeDanmaku(d,e.target.closest('[data-act]'));else openDanmakuReport(panel,d);});
+  const ready=()=>{if(!panel.isConnected)return;filter();const v=playbackVideo();if(v&&!search.value){const i=dmList.shown.findIndex(d=>d.time>=v.currentTime);if(i>3)scroll.scrollTop=(i-3)*ROW;draw();}};
+  if(dmList.key===currentVideoLink()&&dmList.items.length&&!dmList.loading)ready();
+  else loadDanmakuList().then(ready,err=>{if(!panel.isConnected)return;count.textContent='读取失败';scroll.replaceChildren(Object.assign(document.createElement('div'),{className:'bs-dm-state',textContent:'弹幕读取失败：'+(err?.message||'网络错误')}));});
+  search.focus({preventScroll:true});
+}
+async function likeDanmaku(d,button){const on=!dmList.liked.has(d.id);button.disabled=true;
+  try{const j=await dmPost('https://api.bilibili.com/x/v2/dm/thumbup/add',{oid:dmList.cid,dmid:d.id,op:on?1:2,platform:'web_player',csrf:dmCsrf()});
+    if(j.code===0){if(on)dmList.liked.add(d.id);else dmList.liked.delete(d.id);button.setAttribute('aria-pressed',String(on));toast(on?'已点赞':'已取消点赞');}else toast((on?'点赞':'取消点赞')+'失败'+(j.message?'：'+j.message:''));
+  }catch{toast('网络错误，没有点赞成功');}finally{button.disabled=false;}}
+function openDanmakuReport(panel,d){const box=$('#bs-dm-report',panel);let reason=0;
+  box.innerHTML=`<header><strong>举报弹幕</strong><small></small><button type="button" aria-label="返回">×</button></header><p></p><div class="reasons">${DM_REPORT_REASONS.map(([v,n])=>`<button type="button" data-reason="${v}" aria-pressed="false">${n}</button>`).join('')}</div><textarea maxlength="150" placeholder="说明一下原因（选填）" hidden></textarea><div class="go"><button type="button" data-go="cancel">取消</button><button type="button" class="primary" data-go="send" disabled>举报</button></div>`;
+  $('p',box).textContent=dmTime(d.time)+'  '+d.text;box.hidden=false;const send=$('[data-go=send]',box),note=$('textarea',box);
+  box.onclick=async e=>{const r=e.target.closest('[data-reason]');if(r){reason=Number(r.dataset.reason);$$('[data-reason]',box).forEach(b=>b.setAttribute('aria-pressed',String(b===r)));note.hidden=reason!==11;send.disabled=false;return;}
+    const go=e.target.closest('[data-go],header button');if(!go)return;if(go.dataset.go!=='send'){box.hidden=true;return;}
+    send.disabled=true;try{const j=await dmPost('https://api.bilibili.com/x/dm/report/add',{cid:dmList.cid,dmid:d.id,reason,content:reason===11?note.value.trim():'',csrf:dmCsrf()});
+      if(j.code===0){toast('已举报，谢谢');box.hidden=true;}else{toast('举报失败'+(j.message?'：'+j.message:''));send.disabled=false;}}catch{toast('网络错误，没有举报成功');send.disabled=false;}};}
 function mountPlayerTools(){
-  $$('.bs-player-tool').forEach(el=>el.remove());
+  $$('.bs-player-tool').forEach(el=>el.remove());mountDanmakuList();
   if(originalView&&!originalView.video.isConnected)endOriginal();
   mountFiButton();mountSrButton();syncFiText();
 }
@@ -5913,7 +6007,7 @@ function boot(){
     if(!button)return;
     e.preventDefault();e.stopPropagation();requestDownload();
   },true);
-  window.BiliSpace={acceptExtensions,acceptDevLog,fullReadyAt,tourBackdrop,offerClipboardVideo,clipboardVideoTarget,refreshMessageUnread,acceptUpdateStatus,videoLinkCopied,pauseForTray,restoreFromTray,setPlayerVolume,acceptSearchHistory,beginNavigation,showAccountCard,hideAccountCard,surfaceRevealed,beginVideoLoading,finishVideoLoading,cancelVideoLoading,revealFade,chromeActive,chromeStep,tabShown,tabHidden,setMemoryPressure,homeBubble,ctrlHome,proxyStatus,proxyState,proxyToast(text){if(!CONTENT_VIEW)toast(text);},pluginsChanged(){if(shadow&&!$('#settings',shadow).hidden&&currentTab==='plugins')renderSettings();},
+  window.BiliSpace={toggleDanmakuList,acceptExtensions,acceptDevLog,fullReadyAt,tourBackdrop,offerClipboardVideo,clipboardVideoTarget,refreshMessageUnread,acceptUpdateStatus,videoLinkCopied,pauseForTray,restoreFromTray,setPlayerVolume,acceptSearchHistory,beginNavigation,showAccountCard,hideAccountCard,surfaceRevealed,beginVideoLoading,finishVideoLoading,cancelVideoLoading,revealFade,chromeActive,chromeStep,tabShown,tabHidden,setMemoryPressure,homeBubble,ctrlHome,proxyStatus,proxyState,proxyToast(text){if(!CONTENT_VIEW)toast(text);},pluginsChanged(){if(shadow&&!$('#settings',shadow).hidden&&currentTab==='plugins')renderSettings();},
     openSettings,closeSettings,update,markAds,requestPip,setLoading,refreshAccount,syncRoute,checkProxyRegion,
     downloaderStatus(info){
       downloaderInfo={...downloaderInfo,...(info||{})};
