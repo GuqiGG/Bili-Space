@@ -24,7 +24,7 @@ test('Windows scrolls natively by default and releases a pending animation when 
  assert.equal(wheel(),false);
 });
 
-test('wheel inertia keeps header Ctrl+wheel zoom independent, needs no Ctrl key event, and stays off on macOS',t=>{
+test('wheel inertia keeps header Ctrl+wheel zoom independent, needs no Ctrl key event, and is off by default on macOS and Linux but can be turned on there',t=>{
  const win=app({url:'https://www.bilibili.com/__bili_space_chrome__',html:'<!doctype html><html><body></body></html>',runtime:{platform:'windows',chromeHost:true},config:{onboardingSeen:true,languageChosen:true,wheelInertia:true},reduceMotion:false});
  t.after(win.close);
  const {w}=win,d=w.document,el=d.createElement('div');el.style.overflowY='auto';d.body.append(el);
@@ -37,9 +37,12 @@ test('wheel inertia keeps header Ctrl+wheel zoom independent, needs no Ctrl key 
  assert.equal(frames,0);
  assert.equal(wheel(),true);
  assert.equal(frames,1);
- const mac=app({runtime:{platform:'macos'},config:{wheelInertia:true},reduceMotion:false});
+ for(const platform of ['macos','linux']){const other=app({runtime:{platform},config:{},reduceMotion:false});t.after(other.close);
+  assert.ok(other.w.document.querySelector('#bili-space-root').shadowRoot.querySelector('#pref-wheelInertia'),platform);
+  const e=new other.w.WheelEvent('wheel',{deltaY:96,bubbles:true,cancelable:true});other.w.document.body.dispatchEvent(e);assert.equal(e.defaultPrevented,false,platform);}
+ const mac=app({runtime:{platform:'macos'},config:{wheelInertia:false},reduceMotion:false});
  t.after(mac.close);
- assert.equal(mac.w.document.querySelector('#bili-space-root').shadowRoot.querySelector('#pref-wheelInertia'),null);
+ assert.ok(mac.w.document.querySelector('#bili-space-root').shadowRoot.querySelector('#pref-wheelInertia'));
  const plain=new mac.w.WheelEvent('wheel',{deltaY:96,bubbles:true,cancelable:true});mac.w.document.body.dispatchEvent(plain);
  assert.equal(plain.defaultPrevented,false);
 });
