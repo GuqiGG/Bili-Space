@@ -146,3 +146,12 @@ test('the home filter button sits with upload and settings, edits the common rul
   assert(a.messages.some(m=>m.type==='config'&&m.value?.feedMinPlay===10000));assert.equal(button.dataset.on,'true');
   panel.querySelector('[data-feed-reset]').click();assert(a.messages.some(m=>m.type==='config'&&m.value?.feedMinPlay===0));assert.equal(button.dataset.on,'false');
 });
+test('every setting row has its own place in the regrouped settings and nothing falls into 通用 · 其他',async t=>{
+  const a=app({url:'https://www.bilibili.com/__bili_space_chrome__',html:'<!doctype html><html><body></body></html>',runtime:{chromeHost:true,platform:'windows'},config:{onboardingSeen:true,languageChosen:true}});t.after(a.close);
+  const s=a.w.document.querySelector('#bili-space-root').shadowRoot;a.w.BiliSpace.openSettings();
+  const seen=new Map();
+  for(const b of s.querySelectorAll('.tabs button[data-tab]')){b.click();
+    for(const g of s.querySelectorAll('#tab-content .set-group')){assert.notEqual(g.querySelector('h3').textContent,'其他',b.dataset.tab+' has rows nobody placed');
+      for(const el of g.querySelectorAll('.set-card>*')){const k=el.querySelector('[data-pref]')?.dataset.pref;if(!k)continue;assert(!seen.has(k),k+' shown twice: '+seen.get(k)+' and '+b.dataset.tab);seen.set(k,b.dataset.tab);}}}
+  for(const [k,page] of [['wallpaperDim','home'],['swipeBorderless','home'],['commentTree','video'],['videoDock','video'],['feedMinPlay','clean'],['taskGroup','window'],['showChannels','header']])assert.equal(seen.get(k),page,k);
+});
