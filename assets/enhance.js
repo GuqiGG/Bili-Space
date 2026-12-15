@@ -2189,20 +2189,24 @@ function installWheelInertia(){
 
 const SETTINGS_CSS=`
 /* 设置面板（0.99.3 重排）：侧栏分组 + 分组卡片，仿系统设置。放在最后，盖过上面历次叠加的旧样式 */
-:host .scrim#settings .dialog{grid-template-columns:calc(232px * var(--bs-settings-zoom,1)) minmax(0,1fr);border-radius:18px;overflow:hidden}
-:host .scrim#settings .dialog aside{display:flex;flex-direction:column;gap:0;padding:22px 12px 14px;background:color-mix(in srgb,var(--panel) 92%,var(--bg));border-right:1px solid var(--line);min-height:0}
+:host .scrim#settings .dialog{grid-template-columns:calc(232px * var(--bs-settings-zoom,1)) minmax(0,1fr);border-radius:18px;overflow:hidden;border:0!important;box-shadow:0 30px 90px #0000008c,0 8px 24px #00000040!important}
+:host([data-theme=light]) .scrim#settings .dialog{box-shadow:0 30px 90px #0000002e,0 8px 24px #0000001a!important}
+:host .scrim#settings .dialog aside{display:flex;flex-direction:column;gap:0;padding:22px 12px 14px;background:color-mix(in srgb,var(--panel) 92%,var(--bg));border:0;box-shadow:inset -12px 0 24px -22px #00000059;min-height:0}
 :host .scrim#settings .dialog aside h1{font-size:18px;font-weight:600;letter-spacing:-.2px;margin:0 8px 14px}
 :host .scrim#settings #settings-query{margin:0 4px 6px;width:auto;height:34px;box-sizing:border-box;border-radius:9px;padding:0 12px;font-size:13px}
-:host .scrim#settings .tabs{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 2px 8px;margin:0;scrollbar-width:none}
+:host .scrim#settings .tabs{position:relative;display:block;flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 2px 8px;margin:0;scrollbar-width:none}
+/* 选中的底色是一块单独的板子，切换分页时滑过去 */
+:host .scrim#settings .tab-pill{position:absolute;top:0;left:2px;right:2px;z-index:0;border-radius:8px;background:color-mix(in srgb,var(--accent) 16%,transparent);pointer-events:none;transition:transform 380ms cubic-bezier(.32,.72,0,1),height 380ms cubic-bezier(.32,.72,0,1)}
 :host .scrim#settings .tab-section{margin:16px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.3px;color:var(--muted);opacity:.85}
 :host .scrim#settings .tab-section:first-child{margin-top:6px}
-:host .scrim#settings .tabs button{display:flex;align-items:center;gap:10px;width:100%;height:34px;margin:1px 0;padding:0 10px;border-radius:8px;font-size:13.5px;color:var(--ink);background:none}
+:host .scrim#settings .tabs button{display:flex;align-items:center;gap:10px;width:100%;height:34px;margin:1px 0;padding:0 10px;border-radius:8px;font-size:13.5px;color:var(--ink);background:none;position:relative;z-index:1;transition:color 200ms cubic-bezier(.32,.72,0,1)}
 :host .scrim#settings .tabs button svg{width:18px;height:18px;flex:none;color:var(--muted)}
 :host .scrim#settings .tabs button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
-:host .scrim#settings .tabs button[aria-selected=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:600}
+:host .scrim#settings .tabs button[aria-selected=true]{background:none;color:var(--accent);font-weight:600}
+:host .scrim#settings .tabs:not(:has(.tab-pill)) button[aria-selected=true]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 :host .scrim#settings .tabs button[aria-selected=true] svg{color:var(--accent)}
 :host .scrim#settings .tabs button[hidden]{display:none}
-:host .scrim#settings .aside-footer{flex:none;margin:8px 10px 0;padding-top:10px;border-top:1px solid var(--line);font-size:11px;line-height:1.6;color:var(--muted)}
+:host .scrim#settings .aside-footer{flex:none;margin:8px 10px 0;padding-top:10px;border:0;font-size:11px;line-height:1.6;color:var(--muted)}
 :host .scrim#settings .aside-footer b{display:block;color:var(--ink);font-weight:600}
 :host .scrim#settings .dialog main{padding:26px 34px 22px;overflow-y:auto;min-height:0}
 :host .scrim#settings #tab-content{max-width:720px}
@@ -2210,10 +2214,11 @@ const SETTINGS_CSS=`
 :host .scrim#settings #tab-content>p.subtitle{margin:-10px 0 18px;font-size:12.5px;line-height:1.7;color:var(--muted);max-width:none}
 :host .scrim#settings .set-group{margin:0 0 22px}
 :host .scrim#settings .set-group>h3{margin:0 4px 8px;font-size:12px;font-weight:600;letter-spacing:.2px;color:var(--muted)}
-:host .scrim#settings .set-card{border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--panel) 70%,var(--bg));overflow:hidden}
+:host .scrim#settings .set-card{border:0!important;border-radius:12px;background:color-mix(in srgb,var(--panel) 70%,var(--bg));box-shadow:0 1px 2px #00000033,0 8px 24px #00000038;overflow:hidden}
+:host([data-theme=light]) .scrim#settings .set-card{background:var(--bg);box-shadow:0 1px 2px #0000000f,0 6px 20px #0000000f}
 :host .scrim#settings .set-card>*{margin:0}
 :host .scrim#settings .set-card>.row,:host .scrim#settings #tab-content>.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:50px;padding:10px 16px;border:0;box-sizing:border-box}
-:host .scrim#settings .set-card>*+*{border-top:1px solid var(--line)!important}
+:host .scrim#settings .set-card>*+*{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)!important} /* 卡片里行与行之间的分隔，不是外框 */
 :host .scrim#settings #tab-content>.row+.row{border-top:1px solid var(--line)}
 :host .scrim#settings .row>label,:host .scrim#settings .row>span:first-child{font-size:13.5px;line-height:1.4;color:var(--ink);font-weight:500}
 :host .scrim#settings .row .hint{display:block;margin:2px 0 0;font-size:12px;line-height:1.5;font-weight:400;color:var(--muted);max-width:430px}
@@ -2224,7 +2229,7 @@ const SETTINGS_CSS=`
 :host .scrim#settings .set-card>.row.block-list{align-items:flex-start;padding-block:12px}
 :host .scrim#settings main>.actions{margin:6px 0 0;padding:0;justify-content:flex-start;max-width:720px}
 :host .scrim#settings #dismiss{top:20px;right:20px}
-@media(max-width:760px){:host .scrim#settings .dialog{grid-template-columns:minmax(0,1fr);border-radius:0}:host .scrim#settings .dialog aside{border-right:0;border-bottom:1px solid var(--line);padding:12px}:host .scrim#settings .tabs{display:flex;gap:4px;overflow-x:auto}:host .scrim#settings .tab-section,:host .scrim#settings .aside-footer{display:none}:host .scrim#settings .tabs button{width:auto;white-space:nowrap}:host .scrim#settings .dialog main{padding:20px 16px}}
+@media(max-width:760px){:host .scrim#settings .dialog{grid-template-columns:minmax(0,1fr);border-radius:0}:host .scrim#settings .dialog aside{box-shadow:0 8px 20px -14px #0006;padding:12px}:host .scrim#settings .tab-pill{display:none}:host .scrim#settings .tabs{display:flex;gap:4px;overflow-x:auto}:host .scrim#settings .tab-section,:host .scrim#settings .aside-footer{display:none}:host .scrim#settings .tabs button{width:auto;white-space:nowrap}:host .scrim#settings .dialog main{padding:20px 16px}}
 `;
 const pageCss = `
 /* B 站顶栏「投稿」弹窗里的第三方创作入口（花生、updream） */
@@ -4123,6 +4128,18 @@ function organizeSettings(panel,tab=currentTab){
   const order=SETTING_LAYOUT[tab][g][1],rank=el=>{const i=order.indexOf(settingKey(el));return i<0?order.length:i;};buckets[g].sort((x,y)=>rank(x)-rank(y));
   group.className='set-group';head.textContent=title;card.className='set-card';card.append(...buckets[g]);group.append(head,card);panel.append(group);});
 }
+// 切换分页：侧栏的选中底色滑到新的一项，内容淡入并往上移一点；设置关着或者减少动态效果时直接到位
+let settingsShownTab='';
+function animateSettingsTab(panel){
+  const box=$('.tabs',shadow),selected=$('.tabs button[aria-selected=true]',shadow),dialog=$('#settings',shadow);if(!box||!selected)return;
+  let pill=$('.tab-pill',box);if(!pill){pill=document.createElement('i');pill.className='tab-pill';pill.setAttribute('aria-hidden','true');box.prepend(pill);}
+  if(dialog?.hidden||!selected.offsetHeight){pill.style.height='';settingsShownTab='';return;}
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,jump=reduce||!pill.style.height;
+  if(jump)pill.style.transition='none';pill.style.height=selected.offsetHeight+'px';pill.style.transform=`translateY(${selected.offsetTop}px)`;
+  if(jump){void pill.offsetHeight;pill.style.transition='';}
+  if(settingsShownTab&&settingsShownTab!==currentTab&&!reduce&&panel.animate)panel.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.32,.72,0,1)'});
+  settingsShownTab=currentTab;
+}
 function renderSettings(){
   if(!shadow)return;
   // In a docked video the header has its own settings view. Build a local dialog only if opened.
@@ -4146,6 +4163,7 @@ function renderSettings(){
   const devTab=$('.tabs button[data-tab=developer]',shadow);if(devTab)devTab.hidden=!PREFS.devMode;if(currentTab==='developer'&&!PREFS.devMode)currentTab='about';
   if(currentTab==='developer'){native('dev',{action:'log'});clearInterval(devLogTimer);devLogTimer=setInterval(()=>{if(currentTab!=='developer'||$('#settings',shadow)?.hidden){clearInterval(devLogTimer);return;}if($('#dev-log-auto',shadow)?.checked)native('dev',{action:'log'});},1500);}
   $$('.tabs button',shadow).forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.tab===currentTab));b.tabIndex=b.dataset.tab===currentTab?0:-1;});
+  animateSettingsTab(panel);
   $$('select[data-pref]',panel).forEach(s=>s.value=String(PREFS[s.dataset.pref]));
   const nodeSelect=$('#proxy-node',panel);if(nodeSelect)fillProxyNodes(nodeSelect);
   const gs=$('#gpu-status',panel);if(gs)gs.textContent=status;
