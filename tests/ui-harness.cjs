@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 const {JSDOM,VirtualConsole}=require('jsdom');
-const initial={theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,btr:true,font:true,zoom:100,srMode:'off',srScale:2};
+const initial={onboarding10Seen:true,theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,btr:true,font:true,zoom:100,srMode:'off',srScale:2};
 function app({url='https://www.bilibili.com/',source='assets/enhance.js',bridgeSource='assets/bridge.js',html,config={},loggedIn=false,reduceMotion=true,officialHistory=[],runtime,homeBlocker=false,fetchImpl,before}={}){
  const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
  const dom=new JSDOM(html||fs.readFileSync('assets/fixture.html','utf8'),{url,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc});

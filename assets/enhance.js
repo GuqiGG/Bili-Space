@@ -3,7 +3,7 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:60,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:60,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
@@ -2188,6 +2188,21 @@ function installWheelInertia(){
 }
 
 const SETTINGS_CSS=`
+:host .ob-card{border:0!important;box-shadow:0 30px 90px #0000008c,0 8px 24px #00000040!important}
+:host([data-theme=light]) .ob-card{box-shadow:0 30px 90px #0000002e,0 8px 24px #0000001a!important}
+:host .ob-ghost{border:0!important;background:color-mix(in srgb,var(--field) 70%,transparent)!important;box-shadow:0 1px 2px #00000029}
+:host .ob-frame{border:0!important;box-shadow:0 1px 2px #00000033,0 10px 28px #00000040}
+:host .ob-chip{border:0!important;background:color-mix(in srgb,var(--field) 55%,transparent)!important;box-shadow:0 1px 2px #0000002e,0 6px 16px #00000024}
+:host .ob-chip[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,transparent)!important;color:var(--accent)!important}
+:host .ob-choice{border:0!important;background:color-mix(in srgb,var(--field) 55%,transparent)!important;box-shadow:0 1px 2px #0000002e,0 8px 22px #00000026}
+:host .ob-choice[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;box-shadow:0 1px 2px #0000002e,0 8px 22px color-mix(in srgb,var(--accent) 22%,transparent)}
+:host .ob-choice[aria-pressed=true] .ob-choice-label{color:var(--accent)}
+:host .ob-art{display:grid;place-items:center;width:100%;aspect-ratio:3/2;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+:host .ob-art svg{width:78%;height:auto;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+:host .ob-art svg .f{fill:color-mix(in srgb,var(--accent) 30%,transparent);stroke:var(--accent)}
+:host .ob-art svg .a{stroke:var(--accent)}
+:host .ob-choice[aria-pressed=true] .ob-art svg{stroke:color-mix(in srgb,var(--accent) 70%,var(--muted))}
+
 /* 设置面板（0.99.3 重排）：侧栏分组 + 分组卡片，仿系统设置。放在最后，盖过上面历次叠加的旧样式 */
 :host .scrim#settings .dialog{grid-template-columns:calc(232px * var(--bs-settings-zoom,1)) minmax(0,1fr);border-radius:18px;overflow:hidden;border:0!important;box-shadow:0 30px 90px #0000008c,0 8px 24px #00000040!important}
 :host([data-theme=light]) .scrim#settings .dialog{box-shadow:0 30px 90px #0000002e,0 8px 24px #0000001a!important}
@@ -2730,7 +2745,7 @@ function showResetConfirmation(){
   layer.innerHTML='<section class="update-notice" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-description"><h2 id="reset-confirm-title">恢复默认设置？</h2><p id="reset-confirm-description">将重置主题、布局与播放偏好。</p><div class="actions"><button type="button" id="reset-confirm-cancel" class="link">取消</button><button type="button" id="reset-confirm-apply" class="update-primary">恢复默认</button></div></section>';
   const close=()=>{layer.remove();previous?.focus?.();};
   $('#reset-confirm-cancel',layer).onclick=close;
-  $('#reset-confirm-apply',layer).onclick=()=>{if(!layer.isConnected)return;close();update({...DEFAULTS,categorySelection:DEFAULTS.categorySelection.slice(),onboardingSeen:true,whatsNewSeen:PREFS.whatsNewSeen});window.BiliCommunity44?.resetSettings();toast('已恢复默认设置');};
+  $('#reset-confirm-apply',layer).onclick=()=>{if(!layer.isConnected)return;close();update({...DEFAULTS,categorySelection:DEFAULTS.categorySelection.slice(),onboardingSeen:true,onboarding10Seen:true,whatsNewSeen:PREFS.whatsNewSeen});window.BiliCommunity44?.resetSettings();toast('已恢复默认设置');};
   layer.addEventListener('click',event=>{if(event.target===layer)close();});
   layer.addEventListener('keydown',event=>{
     if(event.isComposing)return;
@@ -2762,7 +2777,8 @@ const ONBOARDING_SHOTS=[
   ['current-home.webp','全新的首页','顶栏、分区和推荐流重新设计，切换和展开都更跟手'],
   ['player.webp','专注的视频页','播放器、弹幕和推荐排得更清楚，看视频不被打扰'],
   ['pip.webp','画中画','缩成小窗边看边做别的事，弹幕也一起跟着'],
-  ['customize.webp','可以自己定的外观','主题、强调色、字号、顶栏项目，都能按你的习惯来']
+  ['settings-1.0.webp','重新排过的设置','按用途分好组，每一页分成几张卡片，找起来更快'],
+  ['danmaku-list.webp','弹幕列表','看这个视频的全部弹幕，搜索、跳转、点赞都在这里']
 ];
 const ONBOARDING_ACCENTS=[['#fb7299','B站粉'],['#00aeec','天蓝'],['#20b486','青绿'],['#8b6cf5','藕紫'],['#ff8a3d','橘橙'],['#e5484d','朱红']];
 let onboardingTimer,onboardingTries=0;
@@ -2773,10 +2789,12 @@ function tourBackdrop(on){if(CHROME_VIEW)return;const html=document.documentElem
   if(!html.classList.contains('bs-tour-blur'))return;html.classList.remove('bs-tour-blur');
   // An explicit animation, so the blur always runs down rather than snapping off.
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body)document.body.animate([{filter:'blur(26px) saturate(1.15) brightness(.78)'},{filter:'blur(0px) saturate(1) brightness(1)'}],{duration:1100,easing:'cubic-bezier(.32,.72,0,1)'});}
+// 1.0 的大翻新：以前看过引导的老用户也再看一次（onboarding10Seen），里面加上了大翻新之后才有的选项
+const onboardingDone=()=>!!PREFS.onboardingSeen&&!!PREFS.onboarding10Seen;
 function scheduleOnboarding(delay=900){
-  if(PREFS.onboardingSeen||CONTENT_VIEW||typeof RUNTIME==='undefined')return;
+  if(onboardingDone()||CONTENT_VIEW||typeof RUNTIME==='undefined')return;
   clearTimeout(onboardingTimer);onboardingTimer=setTimeout(()=>{
-    if(PREFS.onboardingSeen||!shadow||$('#onboarding',shadow))return;
+    if(onboardingDone()||!shadow||$('#onboarding',shadow))return;
     const page=String((CHROME_VIEW?chromeLocation:location.href)||'');
     const busy=!PREFS.languageChosen||$('#language-pick',shadow)||document.visibilityState!=='visible'||!/^https:\/\/[^/]*bilibili\.com\//.test(page)||$('#update-notice',shadow)||$('#settings:not([hidden])',shadow);
     if(busy){if(++onboardingTries<300)scheduleOnboarding(1000);return;}
@@ -2848,7 +2866,7 @@ function scheduleWhatsNew(delay=1200){
   clearTimeout(whatsNewTimer);whatsNewTimer=setTimeout(async()=>{
     if(PREFS.whatsNewSeen===APP_META.version||!shadow||$('#whats-new',shadow))return;
     const page=String((CHROME_VIEW?chromeLocation:location.href)||'');
-    const busy=!PREFS.languageChosen||$('#language-pick',shadow)||!PREFS.onboardingSeen||$('#onboarding',shadow)||document.visibilityState!=='visible'||!/^https:\/\/[^/]*bilibili\.com\//.test(page)||$('#update-notice',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow);
+    const busy=!PREFS.languageChosen||$('#language-pick',shadow)||!onboardingDone()||$('#onboarding',shadow)||document.visibilityState!=='visible'||!/^https:\/\/[^/]*bilibili\.com\//.test(page)||$('#update-notice',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow);
     if(busy){if(++whatsNewTries<300)scheduleWhatsNew(1000);return;}
     const data=await loadWhatsNew();
     // 读不到或版本对不上（还是旧文件）：这次先不弹，也不记成已读，过一会儿再试；只有这版确实没有公告内容才记成已读
@@ -2944,7 +2962,7 @@ function pendingNews(){const seen=new Set(Array.isArray(PREFS.newsSeen)?PREFS.ne
 function scheduleNews(delay=1500){
   clearTimeout(newsTimer);newsTimer=setTimeout(()=>{
     const item=pendingNews();if(!item||!shadow||$('#news-card',shadow))return;
-    if(!PREFS.languageChosen||$('#language-pick',shadow)||!PREFS.onboardingSeen||$('#onboarding',shadow)||$('#whats-new',shadow)||$('#share-card',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow)||document.visibilityState!=='visible'){scheduleNews(3000);return;}
+    if(!PREFS.languageChosen||$('#language-pick',shadow)||!onboardingDone()||$('#onboarding',shadow)||$('#whats-new',shadow)||$('#share-card',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow)||document.visibilityState!=='visible'){scheduleNews(3000);return;}
     showNews(item);
   },delay);
 }
@@ -3946,6 +3964,37 @@ async function cdnTest(){
   toast(ok.length?`测速完成，最快的是 ${CDN_NODES.find(n=>n[0]===ok[0][0])[1]}（${ok[0][1]} ms）`:'所有节点都没有响应');
   return results;
 }
+
+// 引导里 1.0 新加的几页：大翻新（0.1.62）之后才有的功能。插图是线条画，跟着强调色
+const OB_ART={
+ dock:'<svg viewBox="0 0 96 64"><rect x="4" y="6" width="88" height="52" rx="6"/><rect x="10" y="13" width="54" height="38" rx="3" class="f"/><rect x="70" y="13" width="16" height="10" rx="2"/><rect x="70" y="27" width="16" height="10" rx="2"/><rect x="70" y="41" width="16" height="10" rx="2"/></svg>',
+ inline:'<svg viewBox="0 0 96 64"><rect x="4" y="6" width="88" height="52" rx="6"/><rect x="12" y="13" width="72" height="30" rx="3" class="f"/><path d="M12 50h44M12 55h28"/></svg>',
+ tree:'<svg viewBox="0 0 96 64"><circle cx="14" cy="12" r="5" class="f"/><path d="M24 10h50M24 15h34"/><path d="M14 18v30M14 30q0 4 4 4h8M14 48q0 4 4 4h8"/><circle cx="32" cy="34" r="4"/><path d="M40 32h40M40 36h24"/><circle cx="32" cy="52" r="4"/><path d="M40 50h36M40 54h20"/></svg>',
+ flat:'<svg viewBox="0 0 96 64"><circle cx="14" cy="12" r="5" class="f"/><path d="M24 10h50M24 15h34"/><circle cx="14" cy="32" r="5"/><path d="M24 30h50M24 35h30"/><circle cx="14" cy="52" r="5"/><path d="M24 50h44M24 55h26"/></svg>',
+ fast:'<svg viewBox="0 0 96 64"><rect x="14" y="8" width="68" height="40" rx="5"/><path d="m42 19 15 9-15 9Z" class="f"/><path d="M26 56h44"/><path d="M26 56h30" class="a"/></svg>',
+ slow:'<svg viewBox="0 0 96 64"><rect x="14" y="8" width="68" height="40" rx="5"/><circle cx="48" cy="28" r="9"/><path d="M48 22v6l4 3"/><path d="M26 56h44"/></svg>',
+ skip:'<svg viewBox="0 0 96 64"><path d="M8 40h80"/><path d="M34 40h28" class="a"/><path d="M34 26q14-14 28 0" class="a"/><path d="m58 21 4 5-6 1" class="a"/><circle cx="20" cy="40" r="4" class="f"/></svg>',
+ keep:'<svg viewBox="0 0 96 64"><path d="M8 40h80"/><path d="M34 40h28" class="a"/><circle cx="20" cy="40" r="4" class="f"/></svg>',
+ light:'<svg viewBox="0 0 96 64"><rect x="10" y="10" width="20" height="44" rx="3" class="f"/><rect x="38" y="10" width="20" height="44" rx="3"/><rect x="66" y="10" width="20" height="44" rx="3"/></svg>',
+ many:'<svg viewBox="0 0 96 64"><rect x="8" y="10" width="14" height="44" rx="3" class="f"/><rect x="26" y="10" width="14" height="44" rx="3" class="f"/><rect x="44" y="10" width="14" height="44" rx="3" class="f"/><rect x="62" y="10" width="14" height="44" rx="3"/><rect x="80" y="10" width="8" height="44" rx="3"/></svg>'};
+const obArt=name=>`<i class="ob-art">${OB_ART[name]}</i>`;
+function ONBOARDING_NEW_PAGES(choice,copy){
+  const pick=(key,value,label,art)=>choice('data-pref-choice',`${key}:${JSON.stringify(value)}`,PREFS[key]===value,obArt(art),label);
+  const windows=NATIVE_PLATFORM==='windows',pages=[];
+  if(windows)pages.push(copy('视频坞','点开的视频放在哪','放进视频坞，可以边看边逛，在几个视频之间切换；也可以像网页版一样，直接在当前页面播放。')+
+    `<div class="ob-visual ob-choices ob-two">${pick('videoDock',true,'放进视频坞','dock')}${pick('videoDock',false,'在当前页面播放','inline')}</div>`);
+  pages.push(copy('评论树','回复要不要排成树','评论树把每条回复放到它回复的那条下面，往里缩一级，用线连起来，能看出谁在回复谁。')+
+    `<div class="ob-visual ob-choices ob-two">${pick('commentTree',true,'评论树','tree')}${pick('commentTree',false,'平铺一列','flat')}</div>`);
+  pages.push(copy('推荐','首页推荐筛一遍','点一下打开或关掉。更多条件，比如最低播放量和屏蔽词，在首页左下角的过滤按钮里。')+
+    `<div class="ob-visual ob-chips">${[['feedOnlyFollow','只看关注'],['feedHideWatched','不推荐看过的'],['watchedBadge','标记看过的视频']].map(([key,label])=>`<button type="button" class="ob-chip" data-pref-toggle="${key}" aria-pressed="${key==='watchedBadge'?PREFS[key]!==false:!!PREFS[key]}">${label}</button>`).join('')}</div>`);
+  if(windows)pages.push(copy('首页预加载','鼠标停一下就先打开','鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量。')+
+    `<div class="ob-visual ob-choices ob-two">${pick('homePreload',true,'先打开','fast')}${pick('homePreload',false,'点了再打开','slow')}</div>`);
+  pages.push(copy('跳过恰饭','自动跳过广告片段','播到 UP 主的恰饭片段时自动跳过，跳过后可以点「撤销」看回去。只发送视频编号哈希的前 4 位。')+
+    `<div class="ob-visual ob-choices ob-two">${pick('sponsorCommunityLookup',true,'自动跳过','skip')}${pick('sponsorCommunityLookup',false,'照常播放','keep')}</div>`);
+  if(windows)pages.push(copy('省内存','内存紧的话省着用','不提前准备视频页，最多同时留下 3 个视频，所以打开视频会慢一点。')+
+    `<div class="ob-visual ob-choices ob-two">${pick('memorySaver',true,'省内存','light')}${pick('memorySaver',false,'打开更快','many')}</div>`);
+  return pages;
+}
 function showOnboarding(){
   const renewed=!(typeof RUNTIME!=='undefined'&&RUNTIME.firstRun);
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches,EASE='cubic-bezier(.32,.72,0,1)';
@@ -3955,9 +4004,9 @@ function showOnboarding(){
   const choice=(attr,value,pressed,inner,label)=>`<button type="button" class="ob-choice" ${attr}="${value}" aria-pressed="${pressed}">${inner}<span class="ob-choice-label">${label}</span></button>`;
   const copy=(eyebrow,title,body,extra='')=>`<div class="ob-copy"><p class="ob-eyebrow">${eyebrow}</p><h2>${title}</h2><p class="ob-body">${body}</p>${extra}</div>`;
   const pages=[
-    copy(renewed?APP_META.version+' · 大翻新':'欢迎',renewed?'Bili-Space 大翻新':'欢迎使用 Bili-Space',
-      renewed?'顶栏、动画和设置都重新做了一遍。先看看有哪些变化，再一项一项把常用的设好。':'一个更安静、更顺手的 B 站桌面客户端。花半分钟，把它调成你喜欢的样子。',
-      renewed?`<ul class="ob-points"><li>重做的顶栏和更跟手的动画</li><li>设置界面字号可以随意拖动</li><li>插件可以加按钮、面板，甚至接入 AI</li></ul>`:'')+
+    copy(renewed?APP_META.version+' · 大翻新':'欢迎',renewed?'Bili-Space 1.0':'欢迎使用 Bili-Space',
+      renewed?'1.0 来了。设置重新排了一遍，又多了评论树、弹幕列表和首页过滤。先看看有哪些变化，再把新加的几项一起设好。':'一个更安静、更顺手的 B 站桌面客户端。花半分钟，把它调成你喜欢的样子。',
+      renewed?`<ul class="ob-points"><li>设置按用途重新分组，找起来更快</li><li>评论树和弹幕列表，回复和弹幕都看得更清楚</li><li>首页推荐可以按关注、播放量和时长筛</li></ul>`:'')+
     `<figure class="ob-gallery ob-visual"><div class="ob-frame">${ONBOARDING_SHOTS.map(([f,t],i)=>`<img src="${onboardingAsset(f)}" alt="${t}" decoding="async" class="${i?'':'ob-on'}">`).join('')}</div>
      <figcaption><b>${ONBOARDING_SHOTS[0][1]}</b><span>${ONBOARDING_SHOTS[0][2]}</span></figcaption>
      <div class="ob-dots" role="tablist" aria-label="界面展示">${ONBOARDING_SHOTS.map(([,t],i)=>`<button type="button" role="tab" aria-label="${t}" aria-selected="${!i}" data-shot="${i}"></button>`).join('')}</div></figure>`,
@@ -3984,10 +4033,11 @@ function showOnboarding(){
     `<div class="ob-visual ob-choices ob-two">${choice('data-pref-choice','hideAds:true',PREFS.hideAds!==false,'<i class="ob-icon">✓</i>','屏蔽广告')}${choice('data-pref-choice','hideAds:false',PREFS.hideAds===false,'<i class="ob-icon ob-muted">—</i>','保留原样')}</div>`,
     copy('声音','让每个视频音量差不多','声音平衡会把特别响和特别小声的视频拉到接近的音量，切换视频不用再调音量。')+
     `<div class="ob-visual ob-choices ob-two">${choice('data-pref-choice','soundBalance:true',PREFS.soundBalance!==false,'<i class="ob-wave ob-even"><b></b><b></b><b></b><b></b><b></b></i>','开启平衡')}${choice('data-pref-choice','soundBalance:false',PREFS.soundBalance===false,'<i class="ob-wave"><b></b><b></b><b></b><b></b><b></b></i>','保持原声')}</div>`,
+    ...ONBOARDING_NEW_PAGES(choice,copy),
     copy('关闭窗口','点关闭按钮时','最小化到托盘可以继续在后台收到消息和更新；直接退出会完全关掉客户端。')+
     `<div class="ob-visual ob-choices ob-two">${choice('data-pref-choice','closeAction:=tray',PREFS.closeAction!=='exit','<i class="ob-icon">⌄</i>','最小化到托盘')}${choice('data-pref-choice','closeAction:=exit',PREFS.closeAction==='exit','<i class="ob-icon">×</i>','直接退出')}</div>`,
     `<div class="ob-copy ob-center"><div class="ob-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p class="ob-eyebrow">完成</p><h2>一切就绪</h2>
-     <p class="ob-body">更多外观、顶栏、首页和播放的选项，都在「个性化」里等你慢慢调。</p></div>`
+     <p class="ob-body">更多选项都在设置里，按外观、首页、播放、视频页分好了组，慢慢调。</p></div>`
   ];
   const last=pages.length-1;
   card.innerHTML=`<div class="ob-progress" aria-hidden="true">${pages.map(()=>'<i></i>').join('')}</div>
@@ -4003,7 +4053,7 @@ function showOnboarding(){
   dots.forEach(d=>d.addEventListener('click',()=>{showShot(Number(d.dataset.shot));play();}));
   const gallery=$('.ob-gallery',card);gallery.addEventListener('pointerenter',()=>clearInterval(cycle));gallery.addEventListener('pointerleave',play);play();
   const render=()=>{bars.forEach((b,i)=>b.classList.toggle('ob-done',i<=step));back.hidden=step===0;skip.hidden=step===last;finish.hidden=step!==last;
-    next.textContent=step===0?'开始设置':step===last?'打开个性化':'下一步';card.setAttribute('aria-label',$('h2',steps[step])?.textContent||'');};
+    next.textContent=step===0?'开始设置':step===last?'打开设置':'下一步';card.setAttribute('aria-label',$('h2',steps[step])?.textContent||'');};
   // One page out, the next in: they slide a little in the reading direction and cross-fade; the new page's copy and
   // visual arrive a beat apart. Only transform and opacity move. A new turn finishes the previous one at once.
   const go=to=>{
@@ -4021,7 +4071,7 @@ function showOnboarding(){
     into.focus({preventScroll:true});
   };
   let closed=false;
-  const close=openPersonal=>{if(closed)return;closed=true;clearInterval(cycle);update({onboardingSeen:true});scheduleWhatsNew(1600);native('tour-backdrop',{on:false});
+  const close=openPersonal=>{if(closed)return;closed=true;clearInterval(cycle);update({onboardingSeen:true,onboarding10Seen:true});scheduleWhatsNew(1600);native('tour-backdrop',{on:false});
     const done=()=>{layer.remove();if(openPersonal){currentTab='appearance';openSettings();}else previous?.focus?.();};
     // The card leaves first; the veil over the client then lifts slowly while the page behind un-blurs.
     if(still)done();else{card.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px) scale(.96)'}],{duration:260,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});layer.animate([{opacity:1},{opacity:0}],{duration:900,delay:120,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'}).onfinish=done;}};

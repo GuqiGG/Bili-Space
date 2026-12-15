@@ -155,3 +155,15 @@ test('every setting row has its own place in the regrouped settings and nothing 
       for(const el of g.querySelectorAll('.set-card>*')){const k=el.querySelector('[data-pref]')?.dataset.pref;if(!k)continue;assert(!seen.has(k),k+' shown twice: '+seen.get(k)+' and '+b.dataset.tab);seen.set(k,b.dataset.tab);}}}
   for(const [k,page] of [['wallpaperDim','home'],['swipeBorderless','home'],['commentTree','video'],['videoDock','video'],['feedMinPlay','clean'],['taskGroup','window'],['showChannels','header']])assert.equal(seen.get(k),page,k);
 });
+test('1.0 shows the 大翻新 tour once more to people who saw the old one, with the options added since',async t=>{
+  const a=app({url:'https://www.bilibili.com/',html:'<!doctype html><html><body></body></html>',runtime:{platform:'windows'},config:{onboardingSeen:true,onboarding10Seen:false,languageChosen:true,commentTree:true,videoDock:true}});t.after(a.close);
+  const s=a.w.document.querySelector('#bili-space-root').shadowRoot;
+  for(let i=0;i<40&&!s.querySelector('#onboarding');i++)await new Promise(r=>setTimeout(r,100));
+  const tour=s.querySelector('#onboarding');assert(tour,'tour shown again');assert.match(tour.textContent,/Bili-Space 1\.0/);
+  const titles=[...tour.querySelectorAll('.ob-step h2')].map(h=>h.textContent);
+  for(const want of ['点开的视频放在哪','回复要不要排成树','首页推荐筛一遍','鼠标停一下就先打开','自动跳过广告片段','内存紧的话省着用'])assert(titles.includes(want),want);
+  tour.querySelector('[data-pref-choice="commentTree:false"]').click();assert.equal(a.w.BiliSpace.state.prefs.commentTree,false);
+  tour.querySelector('[data-pref-toggle=feedOnlyFollow]').click();assert.equal(a.w.BiliSpace.state.prefs.feedOnlyFollow,true);
+  tour.querySelector('[data-ob=skip]').click();await new Promise(r=>setTimeout(r,50));
+  assert.equal(a.w.BiliSpace.state.prefs.onboarding10Seen,true);assert.equal(a.w.BiliSpace.state.prefs.onboardingSeen,true);
+});
