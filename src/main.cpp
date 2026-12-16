@@ -52,6 +52,7 @@ HWND windowHandle{};
 ICoreWebView2Controller* controller{};
 ICoreWebView2* webview{};
 fs::path root, dataPath;
+bool fullWasZoomed=false; // 进全屏前窗口是不是最大化的（全屏时的缩放照它算）
 bool testing=false, pip=false, full=false,immersiveView=false,sizeFitPending=false,sizeHeld=false,lifecyclePreview=false,firstRun=true;
 // While the user drags a window edge the page is re-laid out at most every 50 ms (each relayout of a long feed is costly);
 // the header follows every step and the page catches up to the final size when the drag ends.
@@ -506,7 +507,7 @@ void watchWebViewProcessFailure(ICoreWebView2* view,const char* layer){
     if(FAILED(hr))log(std::string("WebView2 process diagnostics unavailable for ")+layer+": "+std::to_string(hr));
 }
 
-json defaults(){return {{"sponsorCommunityLookup",false},{"sponsorSelfPromo",false},{"swipeBorderless",true},{"swipeQualityControls",false},{"swipeDataSaver",false},{"avatarFollowList",true},{"devMode",false},{"dockTipSeen",false},{"updateChannel",""},{"theme","dark"},{"accent","#fb7299"},{"progressColor","#fb7299"},{"progressHeight",4},{"progressRadius",6},{"progressAlways",false},{"progressThumb",true},{"showChannels",true},{"hideAds",true},{"slimPages",true},{"btr",true},{"font",true},{"zoom",100},{"volumeBoost",100},{"holdSpeed",200},{"fixedPlaybackSpeed",false},{"accessibleCc",false},{"hdrVideo",true},{"homePreload",false},{"videoDock",true},{"homeBanner",true},{"feedHideLive",false},{"feedHideBangumi",false},{"feedHideCourse",false},{"feedHideManga",false},{"feedOnlyFollow",false},{"feedHideWatched",false},{"watchedBadge",true},{"feedMinPlay",0},{"feedMinDuration",0},{"feedMinFans",0},{"feedBlockUps",json::array()},{"feedBlockWords",json::array()},{"wallpaper",0},{"wallpaperDim",45},{"memorySaver",false},{"taskGroup",false},{"commentTree",true},{"soundBalance",true},{"srMode","off"},{"srScale",2},{"srFps",60},{"closeAction","tray"},{"bossHotkey",false},{"videoLoadingMode","page"},{"clipboardAutoOpen",true},{"experimentalFrost",false},{"experimentalBounce",true},{"wheelInertia",false},{"settingsZoom",100},{"experimentalFullscreenMotion",false},{"onboardingSeen",false},{"onboarding10Seen",false},{"whatsNewSeen",""},{"shareSeen",""},{"newsSeen",json::array()},{"language",""},{"languageChosen",false},{"officialVideoStyle",false},{"experimentalControlsV1",false},{"fiMode","off"},{"srModel","auto"},{"fiFps",60},{"fiFlowScale",50},{"trafficLights",false},{"logoAutoHide",true},{"blacklistButtons",true},{"cornerAutoHide",false},{"feedColumns",0},{"feedFixedColumns",0},{"feedMargin","auto"},{"showClock",false},{"videoLinkButton",true},{"videoLinkCompact",false},{"nativePip",false},{"pipDanmaku",true},{"pipDanmakuMinWidth",520},{"headerHome",true},{"headerSwipe",true},{"upNotify",true},{"dynamicCards",true},{"videoCommentsTabs",false},{"saveCommentImages",false},{"commentBlock",true},{"commentBlockUsers",json::array()},{"commentBlockWords",json::array()},{"headerDynamic",true},{"headerHistory",true},{"headerBrand",true},{"headerSearch",true},{"headerFavorites",true},{"headerWatchlater",true},{"clickGui",false},{"searchWidth",0},{"watchlaterOpen","list"},{"headerMessages",true},{"headerUpload",true},{"headerAccount",true},{"headerBack",true},{"autoZoom",true},{"autoZoomTarget",1920},{"downloader",true},{"downloadConnections",256},{"pluginsDisabled",json::array()},{"downloaderPath",""},{"proxy",false},{"proxyAll",false},{"proxyNode",""},{"categoryPreset",0},{"categorySelection",json::array({0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17})}};}
+json defaults(){return {{"sponsorCommunityLookup",false},{"sponsorSelfPromo",false},{"swipeBorderless",true},{"swipeQualityControls",false},{"swipeDataSaver",false},{"avatarFollowList",true},{"devMode",false},{"dockTipSeen",false},{"updateChannel",""},{"theme","dark"},{"accent","#fb7299"},{"progressColor","#fb7299"},{"progressHeight",4},{"progressRadius",6},{"progressAlways",false},{"progressThumb",true},{"showChannels",true},{"hideAds",true},{"slimPages",true},{"btr",true},{"font",true},{"zoom",100},{"volumeBoost",100},{"holdSpeed",200},{"fixedPlaybackSpeed",false},{"accessibleCc",false},{"hdrVideo",true},{"homePreload",false},{"videoDock",true},{"homeBanner",true},{"feedHideLive",false},{"feedHideBangumi",false},{"feedHideCourse",false},{"feedHideManga",false},{"feedOnlyFollow",false},{"feedHideWatched",false},{"watchedBadge",true},{"feedMinPlay",0},{"feedMinDuration",0},{"feedMinFans",0},{"feedBlockUps",json::array()},{"feedBlockWords",json::array()},{"wallpaper",0},{"wallpaperDim",45},{"memorySaver",false},{"taskGroup",false},{"commentTree",true},{"soundBalance",true},{"srMode","off"},{"srScale",2},{"srFps",60},{"closeAction","tray"},{"bossHotkey",false},{"videoLoadingMode","page"},{"clipboardAutoOpen",true},{"experimentalFrost",false},{"experimentalBounce",true},{"wheelInertia",false},{"settingsZoom",100},{"experimentalFullscreenMotion",false},{"onboardingSeen",false},{"dmListMerge","off"},{"highEnergy",false},{"dmSendStyleOn",true},{"dmSendStyle",json::object()},{"onboarding10Seen",false},{"whatsNewSeen",""},{"shareSeen",""},{"newsSeen",json::array()},{"language",""},{"languageChosen",false},{"officialVideoStyle",false},{"experimentalControlsV1",false},{"fiMode","off"},{"srModel","auto"},{"fiFps",120},{"fiDefault120",false},{"fiFlowScale",50},{"trafficLights",false},{"logoAutoHide",true},{"blacklistButtons",true},{"cornerAutoHide",false},{"feedColumns",0},{"feedFixedColumns",0},{"feedMargin","auto"},{"showClock",false},{"videoLinkButton",true},{"videoLinkCompact",false},{"nativePip",false},{"pipDanmaku",true},{"pipDanmakuMinWidth",520},{"headerHome",true},{"headerSwipe",true},{"upNotify",true},{"dynamicCards",true},{"videoCommentsTabs",false},{"saveCommentImages",false},{"commentBlock",true},{"commentBlockUsers",json::array()},{"commentBlockWords",json::array()},{"headerDynamic",true},{"headerHistory",true},{"headerBrand",true},{"headerSearch",true},{"headerFavorites",true},{"headerWatchlater",true},{"clickGui",false},{"searchWidth",0},{"watchlaterOpen","list"},{"headerMessages",true},{"headerUpload",true},{"headerAccount",true},{"headerBack",true},{"autoZoom",true},{"autoZoomTarget",1920},{"downloader",true},{"downloadConnections",256},{"pluginsDisabled",json::array()},{"downloaderPath",""},{"proxy",false},{"proxyAll",false},{"proxyNode",""},{"categoryPreset",0},{"categorySelection",json::array({0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17})}};}
 json cleanSearchHistory(const json& values){
     json result=json::array();if(!values.is_array())return result;
     for(const auto& value:values){if(!value.is_string())continue;auto term=value.get<std::string>();if(term.empty()||term.size()>400||term.find_first_of("\r\n\t")!=std::string::npos||term.find('\0')!=std::string::npos)continue;if(std::find(result.begin(),result.end(),value)==result.end())result.push_back(value);if(result.size()>=20)break;}return result;
@@ -554,19 +555,25 @@ void mergeConfig(const json& next){
         else if((key=="accent"||key=="progressColor")&&color(value))config[key]=value;
         else if(key=="videoLoadingMode"&&value.is_string()&&(value=="page"||value=="video"))config[key]=value;
         else if(key=="closeAction"&&value.is_string()&&(value=="tray"||value=="exit"))config[key]=value;
-        else if(key=="srMode"&&value.is_string()&&(value=="off"||value=="performance"||value=="quality"))config[key]=value;
+        else if(key=="srMode"&&value.is_string()&&(value=="off"||value=="auto"||value=="nvidia"||value=="performance"||value=="quality"))config[key]=value;
         else if(key=="srModel"&&value.is_string()&&(value=="auto"||value=="anime"||value=="general"))config[key]=value;
         else if(key=="fiMode"&&value.is_string()&&(value=="off"||value=="rife"||value=="blend"))config[key]=value=="blend"?json("rife"):value;
         else if(key=="proxyNode"&&value.is_string()&&value.get<std::string>().size()<=96)config[key]=value;
         else if((key=="whatsNewSeen"||key=="shareSeen")&&value.is_string()&&value.get<std::string>().size()<=24)config[key]=value;
         else if(key=="newsSeen"&&value.is_array()&&value.size()<=100&&std::all_of(value.begin(),value.end(),[](const json& v){return v.is_string()&&v.get<std::string>().size()<=64;}))config[key]=value;
         else if(key=="language"&&value.is_string()&&std::set<std::string>{"","zh-CN","zh-TW","zh-HK","yue","en","ja","ko","es","fr","de","ru","pt-BR","lolcat"}.count(value.get<std::string>()))config[key]=value;
+        else if(key=="dmListMerge"&&value.is_string()&&(value=="off"||value=="same"||value=="similar"))config[key]=value;
         else if(key=="watchlaterOpen"&&value.is_string()&&(value=="list"||value=="video"))config[key]=value;
         else if(key=="updateChannel"&&value.is_string()&&(value=="stable"||value=="latest"))config[key]=value;
         else if(key=="feedMargin"&&value.is_string()&&(value=="auto"||value=="64"||value=="32"||value=="16"||value=="8"))config[key]=value;
         else if((key=="commentBlockUsers"||key=="commentBlockWords"||key=="feedBlockUps"||key=="feedBlockWords")&&value.is_array()&&value.size()<=300&&std::all_of(value.begin(),value.end(),[](const json& v){if(!v.is_string())return false;const auto t=v.get<std::string>();return !t.empty()&&t.size()<=240&&t.find_first_of("\r\n")==std::string::npos;}))config[key]=value;
         else if(key=="pluginsDisabled"&&value.is_array()&&value.size()<=32){json ids=json::array();for(const auto& item:value)if(item.is_string()){const auto id=item.get<std::string>();if(std::regex_match(id,std::regex(R"([a-z0-9][a-z0-9._-]{0,39})")))ids.push_back(id);if(ids.size()>=32)break;}config[key]=ids;}
         else if(key=="categorySelection"&&value.is_array()&&value.size()<=18){json choices=json::array();for(const auto& v:value)if(v.is_number_integer()&&v.get<int>()>=0&&v.get<int>()<18&&std::find(choices.begin(),choices.end(),v)==choices.end())choices.push_back(v);config[key]=choices;}
+        else if(key=="dmSendStyle"&&value.is_object()){json style=json::object();
+            if(value.contains("fontsize")&&value["fontsize"].is_string()&&(value["fontsize"]=="18"||value["fontsize"]=="25"))style["fontsize"]=value["fontsize"];
+            if(value.contains("mode")&&value["mode"].is_string()&&(value["mode"]=="1"||value["mode"]=="4"||value["mode"]=="5"))style["mode"]=value["mode"];
+            if(value.contains("color")&&value["color"].is_string()&&std::regex_match(value["color"].get<std::string>(),std::regex(R"(#[0-9A-F]{6})")))style["color"]=value["color"];
+            config[key]=style;}
         else if(value.is_boolean()&&defaults()[key].is_boolean())config[key]=value;
         else if(value.is_number_integer()){
             int n=value.get<int>();
@@ -693,7 +700,8 @@ double baseZoom(){
     double z=config["zoom"].get<double>()/100.;
     // Windowed layout keeps the user's own zoom; maximized/fullscreen targets a readable CSS width
     // so the UI grows with the screen instead of staying at its 1380px design size.
-    if(!pip&&config.value("autoZoom",true)&&(full||IsZoomed(windowHandle))){
+    // 全屏时不改缩放：只看播放器，改缩放会让网页多重排一次（进出全屏界面跳好几下）。全屏前是最大化的，照最大化算
+    if(!pip&&config.value("autoZoom",true)&&(full?fullWasZoomed:IsZoomed(windowHandle))){
         double target=config.value("autoZoomTarget",1920.0);
         if(target<800)target=1280;
         z=std::max(z,std::min(2.5,dip/target));
@@ -804,7 +812,7 @@ void askFullReady(){
 // The shell only hides the taskbar for a window that covers the monitor and is not maximized. A maximized window drops
 // its maximized flag (no restore animation, its normal size kept in the saved placement) before it covers the monitor,
 // and is maximized again from that placement afterwards.
-WINDOWPLACEMENT fullPlacement{sizeof(WINDOWPLACEMENT)};bool fullWasZoomed=false;
+WINDOWPLACEMENT fullPlacement{sizeof(WINDOWPLACEMENT)};
 // 告诉任务栏这个窗口现在是全屏，任务栏会让开（只把窗口铺满显示器，Windows 不一定认，任务栏还会压在底部）
 void markFullscreen(bool on){ITaskbarList2* bar{};if(SUCCEEDED(CoCreateInstance(CLSID_TaskbarList,nullptr,CLSCTX_INPROC_SERVER,IID_ITaskbarList2,reinterpret_cast<void**>(&bar)))&&bar){if(SUCCEEDED(bar->HrInit()))bar->MarkFullscreenWindow(windowHandle,on?TRUE:FALSE);bar->Release();}}
 void enterFullWindow(){
@@ -876,9 +884,10 @@ void toggleFull(bool on){
         if(fullPhase!=FullPhase::idle){comp::settleContent();comp::clearUnder(false);fullPhase=FullPhase::idle;}
         POINT before{};ClientToScreen(windowHandle,&before);fullBefore=before;cropGrowing=false;liveReady=false;
         // The picture is taken while the screen still shows the page and staged under it; only then is the page layer hidden.
-        Shot shot;bool animate=windowAnimations()&&fullMotion()&&takeScreenShot(shot,pageMonitor)&&comp::stagePage(shot.bitmap,monitorInClient());shot.drop();
-        if(animate)comp::shown();
-        if(animate&&comp::hideContent()){comp::hideChrome();comp::shown();fullPhase=FullPhase::entering;}else comp::clearUnder(false);
+        // 遮罩只在实验性的全屏动画里用（DESIGN：默认路径加遮罩多轮修复仍会闪烁，已否决）
+        Shot shot;bool veiled=windowAnimations()&&fullMotion()&&takeScreenShot(shot,pageMonitor)&&comp::stagePage(shot.bitmap,monitorInClient());shot.drop();
+        if(veiled)comp::shown();veiled=veiled&&comp::hideContent();if(veiled){comp::hideChrome();comp::shown();}
+        if(veiled)fullPhase=FullPhase::entering;else comp::clearUnder(false);
         enterFullWindow();
         POINT now{};ClientToScreen(windowHandle,&now);fullShift={before.x-now.x,before.y-now.y};
         if(fullPhase==FullPhase::entering){comp::movePage(monitorInClient());SetTimer(windowHandle,7761,600,nullptr);startGrow();}
@@ -1000,6 +1009,8 @@ void receive(ICoreWebView2WebMessageReceivedEventArgs* args){
             else if(action=="close")PostMessageW(windowHandle,WM_CLOSE,0,0);
             else if(action=="minimize")PostMessageW(windowHandle,WM_SYSCOMMAND,SC_MINIMIZE,0);
             else if(action=="maximize"){if(pip)togglePip(false);else PostMessageW(windowHandle,WM_SYSCOMMAND,IsZoomed(windowHandle)?SC_RESTORE:SC_MAXIMIZE,0);}
+            // 右上角最大化按钮的形态：顶栏是单独的一层网页（chrome view），内容页里也有一份，两边都告诉
+            else if(action=="state"){const std::string stateJs=std::string("window.__bsWindowState?.(")+(IsZoomed(windowHandle)&&!full?"true":"false")+")";execute(stateJs);chromeExecute(wide(stateJs).c_str());}
             else if(action=="drag"){ReleaseCapture();SendMessageW(windowHandle,WM_NCLBUTTONDOWN,HTCAPTION,0);}
             else if(action=="close-video"){if(full)toggleFull(false);if(activeTab&&activeTab->video)closeTab(activeTab);else stepActive(-1);}else if(action=="back")stepActive(-1);
             else if(action=="forward")stepActive(1);
@@ -1550,16 +1561,22 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int){
         else if(MessageBoxW(nullptr,wide(proxyStatus+"。是否以直连方式启动？选择“否”退出，客户端不会偷偷直连。").c_str(),L"代理未就绪",MB_YESNO|MB_ICONERROR)!=IDYES)return 1;
         else{proxyEnabled=false;config["proxy"]=false;save();}
     }
-    std::wstring browserArgs=testing?L"--remote-debugging-port=9223 --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion":L"";
+    std::wstring browserArgs=testing?L"--remote-debugging-port=9223 --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows":L"";
+    std::wstring disabledFeatures=testing?L"CalculateNativeWinOcclusion":L"";
     if(!testing&&args.find(L"--diagnostics")!=std::wstring::npos)browserArgs=L"--remote-debugging-port=9224";
     // 测试默认关掉遮挡检测和后台降频，这会盖住正式版才有的问题（0.99 的黑屏就是这样漏过去的）；加 --release-args 用和正式版一样的参数测
-    if(testing&&args.find(L"--release-args")!=std::wstring::npos)browserArgs=L"--remote-debugging-port=9223";
+    if(testing&&args.find(L"--release-args")!=std::wstring::npos){browserArgs=L"--remote-debugging-port=9223";disabledFeatures.clear();}
     browserArgs+=L" --autoplay-policy=no-user-gesture-required";
     // 让网页脚本引擎优先省内存：首页约省 70 MB，视频页约省 100 MB（两轮实测），首帧时间没有变化
     browserArgs+=L" --js-flags=--optimize-for-size";
     // 本地提供的 B 站脚本（assets/web-copy，经 WebResourceRequested 返回）默认拿不到 V8 字节码缓存，每个页面都要重新编译。
     // 打开 WebView2 的代码缓存后，第三次加载起直接用缓存：英国实测 3 个视频各 8 对，首帧中位数快 140–500 ms。
-    browserArgs+=L" --enable-features=msWebView2CodeCache";
+    std::wstring enabledFeatures=L"msWebView2CodeCache";
+    // 超分选「NVIDIA RTX」或「自动」时，视频交给显卡驱动放大（RTX 视频超分）。Edge 内核把这件事放在 msGraphicsDriverEnhancement 后面，WebView2 里默认关着；
+    // Edge 自己的视频超分（msSuperResolution）会先占住视频，驱动就接不上，所以一起关掉。是内核启动参数，换模式要重启才生效。
+    {const auto sr=config.value("srMode",std::string("off"));if(sr=="nvidia"||sr=="auto"){enabledFeatures+=L",msGraphicsDriverEnhancement";disabledFeatures+=std::wstring(disabledFeatures.empty()?L"":L",")+L"msSuperResolution";}}
+    browserArgs+=L" --enable-features="+enabledFeatures;
+    if(!disabledFeatures.empty())browserArgs+=L" --disable-features="+disabledFeatures;
     if(testing){wchar_t extra[4096]{};if(GetEnvironmentVariableW(L"BILI_TEST_BROWSER_ARGS",extra,4096))browserArgs+=L" "+std::wstring(extra);} // 对比启动参数用，只在测试版里有
     if(proxyEnabled)browserArgs+=L" --proxy-server=http://127.0.0.1:"+std::to_wstring(proxyPort)+L" --proxy-bypass-list=bili-space.local;127.0.0.1;localhost";
     SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",browserArgs.c_str());
@@ -1610,7 +1627,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int){
             auto injected=callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,HRESULT,LPCWSTR>([resumeUrl,env,headerFirst](HRESULT hr,LPCWSTR id){if(testing)log("startup: injection registered");if(SUCCEEDED(hr)){injectionId=id;
                 // 有本地导航时顶栏层等首页视图建好、脚本注册完再建：两个视图一起建，首页视图要多等约 0.1 秒（实测 0.20 对 0.08 秒），
                 // 而顶栏那一条这期间由本地绘制占着，晚一点建看不出来。没有本地导航时照旧在首页视图建好时建（上面）。
-                if(headerFirst)chromeHost::create(env);if(!testing)account50::restoreIfSignedOut();SetTimer(windowHandle,7790,10*60*1000,nullptr);if(loadRequiredUpdate()){homeStart::dismiss();markCrashMilestone("show required update");showRequiredUpdate();return S_OK;}std::wstring target=testing?L"https://bili-space.local/fixture.html":L"https://www.bilibili.com/";if(!testing&&trusted(resumeUrl))target=resumeUrl;markCrashMilestone("home navigation requested");log("initial navigate: "+utf8(target));scheduleSpare(3000);if(homeStart::showing||!homeStart::queued.empty()){
+                if(headerFirst)chromeHost::create(env);if(!testing)account50::restoreIfSignedOut();SetTimer(windowHandle,7790,10*60*1000,nullptr);if(loadRequiredUpdate()){homeStart::dismiss();markCrashMilestone("show required update");showRequiredUpdate();return S_OK;}std::wstring target=testing?L"https://bili-space.local/test-lab.html":L"https://www.bilibili.com/";if(!testing&&trusted(resumeUrl))target=resumeUrl;markCrashMilestone("home navigation requested");log("initial navigate: "+utf8(target));scheduleSpare(3000);if(homeStart::showing||!homeStart::queued.empty()){
                 // 本地导航还在（或用户已经在上面点了去处）：直接打开首页或点中的地址，不再经过启动页
                 homeStart::requested=true;
                 if(!homeStart::queued.empty())target=homeStart::queued;

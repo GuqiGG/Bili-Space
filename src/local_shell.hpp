@@ -20,8 +20,20 @@ const std::string& cachedAsset(const std::string& relative){
  auto bytes=read(root/L"assets/web-copy"/wide(relative));if(assetCacheBytes+bytes.size()>96u*1024*1024){static std::string scratch;scratch=std::move(bytes);return scratch;}
  assetCacheBytes+=bytes.size();return assetCache.emplace(relative,std::move(bytes)).first->second;
 }
+// 本地的 AI 模型文件（RIFE 补帧权重）：网页从 https://s1.hdslb.com/__bili_space_ai__/<文件名> 读，只认下面这几个文件名，从 assets/ai 返回。
+// 读一次留在内存里；关掉软件就没了，不写任何缓存文件。
+bool serveAi(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env,const std::string& uri){
+ static const std::string prefix="https://s1.hdslb.com/__bili_space_ai__/";if(uri.rfind(prefix,0)!=0)return false;
+ static const std::set<std::string> allowed{"rife-v4.25-lite.f16.bin","rife-v4.25-lite.json","rife-webgpu.js"};
+ const auto name=uri.substr(prefix.size(),uri.find_first_of("?#",prefix.size())-prefix.size());if(!allowed.count(name))return false;
+ static std::map<std::string,std::string> held;auto& bytes=held[name];if(bytes.empty())bytes=read(name=="rife-webgpu.js"?root/L"assets"/wide(name):root/L"assets/ai"/wide(name));if(bytes.empty())return false;
+ IStream* stream{};if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&stream)))return false;ULONG written{};stream->Write(bytes.data(),ULONG(bytes.size()),&written);LARGE_INTEGER zero{};stream->Seek(zero,STREAM_SEEK_SET,nullptr);
+ const std::string mime=name.ends_with(".json")?"application/json":name.ends_with(".js")?"text/javascript":"application/octet-stream";
+ ICoreWebView2WebResourceResponse* response{};auto headers=wide("Content-Type: "+mime+"\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n");
+ auto hr=env->CreateWebResourceResponse(stream,200,L"OK",headers.c_str(),&response);stream->Release();if(SUCCEEDED(hr)){args->put_Response(response);response->Release();return true;}return false;
+}
 bool serve(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env){
- ICoreWebView2WebResourceRequest* request{};args->get_Request(&request);if(!request)return false;LPWSTR raw{};request->get_Uri(&raw);std::string uri=raw?utf8(raw):"";CoTaskMemFree(raw);request->Release();auto key=entry(uri);if(key.empty())return false;const auto& record=manifest["resources"][key];auto relative=record.value("file",std::string{});if(relative.empty()||relative.find("..")!=std::string::npos||fs::path(relative).is_absolute())return false;
+ ICoreWebView2WebResourceRequest* request{};args->get_Request(&request);if(!request)return false;LPWSTR raw{};request->get_Uri(&raw);std::string uri=raw?utf8(raw):"";CoTaskMemFree(raw);request->Release();if(serveAi(args,env,uri))return true;auto key=entry(uri);if(key.empty())return false;const auto& record=manifest["resources"][key];auto relative=record.value("file",std::string{});if(relative.empty()||relative.find("..")!=std::string::npos||fs::path(relative).is_absolute())return false;
  COREWEBVIEW2_WEB_RESOURCE_CONTEXT context{};args->get_ResourceContext(&context);if(record.value("type",std::string{})=="Document")return false;
  const std::string& bytes=cachedAsset(relative);if(bytes.empty())return false;IStream* stream{};if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&stream)))return false;ULONG written{};stream->Write(bytes.data(),ULONG(bytes.size()),&written);LARGE_INTEGER zero{};stream->Seek(zero,STREAM_SEEK_SET,nullptr);ICoreWebView2WebResourceResponse* response{};auto headers=wide("Content-Type: "+record.value("mime",std::string("application/octet-stream"))+"\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache\r\n");auto hr=env->CreateWebResourceResponse(stream,200,L"OK",headers.c_str(),&response);stream->Release();if(SUCCEEDED(hr)){args->put_Response(response);response->Release();return true;}return false;
 }

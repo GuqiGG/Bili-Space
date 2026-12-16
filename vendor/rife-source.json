@@ -1,0 +1,14 @@
+{
+ "model": "Practical-RIFE 4.25 lite (flownet_v4.25.lite.pkl)",
+ "author": "hzwer",
+ "license": "MIT",
+ "project": "https://github.com/hzwer/Practical-RIFE",
+ "weights_url": "https://github.com/HolyWu/vs-rife/releases/download/model/flownet_v4.25.lite.pkl",
+ "weights_sha256": "81cdba223fe72a120130cc8552e5d2ecac824259d406f0c15323b3decf96b8b1",
+ "network_definition": "https://github.com/HolyWu/vs-rife (IFNet_HDv3_v4_25_lite.py, MIT, Copyright (c) 2021 HolyWu)",
+ "converted": {
+  "file": "assets/ai/rife-v4.25-lite.f16.bin",
+  "format": "float16 tensors concatenated in state_dict order; offsets in assets/ai/rife-v4.25-lite.json",
+  "sha256": "505d71ff16b0a1f4a9ede5220124e8699ebdc3c72583a3ff5f1bdf1c87be07d7"
+ }
+}

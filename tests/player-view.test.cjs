@@ -428,7 +428,8 @@ test('the native video stays on screen until a confirmed frame is drawn on the c
 test('a lost device, an uncaptured error or a failing frame callback hands the picture back once',async t=>{
   const env=setup(t),{w,frame}=env;
   const gpu=installGpu(w),video=env.video();
-  const shown=async()=>{const enhancer=await startEnhancer(env);frame(20);await later();assert.equal(video.style.opacity,'0');return enhancer;};
+  // 60 上限、60 帧的片源：每张都在收到时直接画，画的那一下出错才会在这里抛出
+  const shown=async()=>{const enhancer=await startEnhancer(env,{fiMode:'rife',fiFps:60});frame(20);await later();assert.equal(video.style.opacity,'0');return enhancer;};
   const restored=()=>{assert.equal(canvas(env),null);assert.equal(video.style.opacity,'');assert.equal(w.BiliSpace.enhancer().stopped,true);};
   await shown();
   gpu.devices.at(-1).lose({message:'GPU hung',reason:'unknown'});await later();
@@ -590,6 +591,36 @@ test('native size keeps 1080p sources as they are and upscales smaller ones to t
   assert.equal(up.upscale,true);assert.equal(up.outW,1920);assert.equal(up.outH,1080);
 });
 
+test('a 1080p file that is really 540p is shrunk to its real size first and upscaled from there; 4K files stay native',()=>{
+  const library=enhancerLibrary({fiFps:120});
+  const video={videoWidth:1920,videoHeight:1080,playbackRate:1,getBoundingClientRect:()=>({width:1920,height:1080})};
+  // 播放器和文件一样大：真 1080p 不用超分；测出来细节只有一半，就从 960×540 放大回 1920×1080
+  assert.equal(library.plan.call({sr:true,video,detail:1}).upscale,false);
+  const half=library.plan.call({sr:true,video,detail:2});
+  assert.deepEqual([half.upscale,half.inW,half.inH,half.outW,half.outH],[true,960,540,1920,1080]);
+  assert.notEqual(half.key,library.plan.call({sr:true,video,detail:1}).key,'a new real size rebuilds the textures');
+  // 播放器比真实细节还小：不超分，原样播放
+  const small={...video,getBoundingClientRect:()=>({width:900,height:506})};
+  const none=library.plan.call({sr:true,video:small,detail:2});assert.deepEqual([none.upscale,none.inW],[false,1920]);
+  // 4K 文件不管测出来多少，都原样播放
+  const uhd={...video,videoWidth:3840,videoHeight:2160};assert.equal(library.plan.call({sr:true,video:uhd,detail:2}).upscale,false);
+});
+
+test('the spectrum test tells real detail from an upscaled picture and ignores flat frames',()=>{
+  const source=require('node:fs').readFileSync('assets/enhance.js','utf8'),start=source.indexOf('function detailDrop('),end=source.indexOf('const ENHANCE_SHADERS=');
+  const {detailDrop,detailScale}=require('node:vm').runInNewContext(source.slice(start,end)+';({detailDrop,detailScale})',{});
+  // 伪随机的细纹理（每个像素都有自己的细节），和把它缩小一半再双线性放大回来的版本
+  const n=256,sharp=new Float32Array(n*n);let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  for(let i=0;i<n*n;i++)sharp[i]=128+60*(rnd()-.5)+30*Math.sin(i%n/7)+30*Math.cos(Math.floor(i/n)/11);
+  const m=n/2,low=new Float32Array(m*m);for(let y=0;y<m;y++)for(let x=0;x<m;x++)low[y*m+x]=(sharp[2*y*n+2*x]+sharp[2*y*n+2*x+1]+sharp[(2*y+1)*n+2*x]+sharp[(2*y+1)*n+2*x+1])/4;
+  const blurred=new Float32Array(n*n),at=(x,y)=>low[Math.min(m-1,Math.max(0,y))*m+Math.min(m-1,Math.max(0,x))];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const fx=(x+.5)/2-.5,fy=(y+.5)/2-.5,x0=Math.floor(fx),y0=Math.floor(fy),ax=fx-x0,ay=fy-y0;blurred[y*n+x]=at(x0,y0)*(1-ax)*(1-ay)+at(x0+1,y0)*ax*(1-ay)+at(x0,y0+1)*(1-ax)*ay+at(x0+1,y0+1)*ax*ay;}
+  const [real,sdReal]=detailDrop(sharp,n),[fake]=detailDrop(blurred,n);
+  assert.equal(detailScale(real),1,String(real));assert.ok(detailScale(fake)>1,String(fake));assert.ok(sdReal>12);
+  assert.ok(detailDrop(new Float32Array(n*n).fill(40),n)[1]<12,'a flat frame is skipped');
+  assert.deepEqual([-10,-16,-17.9,-19,-25].map(detailScale),[1,1.5,1.5,2,2]);
+});
+
 // Runs frame generation for `seconds` on a display refreshing at `hz` with a `fps` source, delivering source frames into the
 // three slots as onFrame does (the player's clock is media = display time × rate + offset). `clock` turns a refresh's true
 // time into the timestamp the page is given, `stamp` a frame's true media time into the one the player reports. Returns
@@ -686,11 +717,11 @@ test('frame generation holds whole-number cadences with coarse, jittery page tim
   }
 });
 
-test('frame generation draws after the refreshes it plans for when the display runs at 1.25 times the cap',()=>{
-  // 75 Hz with the 60 cap (150 with 120, 180 with 144, 300 with 240) plans one output per refresh, but the cap rule waited
+test('frame generation draws after the refreshes it plans for when the display runs up to 1.5 times the cap',()=>{
+  // Up to 1.5 times the cap draws every refresh (90 Hz with 60, 165-180 with 120). 75 Hz with the 60 cap plans one output per refresh, but the cap rule waited
   // 0.8 of the cap's interval, exactly one refresh: outputs came after one or two refreshes at random.
   // [display Hz, cap, refreshes between outputs]
-  for(const [hz,cap,every] of [[75,60,1],[150,120,1],[180,144,1],[300,240,1],[144,120,1],[120,60,2],[144,60,2],[240,144,2]])for(const clock of [undefined,pageClock()]){
+  for(const [hz,cap,every] of [[75,60,1],[150,120,1],[180,144,1],[300,240,1],[144,120,1],[120,60,2],[144,60,2],[240,144,2],[165,120,1],[170,120,1],[180,120,1],[240,120,2],[60,120,1],[90,120,1],[200,120,2]])for(const clock of [undefined,pageClock()]){
     const {out,steps}=cadence({fps:30,hz,cap,offset:.0041,clock}),step=30*every/hz,label=`${hz} Hz, cap ${cap}${clock?', page clock':''}`;
     const gaps=out.slice(1).map((o,i)=>Math.round((o.time-out[i].time)*hz/1000));
     assert.ok(gaps.every(g=>g===every),`${label}: drawn after ${[...new Set(gaps)]} refreshes`);

@@ -34,7 +34,7 @@ test('native settings in lower left; Douyin font, channels, theme and progress o
  a.w.BiliSpace.closeSettings();assert.equal(s.querySelector('#settings').hidden,true);a.close();
 });
 test('enhancement choices live only in client settings',()=>{
- const a=app(),d=a.w.document;assert.equal(d.querySelector('.bs-player-tool'),null);a.w.BiliSpace.openSettings();const panel=d.querySelector('#bili-space-root').shadowRoot;panel.querySelector('[data-tab=play]').click();assert.deepEqual([...panel.querySelector('[data-pref=srMode]').options].map(x=>x.value),['off','performance','quality']);assert.deepEqual([...panel.querySelector('[data-pref=srScale]').options].map(x=>x.value),['1','2','3']);a.close();
+ const a=app(),d=a.w.document;assert.equal(d.querySelector('.bs-player-tool'),null);a.w.BiliSpace.openSettings();const panel=d.querySelector('#bili-space-root').shadowRoot;panel.querySelector('[data-tab=play]').click();assert.deepEqual([...panel.querySelector('[data-pref=srMode]').options].map(x=>x.value),['off','auto','nvidia','performance','quality']);assert.deepEqual([...panel.querySelector('[data-pref=srScale]').options].map(x=>x.value),['1','2','3']);a.close();
 });
 
 test('native PiP keeps a video-only DOM state and restores normal chrome',()=>{

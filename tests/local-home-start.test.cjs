@@ -274,7 +274,7 @@ test('hand-over waits for the web layers to show the same thing and never leaves
   assert.match(composition,/void prepareRenderingDevice\(\)\{\r?\n\s*if\(renderingThread\|\|d3d\|\|ready\|\|failed\|\|!hostingWanted\(\)\|\|!renderingWanted\(\)\)return;\r?\n\s*renderingThread=CreateThread\(nullptr,0,createRenderingDevice,nullptr,0,nullptr\);/);
   assert.match(composition,/IUnknown\* renderingDevice\(\)\{\r?\n\s*if\(renderingThread\)awaitRenderingDevice\(\);else if\(!d3d&&renderingWanted\(\)\)createRenderingDevice\(nullptr\);/);
   // 全屏动画实验选项关着（默认）时根本不建这块设备：过渡图片那条路没有设备本来就退回普通切换
-  assert.match(composition,/bool renderingWanted\(\)\{return config\.value\("experimentalFullscreenMotion",false\);\}/);assert.match(main,/bool animate=windowAnimations\(\)&&fullMotion\(\)&&takeScreenShot\(shot,pageMonitor\)&&comp::stagePage\(/);
+  assert.match(composition,/bool renderingWanted\(\)\{return config\.value\("experimentalFullscreenMotion",false\);\}/);assert.match(main,/bool veiled=windowAnimations\(\)&&fullMotion\(\)&&takeScreenShot\(shot,pageMonitor\)&&comp::stagePage\(/,'the cover stays an experimental-motion option');
   assert.match(composition,/void shutdown\(\)\{awaitRenderingDevice\(\);/);
   assert.match(startup,/if\(!comp::ready\|\|!comp::hideContent\(\)\)\{dismiss\("windowed web view"\);return;\}/);
   assert.match(composition,/bool hideChrome\(\)\{[^\n]*return true;\}/);

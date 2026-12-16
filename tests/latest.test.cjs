@@ -106,3 +106,17 @@ test('short wheel inertia progresses, clamps and cancels; precision / reduced-mo
  assert.equal(wheel(8).defaultPrevented,false);a.close();
  const b=app({reduceMotion:true,config:{wheelInertia:true}}),e=new b.w.WheelEvent('wheel',{deltaY:120,bubbles:true,cancelable:true});b.w.document.body.dispatchEvent(e);assert.equal(e.defaultPrevented,false);b.close();
 });
+
+test('the maximize button turns into the restore icon while the window is maximized, asking the native window for its state',async()=>{
+  const a=app();try{const s=a.w.document.querySelector('#bili-space-root').shadowRoot,b=s.querySelector('.window-actions [data-window=maximize]');
+    await new Promise(r=>setTimeout(r,30));assert(a.messages.some(m=>m.type==='window'&&m.action==='state'),'asks for the window state on mount');
+    assert(b.querySelector('.max-front')&&b.querySelector('.max-back'),'two shapes to morph between');
+    a.w.__bsWindowState(false);assert.equal(b.dataset.maximized,'false');assert.equal(b.getAttribute('aria-label'),'最大化');assert('instant' in b.dataset,'the first state shows without motion');
+    await new Promise(r=>setTimeout(r,60));a.w.__bsWindowState(true);assert.equal(b.dataset.maximized,'true');assert.equal(b.getAttribute('aria-label'),'还原');assert.equal(b.title,'还原');assert(!('instant' in b.dataset),'later changes animate');
+    const before=a.messages.length;a.w.dispatchEvent(new a.w.Event('resize'));await new Promise(r=>setTimeout(r,200));assert(a.messages.slice(before).some(m=>m.type==='window'&&m.action==='state'),'a resize asks again');
+  }finally{a.close();}});
+
+test('third-party creation links (花生, updream) are hidden in the upload popover and in the space page 创作中心 card',()=>{
+  const html='<!doctype html><html><body><div class="upload-section"><a class="vid" href="https://member.bilibili.com/platform/upload/video/frame">视频投稿</a><div class="upload-section-creative"><a class="upload-section-creative__item" href="https://www.huasheng.cn/?jumpfrom=home"><img alt="用花生创作"></a><a class="upload-section-creative__item" href="https://www.updream.cn?bsource=bili_homePage"><img alt="用updream创作"></a></div></div><a class="other" href="https://www.updream.cn/x">x</a></body></html>';
+  const a=app({url:'https://space.bilibili.com/1',html});try{const d=a.w.document,hidden=el=>a.w.getComputedStyle(el).display==='none';
+    assert(hidden(d.querySelector('.upload-section-creative')));assert(hidden(d.querySelector('a.other')),'any link to these sites');assert(!hidden(d.querySelector('a.vid')),'视频投稿 stays');}finally{a.close();}});

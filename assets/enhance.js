@@ -3,7 +3,7 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:60,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
@@ -848,6 +848,19 @@ const WINDOW_LEAVE_MOTION={
     path.animate(frames,{duration:total});
   }
 };
+// 右上角的最大化按钮跟着窗口状态换形态。Windows 问原生程序（IsZoomed），Mac/Linux 看窗口是不是铺满了屏幕。
+// 第一次拿到状态时不放动画，之后每次变化都放。
+let windowMaximized=null;
+function setWindowMaximized(on){
+  on=!!on;if(on===windowMaximized)return;const first=windowMaximized===null;windowMaximized=on;
+  const b=shadow&&$('.window-actions [data-window=maximize]',shadow);if(!b)return;
+  if(first)b.dataset.instant='';b.dataset.maximized=String(on);const label=on?'还原':'最大化';b.setAttribute('aria-label',label);b.title=label;
+  if('instant' in b.dataset)setTimeout(()=>delete b.dataset.instant,50);
+}
+let windowStateTimer=0;
+function syncWindowState(delay=0){clearTimeout(windowStateTimer);windowStateTimer=setTimeout(()=>{
+  if(NATIVE_PLATFORM==='windows')native('window',{action:'state'});else setWindowMaximized(outerWidth>=screen.availWidth-2&&outerHeight>=screen.availHeight-2);},delay);}
+window.__bsWindowState=on=>setWindowMaximized(on);
 function windowLeaveMotion(e,button){
   const svg=button.querySelector('svg:not(.motion-ghost)'),play=WINDOW_LEAVE_MOTION[button.dataset.window];
   if(e.pointerType!=='mouse'||!play||!svg?.animate||headerMotionReduced())return;
@@ -1719,7 +1732,12 @@ function update(patch) {if(patch&&'avatarFollowList' in patch)setTimeout(()=>ref
   if('showClock' in patch)scheduleHeaderClock();
   if('videoLinkButton' in patch||'videoLinkCompact' in patch)syncVideoLink();
   if('headerMessages' in patch){if(patch.headerMessages)refreshMessageUnread(true);else{messageRequest?.abort();messageRequest=null;}}
-  if(patch.srMode&&patch.srMode!=='off')toast('警告：超分是测试功能，可能卡顿、闪烁或抖动；不保证画质提升，异常时请关闭。');if('fiMode' in patch||'fiFps' in patch)syncFiButton();if('srMode' in patch||'srModel' in patch)syncSrButton();
+  // 显卡驱动超分靠内核启动参数打开（启动时按「NVIDIA RTX / 自动」决定），从别的模式换过来要重启才接得上
+  const driverAtStart=['nvidia','auto'].includes(INITIAL.srMode);
+  if((patch.srMode||patch.fiMode)&&PREFS.srMode==='nvidia'&&PREFS.fiMode!=='off')toast('补帧开着时 NVIDIA 超分不生效：补帧的画面是 Bili-Space 自己画的，驱动接不到。想同时用，超分选「自动」');
+  else if(patch.srMode&&srActual()==='nvidia'&&hasNvidiaRtx()&&!driverAtStart)toast('NVIDIA 超分要重启 Bili-Space 以后才生效');
+  else if(patch.srMode&&srActual()==='nvidia')toast(hasNvidiaRtx()?'NVIDIA 超分由显卡驱动来做：在 NVIDIA 控制面板「调整视频图像设置 → RTX 视频增强」里勾选「超级分辨率」':'没有检测到 NVIDIA RTX 显卡，NVIDIA 超分不会生效，可以改用「自动」');
+  else if(patch.srMode&&ownSr())toast('警告：超分是测试功能，可能卡顿、闪烁或抖动；不保证画质提升，异常时请关闭。');if('fiMode' in patch||'fiFps' in patch)syncFiButton();if('srMode' in patch||'srModel' in patch||'fiMode' in patch)syncSrButton();
 }
 
 function clipboardVideoTarget(value){
@@ -2247,8 +2265,8 @@ const SETTINGS_CSS=`
 @media(max-width:760px){:host .scrim#settings .dialog{grid-template-columns:minmax(0,1fr);border-radius:0}:host .scrim#settings .dialog aside{box-shadow:0 8px 20px -14px #0006;padding:12px}:host .scrim#settings .tab-pill{display:none}:host .scrim#settings .tabs{display:flex;gap:4px;overflow-x:auto}:host .scrim#settings .tab-section,:host .scrim#settings .aside-footer{display:none}:host .scrim#settings .tabs button{width:auto;white-space:nowrap}:host .scrim#settings .dialog main{padding:20px 16px}}
 `;
 const pageCss = `
-/* B 站顶栏「投稿」弹窗里的第三方创作入口（花生、updream） */
-:is(.upload-creative-entry-list,.upload-creative-entry){display:none!important}
+/* 第三方创作入口（花生、updream）：顶栏「投稿」弹窗里一份，个人空间「创作中心」卡片里一份；B 站换 class 也认得出链接地址 */
+:is(.upload-creative-entry-list,.upload-creative-entry,.upload-section-creative),a:is([href*="huasheng.cn"],[href*="updream.cn"]){display:none!important}
 html[data-bs-page=home] [data-bs-banner=true] .inner-logo{display:none!important}
 html[data-bs-page=home] :is(.bili-header__channel,.channel-container){margin-block:0!important;padding-block:0!important;min-height:0!important}
 html[data-bs-page=home] :is(.channel-fixed,.channel-fixed-container){top:var(--bs-header-height,58px)!important;margin-top:0!important}
@@ -2599,6 +2617,13 @@ header{height:var(--bs-header-height,58px);display:grid;grid-template-columns:mi
 .category-links{position:absolute;left:0;top:0;height:100%;width:var(--category-space,0px);display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 16px),transparent);opacity:0;transform:translateX(-12px);transition:opacity 180ms cubic-bezier(.2,.8,.2,1),transform 240ms cubic-bezier(0.23,1,0.32,1);pointer-events:none}.category-links::-webkit-scrollbar{display:none}
 .category-links a{flex-shrink:0;font-size:15px;white-space:nowrap;color:var(--muted);padding:6px 8px}.category-links a:hover,.category-links a:focus-visible{color:var(--accent)}.header-left[data-categories=true] .category-links{opacity:1;transform:translateX(0);pointer-events:auto}.back{transition:transform 180ms cubic-bezier(.2,.8,.2,1)}.header-left[data-categories=true] .back{color:var(--accent);transform:translateX(var(--header-home-shift,0px))}.nav-lane.instant .primary-nav,.nav-lane.instant .category-links{transition:none}
 .window-actions button>svg{grid-area:1/1;transform-origin:50% 50%}.window-actions .motion-ghost{pointer-events:none}
+/* 最大化以后换成「还原」：前面的方框缩小挪到左下，后面那个方框的两条边从右上画出来；还原时倒着回去 */
+.window-actions [data-window=maximize] .max-front{transition:x 360ms cubic-bezier(.32,.72,0,1),y 360ms cubic-bezier(.32,.72,0,1),width 360ms cubic-bezier(.32,.72,0,1),height 360ms cubic-bezier(.32,.72,0,1)}
+.window-actions [data-window=maximize] .max-back{stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset 260ms cubic-bezier(.4,0,1,1),opacity 120ms linear 140ms}
+.window-actions [data-window=maximize][data-maximized=true] .max-front{x:3px;y:5.5px;width:7.5px;height:7.5px}
+.window-actions [data-window=maximize][data-maximized=true] .max-back{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset 420ms cubic-bezier(.32,.72,0,1) 120ms,opacity 80ms linear 120ms}
+.window-actions [data-window=maximize][data-instant] :is(.max-front,.max-back){transition:none!important}
+@media(prefers-reduced-motion:reduce){.window-actions [data-window=maximize] :is(.max-front,.max-back){transition:none!important}}
 .back svg{transform:rotate(0deg);transition:transform 491ms cubic-bezier(.34,1.56,.64,1)}.back[aria-expanded=true] svg{transform:rotate(180deg)}.back[data-instant=true] svg{transition:none}@media(prefers-reduced-motion:reduce){.back svg{transition:none!important}}
 .lights{display:flex;align-items:center;flex:0 0 auto;gap:9px;margin-right:0}.lights .light{display:block;flex:0 0 14px;width:14px;height:14px;min-width:14px;border:0;border-radius:50%;padding:0;position:relative;line-height:0;appearance:none}.light.close{background:#ff5f57}.light.min{background:#febc2e}.light.max{background:#28c840}.lights .light svg{display:block;position:absolute;inset:3px;width:8px;height:8px;fill:none;stroke:#111a;stroke-width:1.4;stroke-linecap:round;opacity:1;pointer-events:none;transition:opacity 150ms cubic-bezier(.2,.8,.2,1)}.lights:hover svg,.lights .light:focus-visible svg{opacity:1}
 .lights .light:before{content:'';position:absolute;inset:-5px;border-radius:50%}
@@ -3259,7 +3284,7 @@ function swipeSlot(i){
       if(Number.isFinite(item.resumeAt)&&item.resumeAt>0&&item.resumeAt<v.duration)v.currentTime=item.resumeAt;
       else if(slot.preloaded&&v.currentTime<3)v.currentTime=0;
       swipePlay(slot,true);
-      if(PREFS.fiMode!=='off'||PREFS.srMode!=='off')startEnhancer();
+      if(PREFS.fiMode!=='off'||ownSr())startEnhancer();
     }
     if(!slot.ready&&v.readyState>=2&&slot.styled){slot.ready=true;el.classList.add('ready');}
   },120);
@@ -4153,7 +4178,7 @@ function rawTabContent(tab){
     `<div class="section-label">评论屏蔽</div>${toggle('commentBlock','屏蔽评论','名单里的人发的评论，或者带屏蔽词的评论，都不显示。楼中楼的回复也算')}`+
     `<div class="row block-list"><label for="block-users">屏蔽用户名<span class="hint">一行一个，昵称完全一样才屏蔽</span></label><textarea id="block-users" data-block-list="commentBlockUsers" rows="4" spellcheck="false" placeholder="一行一个用户名">${escapeHtml((PREFS.commentBlockUsers||[]).join('\n'))}</textarea></div>`+
     `<div class="row block-list"><label for="block-words">屏蔽词<span class="hint">一行一个，评论里出现就屏蔽</span></label><textarea id="block-words" data-block-list="commentBlockWords" rows="4" spellcheck="false" placeholder="一行一个词">${escapeHtml((PREFS.commentBlockWords||[]).join('\n'))}</textarea></div>`;
-  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorCommunityLookup','跳过恰饭片段','自动跳过视频里的广告片段，跳过后可以点「撤销」看回去。数据来自 BiliSkip，只发送视频编号哈希的前 4 位')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推广自己的其他视频、店铺或粉丝群的片段。打开后要把视频编号发给原来的社区服务')}${toggle('accessibleCc','提供易访问的字幕入口','在视频和精选里，可以用键盘选择字幕')}${toggle('fixedPlaybackSpeed','固定 2 倍速','视频和精选一直用 2 倍速播放。长按 → 键快进时，还是按「长按快进倍速」')}${toggle('soundBalance','声音平衡器','把不同视频的音量拉到差不多大')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">调到 100% 以上，声音可能会破</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样，可以在播放器里选 HDR。如果 HDR 视频在你的显示器上发白，就关掉它，只看普通画质（4K 不受影响），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键快进时的速度。B站网页版是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">用显卡把画面放大得更清楚，每一帧只算一次</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">选「自动」时，番剧、国创和动画区用动画模型，其他视频用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">画面补帧（Lossless Scaling 式）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">最高不会超过屏幕的刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
+  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorCommunityLookup','跳过恰饭片段','自动跳过视频里的广告片段，跳过后可以点「撤销」看回去。数据来自 BiliSkip，只发送视频编号哈希的前 4 位')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推广自己的其他视频、店铺或粉丝群的片段。打开后要把视频编号发给原来的社区服务')}${toggle('highEnergy','前方高能提醒','根据「前方高能」「吓死」这类弹幕，找出视频里吓人的地方，在进度条上标黄，快到的时候提前 4 秒提醒，可以直接跳过。弹幕照常显示。播放器弹幕开关旁边的闪电按钮也能开关')}${toggle('dmSendStyleOn','记住发弹幕的样式','发弹幕时选过的字号、模式和颜色会记下来，换视频以后自动选回去')}${toggle('accessibleCc','提供易访问的字幕入口','在视频和精选里，可以用键盘选择字幕')}${toggle('fixedPlaybackSpeed','固定 2 倍速','视频和精选一直用 2 倍速播放。长按 → 键快进时，还是按「长按快进倍速」')}${toggle('soundBalance','声音平衡器','把不同视频的音量拉到差不多大')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">调到 100% 以上，声音可能会破</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样，可以在播放器里选 HDR。如果 HDR 视频在你的显示器上发白，就关掉它，只看普通画质（4K 不受影响），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键快进时的速度。B站网页版是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">用显卡把画面放大得更清楚。「自动」在 NVIDIA RTX 显卡上交给驱动的 RTX 视频超分，其他显卡用「性能」</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="auto">自动</option><option value="nvidia">NVIDIA RTX</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">选「自动」时，番剧、国创和动画区用动画模型，其他视频用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">画面补帧（Lossless Scaling 式）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">最高不会超过屏幕的刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
   return `<div class="compact-tab"><h2>扩展</h2>${toggle('clickGui','悬浮设置面板','把设置换成能拖动的悬浮面板。左键开关，右键展开详情，按右 Shift 也能打开')}<div class="row"><label for="pref-btr">Bilibili 线程撕裂者<span class="hint">同时从多条线路下载视频，缓冲更快。一直开着</span></label><input id="pref-btr" type="checkbox" checked disabled aria-describedby="btr-locked"></div><div class="actions"><button id="btr-settings" class="link">线程撕裂者设置 ↗</button><button id="reload" class="link">刷新页面</button></div>${cdnRows()}<div class="row"><div class="label">一键拉黑 UP主<span class="hint">只在首页显示，拉黑会同步到 B站黑名单</span></div><span class="status">首页限定</span></div><div class="section-label">内置下载器</div>${toggle('downloader','视频页显示下载按钮','可以下载单个视频（AVC / AAC），还不支持批量、多 P 和番剧')}<div class="section-label">浏览器扩展</div><div class="note">直接导入 Chrome / Edge 扩展（.crx、.zip 或解压后的文件夹），在客户端的所有页面里运行，不会弹出浏览器窗口。扩展的选项页在客户端里打开。</div><div class="actions"><button class="link" data-ext-action="import-file">导入扩展文件…</button><button class="link" data-ext-action="import-folder">导入扩展文件夹…</button></div><div id="extensions-list" data-setting-keywords="浏览器扩展 扩展 插件 chrome edge crx 广告 去广告 脚本"></div><div class="section-label">插件</div><div id="plugins44-panel" data-setting-keywords="插件 plugin 扩展 本地脚本 主题"></div></div>`;
 }
 const settingsGroupsOpen=new Map();
@@ -4162,7 +4187,7 @@ const SETTING_LAYOUT={
  appearance:[['主题',['theme','accent','font','settingsZoom']],['动效',['experimentalBounce','experimentalFullscreenMotion','experimentalFrost','wheelInertia']],['播放进度条',['progressPreview','progressColor','progressHeight','progressRadius','progressThumb','progressAlways']]],
  header:[['顶栏按钮',['headerHome','headerSwipe','headerDynamic','headerHistory','headerBrand','headerSearch','headerFavorites','headerWatchlater','headerMessages','headerUpload','headerAccount','headerBack','headerReset']],['显示',['showChannels','logoAutoHide','showClock','avatarFollowList','videoLinkButton','videoLinkCompact']]],
  home:[['布局',['feedColumns','feedFixedColumns','feedMargin','homeBanner','cornerAutoHide','blacklistButtons']],['壁纸',['wallpaper','wallpaperDim']],['动态',['dynamicCards']],['精选',['swipeBorderless','swipeQualityControls','swipeDataSaver']]],
- play:[['播放',['holdSpeed','fixedPlaybackSpeed','homePreload','hdrVideo','accessibleCc']],['声音',['volumeBoost','soundBalance','sound-balance-status']],['跳过恰饭',['sponsorCommunityLookup','sponsorSelfPromo']],['画质增强',['note','srMode','srModel','srScale','fiMode','fiFps','fi-status','gpu-status']]],
+ play:[['播放',['holdSpeed','fixedPlaybackSpeed','homePreload','hdrVideo','accessibleCc']],['声音',['volumeBoost','soundBalance','sound-balance-status']],['跳过恰饭',['sponsorCommunityLookup','sponsorSelfPromo']],['弹幕',['highEnergy','dmSendStyleOn']],['画质增强',['note','srMode','srModel','srScale','fiMode','fiFps','fi-status','gpu-status']]],
  video:[['视频坞',['videoDock','videoLoadingMode','watchlaterOpen','memorySaver']],['评论区',['commentTree','videoCommentsTabs','saveCommentImages']],['评论屏蔽',['commentBlock','commentBlockUsers','commentBlockWords']],['画中画',['nativePip','pipDanmaku','pipDanmakuMinWidth']]],
  clean:[['广告',['hideAds','slimPages']],['推荐过滤',['feedOnlyFollow','feedHideWatched','watchedBadge','feedMinPlay','feedMinFans','feedMinDuration','feedBlockUps','feedBlockWords']],['卡片类型',['feedHideLive','feedHideBangumi','feedHideCourse','feedHideManga','rescan']]],
  window:[['窗口',['trafficLights','closeAction','bossHotkey','taskGroup']],['缩放',['zoom','autoZoom','autoZoomTarget']]],
@@ -4354,7 +4379,7 @@ button[data-tab=developer][hidden]{display:none!important}
 :host([data-mode=content]) :is(#chrome,#settings-trigger,.upload,#feed-filter,#feed-filter-panel,#messages-menu){display:none!important}:host([data-mode=chrome]) :is(#page-pending){display:none!important}
 @keyframes bs-symbol-bounce{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.06)}100%{transform:scale(1)}}@keyframes bs-breathe{0%,100%{opacity:.5}50%{opacity:1}}@keyframes bs-fade{from{opacity:0}}@keyframes bs-rise{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){.favorites-video,.favorites-skeleton,.favorites-empty,.favorites[aria-expanded=true] svg{animation:none!important}.favorites-ghost i,.favorites-folder-ghost{animation:none!important;opacity:.7}.history-controls button:active,.header-left>.back:active,.video-home-top:active,.primary-nav a:active,.favorites:active,.header-right .messages:active,.favorites-folder:active,.favorites-video:active .favorites-cover,.favorites-heading button:active,.favorites-retry:active,.favorites-more:active{scale:none}.favorites-cover img{transition:opacity 200ms cubic-bezier(.2,.8,.2,1)}}
-</style><header id="chrome"><div class="header-left" data-video="false"><a class="video-home-top" href="https://www.bilibili.com/" aria-label="返回首页" hidden>${ICON_TV}<span>首页</span></a><div class="lights"><button class="light close" data-window="close" aria-label="关闭窗口" title="关闭"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg></button><button class="light min" data-window="minimize" aria-label="最小化窗口" title="最小化"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7"/></svg></button><button class="light max" data-window="maximize" aria-label="最大化或还原窗口" title="最大化或还原"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx=".5"/></svg></button></div><div class="history-controls" role="group" aria-label="页面历史导航"><button class="history-back" type="button" data-window="back" aria-label="返回上一页" title="返回 · Alt+←"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><button class="history-forward" type="button" data-window="forward" aria-label="前进下一页" title="前进"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div><button class="back" type="button" aria-label="展开分区" aria-controls="header-categories" aria-expanded="false" title="展开频道分区"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.6 4.4-6.2 5.6 6.2 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nav-lane"><div id="header-categories" class="category-links" role="navigation" aria-label="频道分区" inert>${CATEGORIES.map(([label,url])=>`<a href="${url}">${label}</a>`).join('')}</div><nav class="primary-nav" aria-label="主导航"><a data-route="home" href="https://www.bilibili.com/">首页</a><a data-route="swipe" data-swipe-link href="https://www.bilibili.com/#swipe">精选</a><a data-route="dynamic" href="https://t.bilibili.com/">动态</a><a data-route="history" href="https://www.bilibili.com/history">历史</a></nav></div></div><div class="brand"><div class="brand-leading"><button type="button" class="video-link" aria-label="复制视频链接" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="video-link-text"></span></button><time class="header-clock" aria-label="当前时间" hidden></time></div><span class="brand-label">Bili-<b>Space</b></span></div><div class="header-right"><form class="search" role="search" aria-busy="false"><input name="keyword" aria-label="搜索视频" placeholder="搜索你感兴趣的内容" autocomplete="off"><button aria-label="搜索">${icon('search')}</button><span class="sr-only" id="search-status" role="status" aria-live="polite"></span><section id="search-panel" class="search-panel" aria-label="搜索历史和官方联想" hidden></section></form><a class="watchlater" href="https://www.bilibili.com/watchlater/#/list" aria-label="稍后再看" title="稍后再看"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.5" r="8.5"/><path class="wl-hour" d="M12 12.5V8.6"/><path class="wl-minute" d="M12 12.5h3.6"/><path d="M8.5 2.6h7"/></svg></a><div class="favorites-wrap"><button class="favorites" type="button" aria-label="收藏夹" title="我的收藏夹" aria-expanded="false" aria-controls="favorites-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button><section id="favorites-panel" class="favorites-panel" aria-label="我的收藏夹" hidden><div class="favorites-heading"><div><span>YOUR COLLECTION</span><h2>我的收藏夹</h2></div><button type="button" class="favorites-official" title="打开完整收藏夹">全部收藏 ↗</button><button type="button" class="favorites-close" aria-label="关闭收藏夹">×</button></div><div class="favorites-layout"><nav class="favorites-folders" aria-label="收藏夹列表"></nav><div class="favorites-body" aria-live="polite"></div></div></section></div><a class="messages" href="https://message.bilibili.com/#/reply" aria-label="消息" title="消息">${ICON_MESSAGE}</a><div id="messages-menu" class="messages-menu" role="navigation" aria-label="消息分类" hidden><a class="messages-item" data-kind="reply" href="https://message.bilibili.com/#/reply"><span>回复我的</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="at" href="https://message.bilibili.com/#/at"><span>@我的</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="love" href="https://message.bilibili.com/#/love"><span>收到的赞</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="system" href="https://message.bilibili.com/#/system"><span>系统消息</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="whisper" href="https://message.bilibili.com/#/whisper"><span>我的消息</span><b class="messages-count" hidden></b></a></div><a class="upload" href="https://member.bilibili.com/platform/upload/video/frame" aria-label="投稿" title="投稿到B站"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a><div class="account-wrap"><a class="account" aria-controls="account-card" aria-expanded="false" href="https://passport.bilibili.com/login?gourl=https%3A%2F%2Fwww.bilibili.com%2F">登录 B站</a><section id="account-card" class="account-card" role="region" aria-label="我的账户信息" hidden><div class="account-banner" hidden></div><div class="account-identity"><div class="account-portrait" hidden></div><div class="account-card-head"><strong class="account-name"></strong><span class="account-level"></span><span class="account-vip-label" hidden></span></div></div><div class="account-stats"><div><b data-stat="follower">—</b><span>粉丝</span></div><div><b data-stat="following">—</b><span>关注</span></div><div><b data-stat="likes">—</b><span>获赞</span></div></div><p class="account-status"></p></section></div><div class="window-actions" aria-label="窗口控制" hidden><button type="button" data-window="minimize" aria-label="最小化"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" data-window="maximize" aria-label="最大化或还原"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1"/></svg></button><button type="button" data-window="close" aria-label="关闭"><svg viewBox="0 0 16 16"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div></div></header><button id="settings-trigger" aria-label="客户端设置" title="客户端设置 · Ctrl+,">${ICON_SETTINGS}</button><div class="scrim" id="settings" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title"><aside><h1 id="settings-title">客户端设置</h1><input id="settings-query" type="search" aria-label="搜索客户端设置" placeholder="搜索设置" maxlength="80" autocomplete="off"><p id="settings-search-status" role="status" aria-live="polite"></p><div id="settings-matches" class="settings-matches" aria-label="匹配的设置" hidden></div><div class="tabs" role="tablist" aria-label="设置分类">${TAB_SECTIONS.map(([title,keys])=>{const list=keys.filter(k=>tabs[k]);return list.length?`<p class="tab-section" aria-hidden="true">${title}</p>`+list.map(key=>`<button role="tab" data-tab="${key}" aria-controls="tab-content">${icon(tabs[key][1])}<span>${tabs[key][0]}</span></button>`).join(''):'';}).join('')}</div><div class="aside-footer"><b>Bili-Space</b>${APP_META.version}</div></aside><main><button id="dismiss" aria-label="关闭设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div id="tab-content" role="tabpanel" tabindex="-1"></div><div class="actions"><button class="link" id="reset">恢复默认设置</button></div></main></section></div><div role="status" id="toast" hidden></div>`;
+</style><header id="chrome"><div class="header-left" data-video="false"><a class="video-home-top" href="https://www.bilibili.com/" aria-label="返回首页" hidden>${ICON_TV}<span>首页</span></a><div class="lights"><button class="light close" data-window="close" aria-label="关闭窗口" title="关闭"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg></button><button class="light min" data-window="minimize" aria-label="最小化窗口" title="最小化"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7"/></svg></button><button class="light max" data-window="maximize" aria-label="最大化或还原窗口" title="最大化或还原"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx=".5"/></svg></button></div><div class="history-controls" role="group" aria-label="页面历史导航"><button class="history-back" type="button" data-window="back" aria-label="返回上一页" title="返回 · Alt+←"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><button class="history-forward" type="button" data-window="forward" aria-label="前进下一页" title="前进"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div><button class="back" type="button" aria-label="展开分区" aria-controls="header-categories" aria-expanded="false" title="展开频道分区"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.6 4.4-6.2 5.6 6.2 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nav-lane"><div id="header-categories" class="category-links" role="navigation" aria-label="频道分区" inert>${CATEGORIES.map(([label,url])=>`<a href="${url}">${label}</a>`).join('')}</div><nav class="primary-nav" aria-label="主导航"><a data-route="home" href="https://www.bilibili.com/">首页</a><a data-route="swipe" data-swipe-link href="https://www.bilibili.com/#swipe">精选</a><a data-route="dynamic" href="https://t.bilibili.com/">动态</a><a data-route="history" href="https://www.bilibili.com/history">历史</a></nav></div></div><div class="brand"><div class="brand-leading"><button type="button" class="video-link" aria-label="复制视频链接" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="video-link-text"></span></button><time class="header-clock" aria-label="当前时间" hidden></time></div><span class="brand-label">Bili-<b>Space</b></span></div><div class="header-right"><form class="search" role="search" aria-busy="false"><input name="keyword" aria-label="搜索视频" placeholder="搜索你感兴趣的内容" autocomplete="off"><button aria-label="搜索">${icon('search')}</button><span class="sr-only" id="search-status" role="status" aria-live="polite"></span><section id="search-panel" class="search-panel" aria-label="搜索历史和官方联想" hidden></section></form><a class="watchlater" href="https://www.bilibili.com/watchlater/#/list" aria-label="稍后再看" title="稍后再看"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.5" r="8.5"/><path class="wl-hour" d="M12 12.5V8.6"/><path class="wl-minute" d="M12 12.5h3.6"/><path d="M8.5 2.6h7"/></svg></a><div class="favorites-wrap"><button class="favorites" type="button" aria-label="收藏夹" title="我的收藏夹" aria-expanded="false" aria-controls="favorites-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button><section id="favorites-panel" class="favorites-panel" aria-label="我的收藏夹" hidden><div class="favorites-heading"><div><span>YOUR COLLECTION</span><h2>我的收藏夹</h2></div><button type="button" class="favorites-official" title="打开完整收藏夹">全部收藏 ↗</button><button type="button" class="favorites-close" aria-label="关闭收藏夹">×</button></div><div class="favorites-layout"><nav class="favorites-folders" aria-label="收藏夹列表"></nav><div class="favorites-body" aria-live="polite"></div></div></section></div><a class="messages" href="https://message.bilibili.com/#/reply" aria-label="消息" title="消息">${ICON_MESSAGE}</a><div id="messages-menu" class="messages-menu" role="navigation" aria-label="消息分类" hidden><a class="messages-item" data-kind="reply" href="https://message.bilibili.com/#/reply"><span>回复我的</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="at" href="https://message.bilibili.com/#/at"><span>@我的</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="love" href="https://message.bilibili.com/#/love"><span>收到的赞</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="system" href="https://message.bilibili.com/#/system"><span>系统消息</span><b class="messages-count" hidden></b></a><a class="messages-item" data-kind="whisper" href="https://message.bilibili.com/#/whisper"><span>我的消息</span><b class="messages-count" hidden></b></a></div><a class="upload" href="https://member.bilibili.com/platform/upload/video/frame" aria-label="投稿" title="投稿到B站"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a><div class="account-wrap"><a class="account" aria-controls="account-card" aria-expanded="false" href="https://passport.bilibili.com/login?gourl=https%3A%2F%2Fwww.bilibili.com%2F">登录 B站</a><section id="account-card" class="account-card" role="region" aria-label="我的账户信息" hidden><div class="account-banner" hidden></div><div class="account-identity"><div class="account-portrait" hidden></div><div class="account-card-head"><strong class="account-name"></strong><span class="account-level"></span><span class="account-vip-label" hidden></span></div></div><div class="account-stats"><div><b data-stat="follower">—</b><span>粉丝</span></div><div><b data-stat="following">—</b><span>关注</span></div><div><b data-stat="likes">—</b><span>获赞</span></div></div><p class="account-status"></p></section></div><div class="window-actions" aria-label="窗口控制" hidden><button type="button" data-window="minimize" aria-label="最小化"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" data-window="maximize" data-maximized="false" aria-label="最大化" title="最大化"><svg viewBox="0 0 16 16"><path class="max-back" pathLength="1" d="M5.5 5V4.5a1.5 1.5 0 0 1 1.5-1.5h5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H11.5"/><rect class="max-front" x="3" y="3" width="10" height="10" rx="1"/></svg></button><button type="button" data-window="close" aria-label="关闭"><svg viewBox="0 0 16 16"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div></div></header><button id="settings-trigger" aria-label="客户端设置" title="客户端设置 · Ctrl+,">${ICON_SETTINGS}</button><div class="scrim" id="settings" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title"><aside><h1 id="settings-title">客户端设置</h1><input id="settings-query" type="search" aria-label="搜索客户端设置" placeholder="搜索设置" maxlength="80" autocomplete="off"><p id="settings-search-status" role="status" aria-live="polite"></p><div id="settings-matches" class="settings-matches" aria-label="匹配的设置" hidden></div><div class="tabs" role="tablist" aria-label="设置分类">${TAB_SECTIONS.map(([title,keys])=>{const list=keys.filter(k=>tabs[k]);return list.length?`<p class="tab-section" aria-hidden="true">${title}</p>`+list.map(key=>`<button role="tab" data-tab="${key}" aria-controls="tab-content">${icon(tabs[key][1])}<span>${tabs[key][0]}</span></button>`).join(''):'';}).join('')}</div><div class="aside-footer"><b>Bili-Space</b>${APP_META.version}</div></aside><main><button id="dismiss" aria-label="关闭设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div id="tab-content" role="tabpanel" tabindex="-1"></div><div class="actions"><button class="link" id="reset">恢复默认设置</button></div></main></section></div><div role="status" id="toast" hidden></div>`;
   {const st=document.createElement('style');st.id='bs-settings-v2';st.textContent=SETTINGS_CSS;shadow.append(st);}
   const updateCss=document.createElement('style');updateCss.textContent='#settings-trigger[data-update-available=true]::after{content: "";position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#fb7299}#update-notes{padding-left:20px;line-height:1.9;overflow-wrap:anywhere;max-height:220px;overflow:auto}';shadow.append(updateCss);
   document.documentElement.append(root);
@@ -4434,6 +4459,8 @@ button[data-tab=developer][hidden]{display:none!important}
   installSearchPanel();favoritesController=window.installBiliFavorites?.({shadow,native,closeSearch:closeSearchPanel});installMessagesMenu();installSearchQuips();installSearchGrip();installWatchlaterSpin();installAvatarSpin();installFeedRoll();installFeedFilter();installRouteRefresh();installVideoLinkDrag();installChromeView();
   $('.search',shadow).addEventListener('submit',e=>{e.preventDefault();submitSearch();});
   $('#chrome',shadow).addEventListener('mousedown',e=>{if(e.button===0&&!e.target.closest('button,a,input,form'))native('window',{action:'drag',screenX:e.screenX,screenY:e.screenY});});
+  // 窗口大小一变（最大化、还原、拖边框）、切回窗口或标签页，都重新问一次窗口状态
+  syncWindowState();addEventListener('resize',()=>syncWindowState(120));addEventListener('focus',()=>syncWindowState());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncWindowState();});
   $('#chrome',shadow).addEventListener('dblclick',e=>{if(!e.target.closest('button,a,input'))native('window',{action:'maximize'});});
   shadow.addEventListener('compositionend',e=>{if(e.target.id==='settings-query')renderSettingsSearch();});
   shadow.addEventListener('keydown',e=>{
@@ -4812,6 +4839,10 @@ const DM_LIST_CSS=`.bs-dm-list-btn{display:inline-grid;place-items:center;width:
 #bs-dm-list .bs-dm-acts button{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:#b8b8c0;cursor:pointer;padding:0}#bs-dm-list .bs-dm-acts button:hover{background:#ffffff14;color:#fff}#bs-dm-list .bs-dm-acts svg{width:16px;height:16px}
 #bs-dm-list .bs-dm-acts button[aria-pressed=true]{color:var(--bs-accent,#fb7299)}#bs-dm-list .bs-dm-acts button[aria-pressed=true] path{fill:color-mix(in srgb,var(--bs-accent,#fb7299) 30%,transparent)}
 #bs-dm-list .bs-dm-state{padding:28px 16px;text-align:center;color:#9a9aa3}
+#bs-dm-list .bs-dm-merge{position:relative;display:flex;margin:0 12px 8px;padding:3px;border-radius:9px;background:#ffffff0d}#bs-dm-list .bs-dm-merge button{position:relative;z-index:1;flex:1;height:26px;border:0;border-radius:7px;background:none;color:#a8a8b0;font:inherit;font-size:12px;cursor:pointer;transition:color 200ms}#bs-dm-list .bs-dm-merge button[aria-checked=true]{color:#fff}
+#bs-dm-list .bs-dm-merge i{position:absolute;left:0;top:3px;bottom:3px;border-radius:7px;background:#ffffff1f;box-shadow:0 2px 8px #00000059;transition:transform 300ms cubic-bezier(.32,.72,0,1),width 300ms cubic-bezier(.32,.72,0,1)}
+#bs-dm-list .bs-dm-count{flex:none;margin-right:6px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--bs-accent,#fb7299) 24%,transparent);color:color-mix(in srgb,var(--bs-accent,#fb7299) 70%,#fff);font-style:normal;font-size:11px;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#bs-dm-list .bs-dm-merge i{transition:none}}
 #bs-dm-report{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:rgba(32,32,35,.98);animation:bs-dm-in 260ms cubic-bezier(.32,.72,0,1)}#bs-dm-report[hidden]{display:none}
 #bs-dm-report p{margin:14px 16px 4px;color:#9a9aa3;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bs-dm-report .reasons{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 16px;overflow:auto}
 #bs-dm-report .reasons button{height:34px;border:0;border-radius:8px;background:#ffffff0f;color:inherit;font:inherit;cursor:pointer}#bs-dm-report .reasons button:hover{background:#ffffff1c}#bs-dm-report .reasons button[aria-pressed=true]{background:color-mix(in srgb,var(--bs-accent,#fb7299) 30%,transparent)}
@@ -4832,6 +4863,24 @@ async function loadDanmakuList(){
     const seen=new Set();dmList.cid=cid;dmList.items=parts.flat().filter(x=>{const k=x.id||x.time+'|'+x.text;if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>a.time-b.time);
   }finally{if(dmList.key===key)dmList.loading=null;}})();
 }
+// 合并重复：文字完全一样的算一条。合并相似：先统一全角半角和大小写，去掉标点、空格和表情，连着重复的字和词缩成一个（「哈哈哈哈」「awsl awsl」），
+// 再把只差一个字的（四个字以上）也并进来。合并后放在第一次出现的时间，后面写「×次数」。
+function dmMergeKey(text,similar){let t=String(text).trim();if(!similar)return t;
+  t=t.normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+  for(let n=1;n<=4;n++)t=t.replace(new RegExp(`(.{${n}})\\1+`,'gu'),'$1');return t||String(text).trim();}
+function dmNear(a,b){if(a===b)return true;a=[...a];b=[...b];const la=a.length,lb=b.length;if(Math.abs(la-lb)>1||Math.min(la,lb)<4)return false;
+  let i=0;while(i<la&&i<lb&&a[i]===b[i])i++;let j=0;while(j<la-i&&j<lb-i&&a[la-1-j]===b[lb-1-j])j++;return la+lb-2*(i+j)<=2&&Math.max(la,lb)-(i+j)<=1;}
+const dmMerged={src:null,mode:'',list:[]};
+function mergeDanmaku(items,mode){
+  if(mode!=='same'&&mode!=='similar')return items;if(dmMerged.src===items&&dmMerged.mode===mode)return dmMerged.list;
+  const groups=new Map(),byLen=new Map(),out=[];
+  for(const d of items){let key=dmMergeKey(d.text,mode==='similar'),g=groups.get(key);
+    // 只差一个字的两条，开头或结尾的字总有一个相同：按「长度 + 首字」「长度 + 尾字」分桶，只在桶里找
+    const cs=[...key],f=cs[0],l=cs[cs.length-1];
+    if(!g&&mode==='similar'&&cs.length>=4)find:for(const L of [cs.length-1,cs.length,cs.length+1])for(const b of [L+'f'+f,L+'l'+l])for(const k of byLen.get(b)||[])if(dmNear(k,key)){g=groups.get(k);break find;}
+    if(g){g.count++;continue;}
+    g={...d,count:1};groups.set(key,g);out.push(g);if(mode==='similar'&&cs.length>=4)for(const b of [cs.length+'f'+f,cs.length+'l'+l]){const L=byLen.get(b)||[];if(L.length<600)L.push(key);byLen.set(b,L);}}
+  dmMerged.src=items;dmMerged.mode=mode;dmMerged.list=out;return out;}
 function mountDanmakuList(){
   if(document.getElementById('bs-dm-list')&&(pageKind()!=='video'||dmList.key!==currentVideoLink()))closeDanmakuList();
   if(!PAGE_VIEW||pageKind()!=='video')return;
@@ -4845,7 +4894,7 @@ function toggleDanmakuList(){
   if(document.getElementById('bs-dm-list')){closeDanmakuList();return;}
   const host=document.querySelector('.bpx-player-container')||document.querySelector('.bpx-player-video-wrap')?.parentElement;if(!host)return;
   const panel=document.createElement('section');panel.id='bs-dm-list';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','弹幕列表');
-  panel.innerHTML='<header><strong>弹幕列表</strong><small>正在读取…</small><button type="button" aria-label="关闭">×</button></header><input class="bs-dm-search" type="search" placeholder="搜索弹幕" aria-label="搜索弹幕" maxlength="40"><div class="bs-dm-scroll" tabindex="-1"><div class="bs-dm-state">正在读取弹幕…</div></div><section id="bs-dm-report" hidden></section>';
+  panel.innerHTML='<header><strong>弹幕列表</strong><small>正在读取…</small><button type="button" aria-label="关闭">×</button></header><input class="bs-dm-search" type="search" placeholder="搜索弹幕" aria-label="搜索弹幕" maxlength="40"><div class="bs-dm-merge" role="radiogroup" aria-label="合并弹幕"><button type="button" role="radio" data-merge="off">全部</button><button type="button" role="radio" data-merge="same">合并重复</button><button type="button" role="radio" data-merge="similar">合并相似</button><i></i></div><div class="bs-dm-scroll" tabindex="-1"><div class="bs-dm-state">正在读取弹幕…</div></div><section id="bs-dm-report" hidden></section>';
   host.append(panel);document.querySelectorAll('.bs-dm-list-btn').forEach(b=>b.setAttribute('aria-expanded','true'));
   // 播放器自己的快捷键（空格、方向键）不能被列表里的输入和点击触发
   for(const t of ['keydown','keyup','click','dblclick','wheel','pointerdown'])panel.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Escape'){e.preventDefault();if(!$('#bs-dm-report',panel).hidden)$('#bs-dm-report',panel).hidden=true;else closeDanmakuList();}},t==='wheel'?{passive:true}:false);
@@ -4855,13 +4904,15 @@ function toggleDanmakuList(){
     let body=scroll.firstElementChild;if(!body||!body.classList.contains('bs-dm-body')){scroll.replaceChildren();body=document.createElement('div');body.className='bs-dm-body';body.style.position='relative';scroll.append(body);}
     body.style.height=list.length*ROW+'px';const rows=[];
     for(let i=first;i<last;i++){const d=list[i],row=document.createElement('div');row.className='bs-dm-row';row.tabIndex=0;row.style.top=i*ROW+'px';row.dataset.index=String(i);if(now>=d.time&&now<d.time+3)row.dataset.now='';
-      const time=document.createElement('span');time.className='bs-dm-time';time.textContent=dmTime(d.time);const text=document.createElement('span');text.className='bs-dm-text';text.textContent=d.text;text.title=d.text;
+      const time=document.createElement('span');time.className='bs-dm-time';time.textContent=dmTime(d.time);const text=document.createElement('span');text.className='bs-dm-text';text.textContent=d.text;text.title=d.count>1?d.text+'（'+d.count+' 条）':d.text;if(d.count>1){const n=document.createElement('em');n.className='bs-dm-count';n.textContent='×'+d.count;text.prepend(n);}
       const acts=document.createElement('span');acts.className='bs-dm-acts';acts.innerHTML=`<button type="button" data-act="like" aria-label="点赞" title="点赞" aria-pressed="${dmList.liked.has(d.id)}">${DM_ICONS.like}</button><button type="button" data-act="copy" aria-label="复制" title="复制">${DM_ICONS.copy}</button><button type="button" data-act="report" aria-label="举报" title="举报">${DM_ICONS.report}</button>`;
       row.append(time,text,acts);rows.push(row);}
     body.replaceChildren(...rows);};
-  const filter=()=>{const q=search.value.trim().toLocaleLowerCase();dmList.shown=q?dmList.items.filter(d=>d.text.toLocaleLowerCase().includes(q)):dmList.items;count.textContent=q?`${dmList.shown.length} / ${dmList.items.length} 条`:`${dmList.items.length} 条`;
+  const filter=()=>{const q=search.value.trim().toLocaleLowerCase(),base=mergeDanmaku(dmList.items,PREFS.dmListMerge);dmList.shown=q?base.filter(d=>d.text.toLocaleLowerCase().includes(q)):base;count.textContent=q?`${dmList.shown.length} / ${base.length} 条`:base===dmList.items?`${dmList.items.length} 条`:`${base.length} 条 · 共 ${dmList.items.length}`;
     if(!dmList.shown.length){scroll.replaceChildren(Object.assign(document.createElement('div'),{className:'bs-dm-state',textContent:dmList.items.length?'没有找到这条弹幕':'这个视频还没有弹幕'}));return;}draw();};
   scroll.addEventListener('scroll',()=>{if(scroll.firstElementChild?.classList.contains('bs-dm-body'))draw();},{passive:true});search.addEventListener('input',()=>{scroll.scrollTop=0;filter();});
+  const merge=$('.bs-dm-merge',panel),syncMerge=()=>{const mode=PREFS.dmListMerge||'off';let on=null;$$('[data-merge]',merge).forEach(b=>{const yes=b.dataset.merge===mode;b.setAttribute('aria-checked',String(yes));if(yes)on=b;});const pill=$('i',merge);if(on){pill.style.width=on.offsetWidth+'px';pill.style.transform=`translateX(${on.offsetLeft}px)`;}};
+  merge.addEventListener('click',e=>{const b=e.target.closest('[data-merge]');if(!b||b.dataset.merge===(PREFS.dmListMerge||'off'))return;update({dmListMerge:b.dataset.merge});syncMerge();scroll.scrollTop=0;if(dmList.items.length)filter();});requestAnimationFrame(syncMerge);
   scroll.addEventListener('click',e=>{const row=e.target.closest('.bs-dm-row');if(!row)return;const d=dmList.shown[Number(row.dataset.index)];if(!d)return;const act=e.target.closest('[data-act]')?.dataset.act;
     if(!act){const v=playbackVideo();if(v){v.currentTime=Math.max(0,d.time-.3);}return;}
     if(act==='copy'){navigator.clipboard?.writeText(d.text).then(()=>toast('已复制弹幕'),()=>toast('复制失败'));return;}
@@ -4884,8 +4935,114 @@ function openDanmakuReport(panel,d){const box=$('#bs-dm-report',panel);let reaso
     const go=e.target.closest('[data-go],header button');if(!go)return;if(go.dataset.go!=='send'){box.hidden=true;return;}
     send.disabled=true;try{const j=await dmPost('https://api.bilibili.com/x/dm/report/add',{cid:dmList.cid,dmid:d.id,reason,content:reason===11?note.value.trim():'',csrf:dmCsrf()});
       if(j.code===0){toast('已举报，谢谢');box.hidden=true;}else{toast('举报失败'+(j.message?'：'+j.message:''));send.disabled=false;}}catch{toast('网络错误，没有举报成功');send.disabled=false;}};}
+// ---- 前方高能：「前方高能」「吓死」这类弹幕扎堆的地方算一个高能点，在进度条上标出来，播到前几秒提醒一下，可以直接跳过 ----
+// 只看弹幕的文字和时间，弹幕照常显示。和弹幕列表共用一次读取。
+// 「前方高能」一般在吓人的地方之前几秒发，「吓死」一般在之后一两秒发，所以前者往后推 3 秒、后者往前推 1.5 秒，再找扎堆的地方。
+const HI_WARN=/前方(高能|核能)|高能(预警|警告|注意|来了|[!！])|^高能$|非战斗人员|胆小(的)?(慎|勿|撤|退|别|快)|心脏不好|保护好(耳朵|心脏)|捂(住)?眼|别回头|跳脸|jump\s*scare/i;
+const HI_REACT=/吓(死|尿|哭|到|一跳|我一跳|人|疯)|好吓人|妈呀|救命|啊{4,}|卧槽|我草|魂(都)?(吓)?飞|心脏(骤停|病)/i;
+const HI_SKIP=/系统|上线|[吗？?]/;
+const HI_LEAD=4;
+function findHighEnergy(items,duration){
+  const len=Math.max(1,Math.ceil(duration||items.reduce((m,d)=>Math.max(m,d.time),0))+6),score=new Float32Array(len);
+  // 开头几秒是「高能预警系统上线」这类打招呼，带问号的是在问「有高能吗」，都不算
+  for(const d of items){const text=String(d.text||'');if(d.time<8||HI_SKIP.test(text))continue;let at=-1,w=0;if(HI_WARN.test(text)){at=d.time+3;w=3;}else if(HI_REACT.test(text)){at=d.time-1.5;w=1;}
+    if(w&&at>=0&&at<len)score[Math.floor(at)]+=w;}
+  const smooth=new Float32Array(len);for(let i=0;i<len;i++){let s=0;for(let j=Math.max(0,i-2);j<=Math.min(len-1,i+2);j++)s+=score[j];smooth[i]=s;}
+  // 弹幕特别多的视频，随手发的「卧槽」也多，门槛跟着抬高
+  // 最高的那处的 15% 以下也不算：吓人的视频里到处都有人刷「吓死」
+  let top=0;for(const v of smooth)top=Math.max(top,v);const need=Math.max(6,Math.round(items.length/2500)*3,top*.15),peaks=[];
+  for(let i=0;i<len;i++)if(smooth[i]>=need&&(i===0||smooth[i]>=smooth[i-1])&&(i===len-1||smooth[i]>smooth[i+1]))peaks.push([i,smooth[i]]);
+  peaks.sort((a,b)=>b[1]-a[1]);const out=[];
+  // 峰顶常常是平的，取前后 2 秒里按分数加权的中心
+  const centre=i=>{let w=0,sum=0;for(let j=Math.max(0,i-2);j<=Math.min(len-1,i+2);j++){w+=score[j];sum+=score[j]*(j+.5);}return w?Math.round(sum/w*10)/10:i;};
+  for(const [i] of peaks){if(out.length>=40)break;const t=centre(i);if(out.every(x=>Math.abs(x-t)>=20))out.push(t);}
+  return out.sort((a,b)=>a-b);
+}
+const HI_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.8 5.2 13.4h6.1l-1 7.8 8.4-10.7h-6.2Z"/></svg>';
+const HI_CSS=`.bs-hi-btn{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:2px;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;opacity:.85;cursor:pointer;flex:none;transition:background 160ms cubic-bezier(.32,.72,0,1),opacity 160ms,color 160ms}
+.bs-hi-btn:hover{opacity:1;background:color-mix(in srgb,currentColor 12%,transparent)}.bs-hi-btn svg{width:18px;height:18px}.bs-hi-btn[aria-pressed=true]{opacity:1;color:#ffb21a}.bs-hi-btn[aria-pressed=true] path{fill:color-mix(in srgb,#ffb21a 35%,transparent)}
+.bs-hi-marks{position:absolute;inset:0;pointer-events:none;z-index:3}.bs-hi-marks i{position:absolute;top:50%;width:4px;height:max(10px,calc(100% + 6px));border-radius:2px;background:#ffb21a;box-shadow:0 0 6px #ffb21a99;transform:translate(-50%,-50%)}
+#bs-hi-tip{position:absolute;left:50%;top:18px;z-index:110;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:rgba(28,28,30,.9);color:#fff;font:600 14px/1 system-ui,"Microsoft YaHei UI",sans-serif;box-shadow:0 14px 40px #00000073,0 3px 10px #0000004d;transform:translateX(-50%);animation:bs-hi-in 320ms cubic-bezier(.32,.72,0,1)}
+#bs-hi-tip[hidden]{display:none}#bs-hi-tip svg{width:18px;height:18px;color:#ffb21a}#bs-hi-tip svg path{fill:#ffb21a55}#bs-hi-tip b{min-width:1.2em;color:#ffb21a;font-size:18px;font-variant-numeric:tabular-nums;text-align:center}
+#bs-hi-tip button{height:28px;padding:0 12px;border:0;border-radius:999px;background:#ffffff1c;color:inherit;font:inherit;font-weight:500;font-size:13px;cursor:pointer}#bs-hi-tip button:hover{background:#ffffff2e}#bs-hi-tip button.skip{background:#ffb21a;color:#1c1c1e}
+@keyframes bs-hi-in{from{opacity:0;transform:translate(-50%,-8px) scale(.96)}}@media(prefers-reduced-motion:reduce){#bs-hi-tip{animation:none}}`;
+const hiState={key:'',points:[],loading:null,dismissed:new Set()};
+async function loadHighEnergy(){
+  const key=currentVideoLink();if(hiState.key===key)return hiState.loading||hiState.points;
+  hiState.key=key;hiState.points=[];hiState.dismissed=new Set();
+  return hiState.loading=(async()=>{try{await loadDanmakuList();if(hiState.key!==key)return [];if(dmList.key!==key){hiState.key='';return [];}
+    hiState.points=findHighEnergy(dmList.items,playbackVideo()?.duration);drawHighEnergyMarks();return hiState.points;}
+    catch{return [];}finally{if(hiState.key===key)hiState.loading=null;}})();
+}
+function drawHighEnergyMarks(){
+  $$('.bs-hi-marks').forEach(el=>el.remove());const video=playbackVideo(),bar=document.querySelector('.bpx-player-progress-schedule');
+  if(!PREFS.highEnergy||!bar||!video||!Number.isFinite(video.duration)||!hiState.points.length||hiState.key!==currentVideoLink())return;
+  const box=document.createElement('div');box.className='bs-hi-marks';
+  for(const t of hiState.points){const i=document.createElement('i');i.style.left=Math.min(100,t/video.duration*100)+'%';box.append(i);}bar.append(box);
+}
+function syncHighEnergyButton(){for(const b of $$('.bs-hi-btn')){b.setAttribute('aria-pressed',String(!!PREFS.highEnergy));b.title=PREFS.highEnergy?'前方高能提醒：开':'前方高能提醒：关';}}
+function mountHighEnergy(){
+  if(!PAGE_VIEW||pageKind()!=='video'){$('#bs-hi-tip')?.remove();return;}
+  const list=document.querySelector('.bs-dm-list-btn');
+  if(list&&!list.previousElementSibling?.classList.contains('bs-hi-btn')){
+    if(!document.getElementById('bs-hi-css'))document.head.append(Object.assign(document.createElement('style'),{id:'bs-hi-css',textContent:HI_CSS}));
+    const b=document.createElement('button');b.type='button';b.className='bs-hi-btn';b.setAttribute('aria-label','前方高能提醒');b.innerHTML=HI_ICON;
+    b.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();const on=!PREFS.highEnergy;update({highEnergy:on});syncHighEnergyButton();
+      if(!on){toast('前方高能提醒已关闭');return;}toast('前方高能提醒已打开，正在找高能的地方…');const points=await loadHighEnergy();
+      if(PREFS.highEnergy&&hiState.key===currentVideoLink())toast(points.length?`这个视频有 ${points.length} 处高能，进度条上标黄了`:'这个视频没找到高能的地方');});
+    list.before(b);syncHighEnergyButton();
+  }
+  if(!PREFS.highEnergy){$$('.bs-hi-marks').forEach(el=>el.remove());$('#bs-hi-tip')?.remove();return;}
+  if(hiState.key!==currentVideoLink())loadHighEnergy();else if(hiState.points.length&&!document.querySelector('.bs-hi-marks'))drawHighEnergyMarks();
+}
+function tickHighEnergy(video){
+  // 换了视频（页面里直接切的，没有触发重新扫描）就重新找一遍
+  if(PREFS.highEnergy&&PAGE_VIEW&&pageKind()==='video'&&video===playbackVideo()&&hiState.key!==currentVideoLink()&&!hiState.loading)loadHighEnergy();
+  if(!PREFS.highEnergy||hiState.key!==currentVideoLink()||!hiState.points.length||video!==playbackVideo()){$('#bs-hi-tip')?.remove();return;}
+  const now=video.currentTime;for(const t of hiState.points)if(now<t-HI_LEAD-2)hiState.dismissed.delete(t);
+  const next=hiState.points.find(t=>now>=t-HI_LEAD&&now<t+1&&!hiState.dismissed.has(t));let tip=$('#bs-hi-tip');
+  if(next===undefined){tip?.remove();return;}
+  const host=document.querySelector('.bpx-player-container')||video.parentElement;if(!host)return;
+  if(!tip||tip.dataset.at!==String(next)){tip?.remove();tip=document.createElement('div');tip.id='bs-hi-tip';tip.dataset.at=String(next);tip.setAttribute('role','status');
+    tip.innerHTML=`${HI_ICON}<span>前方高能</span><b></b><button type="button" class="skip">跳过这段</button><button type="button" class="ok">知道了</button>`;
+    for(const type of ['click','dblclick','pointerdown','keydown'])tip.addEventListener(type,e=>e.stopPropagation());
+    tip.querySelector('.skip').onclick=()=>{hiState.dismissed.add(next);tip.remove();video.currentTime=next+5;toast('已跳过高能片段');};
+    tip.querySelector('.ok').onclick=()=>{hiState.dismissed.add(next);tip.remove();};host.append(tip);}
+  const left=Math.ceil(next-now);tip.querySelector('b').textContent=left>0?String(left):'!';
+}
+
+// ---- 记住发弹幕的样式：在播放器「A」面板里选过的字号、模式、颜色记下来，换视频以后自动选回去 ----
+// 面板要鼠标移上去才生成，所以选回去要等它生成；B 站自己只记住了「标准/小」以外的东西都不记。
+function rememberDmStyle(e){
+  if(PREFS.dmSendStyleOn===false)return;
+  const span=e.target.closest?.('.bpx-player-mode-selection-container .selection-span[data-type][data-value]');
+  const color=e.target.closest?.('.bpx-player-mode-selection-container .danmaku-color .bui-color-picker-option[data-value]');
+  if(!span&&!color)return;const cur={...(PREFS.dmSendStyle||{})};
+  if(span)cur[span.dataset.type]=span.dataset.value;if(color)cur.color=color.dataset.value.toUpperCase();update({dmSendStyle:cur});
+}
+function rememberDmColorInput(e){if(PREFS.dmSendStyleOn===false)return;const input=e.target;if(!input.matches?.('.bpx-player-mode-selection-container .danmaku-color .bui-color-picker-input input'))return;
+  const v=input.value.trim().toUpperCase();if(/^#[0-9A-F]{6}$/.test(v))update({dmSendStyle:{...(PREFS.dmSendStyle||{}),color:v}});}
+let dmStyleApplied='';
+function applyDmStyle(){
+  const want=PREFS.dmSendStyle;if(!want||!Object.keys(want).length||!PAGE_VIEW)return;
+  const box=document.querySelector('.bpx-player-mode-selection-container');if(!box)return;const key=currentVideoLink()+'|'+JSON.stringify(want);if(dmStyleApplied===key)return;
+  for(const type of ['fontsize','mode']){if(!want[type])continue;const el=box.querySelector(`.selection-span[data-type="${type}"][data-value="${want[type]}"]`);if(el&&!el.classList.contains('active'))el.click();}
+  if(want.color){const shown=box.querySelector('.danmaku-color .bui-color-picker-input input')?.value.trim().toUpperCase();
+    if(shown!==want.color){const opt=box.querySelector(`.danmaku-color .bui-color-picker-option[data-value="${want.color}" i]`);
+      if(opt)opt.click();else{const input=box.querySelector('.danmaku-color .bui-color-picker-input input');if(input){input.value=want.color;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));}}}}
+  dmStyleApplied=key;
+}
+function mountDmStyleMemory(){
+  if(!window.__bsDmStyle){window.__bsDmStyle=true;document.addEventListener('click',rememberDmStyle,true);document.addEventListener('change',rememberDmColorInput,true);}
+  if(!PAGE_VIEW||PREFS.dmSendStyleOn===false||!PREFS.dmSendStyle||!Object.keys(PREFS.dmSendStyle).length)return;
+  const btn=document.querySelector('.bpx-player-video-btn-dm');if(!btn)return;
+  // 面板还没生成：让播放器以为鼠标移上来了一下，它会把面板建好（建好后藏着，不会弹出来）
+  if(!btn.querySelector('.bpx-player-mode-selection-container')&&!btn.dataset.bsBuilt){btn.dataset.bsBuilt='1';for(const t of ['mouseenter','mouseover'])btn.dispatchEvent(new MouseEvent(t,{bubbles:t==='mouseover'}));
+    setTimeout(()=>{for(const t of ['mouseleave','mouseout'])btn.dispatchEvent(new MouseEvent(t,{bubbles:t==='mouseout'}));applyDmStyle();},60);return;}
+  applyDmStyle();
+}
 function mountPlayerTools(){
-  $$('.bs-player-tool').forEach(el=>el.remove());mountDanmakuList();
+  $$('.bs-player-tool').forEach(el=>el.remove());mountDanmakuList();mountHighEnergy();mountDmStyleMemory();
   if(originalView&&!originalView.video.isConnected)endOriginal();
   mountFiButton();mountSrButton();syncFiText();
 }
@@ -4898,6 +5055,24 @@ function syncFiText(){const ref=document.querySelector('.bpx-player-ctrl-quality
   for(const el of $$('.bs-fi-ctrl-text')){el.style.position='relative';el.style.top='0px';const d=Math.round(target-mid(el));if(Math.abs(d)<=20)el.style.top=d+'px';}}
 {const later=()=>{setTimeout(syncFiText,60);setTimeout(syncFiText,400);};addEventListener('resize',later);document.addEventListener('fullscreenchange',later);}
 // 超分按钮：放在补帧左边，样子和补帧一样；悬停出面板（开关、模式、模型）
+// 超分有两种：自己用 WebGPU 算（性能、质量），或者交给 NVIDIA 显卡驱动的 RTX 视频超分（Chromium 110 以后默认支持，要在 NVIDIA 控制面板里打开）。
+// 「自动」在 RTX 显卡上用 NVIDIA 的，其他显卡用自己的性能模式。选 NVIDIA 时自己的超分不画，视频照原样交给系统合成，驱动才能接手。
+// 显卡名字可以被改（注册表里改型号），所以不只看名字里有没有 RTX，还看设备编号：NVIDIA 的 0x1E00–0x1F7F 是 RTX 20 系，0x2200 以后是 RTX 30/40/50 系
+// （0x1F80–0x21FF 是 GTX 16 系和更早的，没有 RTX 视频超分）。WebGPU 报出的架构是 turing/ampere/ada/blackwell 也算。
+let nvRtx=null;
+function nvidiaRtxFrom(name,arch=''){
+  if(!/NVIDIA|0x10de/i.test(name)&&!/^(turing|ampere|lovelace|ada|blackwell|hopper)/i.test(arch))return false;
+  if(/\bRTX\b/i.test(name)||/^(turing|ampere|lovelace|ada|blackwell)/i.test(arch))return true;
+  const id=Number.parseInt((name.match(/\(0x([0-9a-f]{4,8})\)/i)||[])[1],16);
+  return Number.isFinite(id)&&((id>=0x1e00&&id<0x1f80)||(id>=0x2200&&id<0x3000));}
+function hasNvidiaRtx(){if(nvRtx!==null)return nvRtx;try{const gl=document.createElement('canvas').getContext('webgl'),ext=gl?.getExtension('WEBGL_debug_renderer_info'),name=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):'';
+  nvRtx=nvidiaRtxFrom(name);gl?.getExtension('WEBGL_lose_context')?.loseContext();}catch{nvRtx=false;}
+  // WebGPU 的架构要异步问，问到了再补一次（只会把 false 改成 true）
+  if(!nvRtx&&navigator.gpu?.requestAdapter)navigator.gpu.requestAdapter().then(a=>{const info=a?.info||{};if(nvidiaRtxFrom(String(info.vendor||'')+' '+String(info.description||''),String(info.architecture||''))){nvRtx=true;if(PREFS.srMode==='auto'||PREFS.srMode==='nvidia'){startEnhancer();syncSrButton();}}}).catch(()=>{});
+  return nvRtx;}
+// 补帧开着时画面是自己画在视频上面的，驱动只能放大视频本身，NVIDIA 超分接不上：「自动」这时改用自己的超分
+function srActual(){const m=PREFS.srMode;return m==='auto'?(hasNvidiaRtx()&&PREFS.fiMode==='off'?'nvidia':'performance'):m;}
+function ownSr(){const m=srActual();return m==='performance'||m==='quality';}
 let lastSrMode='quality';
 function mountSrButton(){
   if(NATIVE_PLATFORM!=='windows'||(typeof RUNTIME!=='undefined'&&RUNTIME.legacyWin7))return;
@@ -4906,7 +5081,7 @@ function mountSrButton(){
   if(!btn){btn=document.createElement('div');btn.className='bpx-player-ctrl-btn bs-fi-ctrl bs-sr-ctrl';btn.setAttribute('role','button');btn.tabIndex=0;
     const item=(attr,value,text)=>'<div class="bs-fi-menu-item" '+attr+'="'+value+'"><span>'+text+'</span></div>';
     btn.innerHTML='<div class="bs-fi-ctrl-text">超分</div><div class="bs-fi-menu"><div class="bs-fi-menu-box"><div class="bs-fi-menu-item" data-sr="toggle"><span>超分</span><i class="bs-fi-switch"></i></div>'
-      +'<div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">模式</div>'+item('data-sr-mode','performance','性能')+item('data-sr-mode','quality','质量')
+      +'<div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">模式</div>'+item('data-sr-mode','auto','自动')+item('data-sr-mode','nvidia','NVIDIA RTX')+item('data-sr-mode','performance','性能')+item('data-sr-mode','quality','质量')
       +'<div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">模型</div>'+item('data-sr-model','auto','自动识别')+item('data-sr-model','anime','动画（Anime4K）')+item('data-sr-model','general','通用')
       +'<div class="bs-fi-menu-sep"></div><button type="button" class="bs-fi-menu-item" data-bs-view="original">原尺寸观影</button><button type="button" class="bs-fi-menu-item" data-bs-view="stats">播放信息</button></div></div>';
     const toggle=()=>{const on=PREFS.srMode==='off';if(!on)lastSrMode=PREFS.srMode;update({srMode:on?lastSrMode:'off'});if(!on)toast('超分已关闭');setTimeout(syncSrButton,50);};
@@ -4927,6 +5102,8 @@ function syncSrButton(){const btn=document.querySelector('.bs-sr-ctrl');if(!btn)
   btn.dataset.on=String(on);btn.setAttribute('aria-pressed',String(on));btn.setAttribute('aria-label',on?'关闭超分':'开启超分');
   btn.querySelector('[data-sr=toggle]')?.setAttribute('data-on',String(on));
   btn.querySelectorAll('[data-sr-mode]').forEach(el=>el.dataset.on=String(on&&el.dataset.srMode===PREFS.srMode));
+  const autoText=btn.querySelector('[data-sr-mode=auto] span');if(autoText)autoText.textContent=PREFS.srMode==='auto'?'自动（'+(srActual()==='nvidia'?'NVIDIA':'性能')+'）':'自动';
+  btn.querySelectorAll('[data-sr-model]').forEach(el=>el.hidden=on&&!ownSr());
   btn.querySelectorAll('[data-sr-model]').forEach(el=>el.dataset.on=String(el.dataset.srModel===(PREFS.srModel||'auto')));}
 // 补帧按钮：放在播放器右下角「清晰度」左边，用播放器自己的按钮样式，看起来就是原生的；点一下开/关
 function mountFiButton(){
@@ -4936,7 +5113,7 @@ function mountFiButton(){
   if(!btn){btn=document.createElement('div');btn.className='bpx-player-ctrl-btn bs-fi-ctrl';btn.setAttribute('role','button');btn.tabIndex=0;
     btn.innerHTML='<div class="bs-fi-ctrl-text">补帧</div><div class="bs-fi-menu"><div class="bs-fi-menu-box"><div class="bs-fi-menu-item" data-fi="toggle"><span>补帧</span><i class="bs-fi-switch"></i></div><div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">最高帧率（不超过屏幕刷新率）</div>'+[60,120,144,240].map(n=>'<div class="bs-fi-menu-item" data-fi-fps="'+n+'"><span>'+n+' 帧</span></div>').join('')+'</div></div>';
     if(!document.getElementById('bs-fi-ctrl-style')){const st=document.createElement('style');st.id='bs-fi-ctrl-style';
-      st.textContent='.bs-fi-ctrl{position:relative;display:flex;align-items:center;justify-content:center;width:auto!important;padding:0 6px;margin-right:0;cursor:pointer}.bs-fi-menu{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:14px;display:none;z-index:100;cursor:default}.bs-fi-ctrl:hover .bs-fi-menu{display:block}.bs-fi-menu-box{min-width:132px;padding:6px 0;border-radius:6px;background:rgba(21,21,21,.9);box-shadow:0 2px 12px rgba(0,0,0,.25)}.bs-fi-menu-title{padding:4px 14px 6px;font-size:12px;color:rgba(255,255,255,.5);white-space:nowrap}.bs-fi-menu-item{display:flex;align-items:center;justify-content:space-between;gap:14px;height:32px;padding:0 14px;font-size:13px;color:rgba(255,255,255,.9);white-space:nowrap;cursor:pointer}.bs-fi-menu-item:hover{background:rgba(255,255,255,.1)}.bs-fi-menu-item[data-on=true]{color:var(--bpx-primary-color,#00aeec)}.bs-fi-menu-sep{height:1px;margin:4px 10px;background:rgba(255,255,255,.12)}.bs-fi-switch{width:28px;height:16px;border-radius:8px;background:rgba(255,255,255,.3);position:relative;transition:background .15s}.bs-fi-switch:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}.bs-fi-menu-item[data-on=true] .bs-fi-switch{background:var(--bpx-primary-color,#00aeec)}.bs-fi-menu-item[data-on=true] .bs-fi-switch:after{transform:translateX(12px)}.bs-fi-ctrl-text{font-size:14px;font-weight:600;line-height:22px;color:rgba(255,255,255,.8);white-space:nowrap;transition:color .15s}.bs-fi-ctrl:hover .bs-fi-ctrl-text{color:#fff}.bs-fi-ctrl[data-on=true] .bs-fi-ctrl-text{color:var(--bpx-primary-color,#00aeec)}';
+      st.textContent='.bs-fi-ctrl{position:relative;display:flex;align-items:center;justify-content:center;width:auto!important;padding:0 6px;margin-right:0;cursor:pointer}.bs-fi-ctrl:not(.bs-sr-ctrl){margin-right:12px!important}.bs-sr-ctrl{margin-right:2px!important}.bs-fi-menu{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:14px;display:none;z-index:100;cursor:default}.bs-fi-ctrl:hover .bs-fi-menu{display:block}.bs-fi-menu-box{min-width:132px;padding:6px 0;border-radius:6px;background:rgba(21,21,21,.9);box-shadow:0 2px 12px rgba(0,0,0,.25)}.bs-fi-menu-title{padding:4px 14px 6px;font-size:12px;color:rgba(255,255,255,.5);white-space:nowrap}.bs-fi-menu-item{display:flex;align-items:center;justify-content:space-between;gap:14px;height:32px;padding:0 14px;font-size:13px;color:rgba(255,255,255,.9);white-space:nowrap;cursor:pointer}.bs-fi-menu-item:hover{background:rgba(255,255,255,.1)}.bs-fi-menu-item[data-on=true]{color:var(--bpx-primary-color,#00aeec)}.bs-fi-menu-sep{height:1px;margin:4px 10px;background:rgba(255,255,255,.12)}.bs-fi-switch{width:28px;height:16px;border-radius:8px;background:rgba(255,255,255,.3);position:relative;transition:background .15s}.bs-fi-switch:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}.bs-fi-menu-item[data-on=true] .bs-fi-switch{background:var(--bpx-primary-color,#00aeec)}.bs-fi-menu-item[data-on=true] .bs-fi-switch:after{transform:translateX(12px)}.bs-fi-ctrl-text{font-size:14px;font-weight:600;line-height:22px;color:rgba(255,255,255,.8);white-space:nowrap;transition:color .15s}.bs-fi-ctrl:hover .bs-fi-ctrl-text{color:#fff}.bs-fi-ctrl[data-on=true] .bs-fi-ctrl-text{color:var(--bpx-primary-color,#00aeec)}';
       st.textContent+=`
 .bs-sr-ctrl:focus-visible .bs-fi-menu{display:block}
 .bs-sr-ctrl:has(:focus-visible) .bs-fi-menu{display:block}
@@ -5019,10 +5196,32 @@ function loadAiLibraries(){
   if(!aiLibrariesPromise)aiLibrariesPromise=new Promise((resolve,reject)=>{native('load-ai');const start=performance.now();const check=()=>{if(window['anime4k-webgpu'])resolve();else if(performance.now()-start>15000){aiLibrariesPromise=null;reject(Error('超分组件加载超时'));}else setTimeout(check,40);};check();});
   return aiLibrariesPromise;
 }
+// ---- 片源真实分辨率：有的视频文件是 1080p，画面其实是 540p 放大的。取画面中间 256×256（原始像素）做频谱，
+// 看高频（0.55–0.95）比中频（0.2–0.4）低多少分贝：真清楚的画面低 7–14，放大来的、或者本来就糊的低 16–22。
+// 返回 [分贝差, 亮度标准差]；标准差小于 12 是暗场或纯色，判断不了。
+function detailDrop(L,n){
+  let mean=0;for(let i=0;i<n*n;i++)mean+=L[i];mean/=n*n;let sd=0;for(let i=0;i<n*n;i++)sd+=(L[i]-mean)**2;sd=Math.sqrt(sd/(n*n));
+  const re=new Float64Array(n*n),im=new Float64Array(n*n),win=new Float64Array(n);for(let i=0;i<n;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1));
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)re[y*n+x]=(L[y*n+x]-mean)*win[x]*win[y];
+  const bits=Math.log2(n),rev=new Uint32Array(n);for(let i=0;i<n;i++){let r=0;for(let b=0;b<bits;b++)r|=((i>>b)&1)<<(bits-1-b);rev[i]=r;}
+  const cos=new Float64Array(n/2),sin=new Float64Array(n/2);for(let i=0;i<n/2;i++){cos[i]=Math.cos(2*Math.PI*i/n);sin[i]=-Math.sin(2*Math.PI*i/n);}
+  const fft=(off,stride)=>{for(let i=0;i<n;i++){const j=rev[i];if(j>i){const a=off+i*stride,b=off+j*stride;let t=re[a];re[a]=re[b];re[b]=t;t=im[a];im[a]=im[b];im[b]=t;}}
+    for(let size=2;size<=n;size*=2){const half=size/2,step=n/size;for(let st=0;st<n;st+=size)for(let k=0;k<half;k++){const a=off+(st+k)*stride,b=off+(st+k+half)*stride,c=cos[k*step],s=sin[k*step],tr=re[b]*c-im[b]*s,ti=re[b]*s+im[b]*c;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;}}};
+  for(let y=0;y<n;y++)fft(y*n,1);for(let x=0;x<n;x++)fft(x,n);
+  const B=32,sum=new Float64Array(B),cnt=new Float64Array(B),h=n/2;
+  for(let y=0;y<n;y++){const ky=y<h?y:y-n;for(let x=0;x<n;x++){const kx=x<h?x:x-n,r=Math.max(Math.abs(kx),Math.abs(ky))/h,i=Math.floor(r*B);if(i>=B)continue;const p=re[y*n+x]**2+im[y*n+x]**2;sum[i]+=p;cnt[i]++;}}
+  const band=(a,b)=>{let t=0,c=0;for(let i=0;i<B;i++){const r=(i+.5)/B;if(r>=a&&r<b&&cnt[i]){t+=10*Math.log10(sum[i]/cnt[i]+1e-9);c++;}}return t/c;};
+  return [band(.55,.95)-band(.2,.4),sd];
+}
+// 分贝差的中位数换成「真实细节小几倍」：-15.5 以上算原样，-18.5 以上算小 1.5 倍，再低算小 2 倍（分不出 3 倍和 2 倍，宁可少缩）
+const detailScale=drop=>drop>-15.5?1:drop>-18.5?1.5:2;
 const ENHANCE_SHADERS={
   // Full-screen triangle shared by the render passes.
   vertex:`struct Out{@builtin(position) pos:vec4f,@location(0) uv:vec2f};
     @vertex fn vs(@builtin(vertex_index) i:u32)->Out{var p=array<vec2f,3>(vec2f(-1.,-1.),vec2f(3.,-1.),vec2f(-1.,3.));var o:Out;o.pos=vec4f(p[i],0.,1.);o.uv=vec2f((p[i].x+1.)*.5,(1.-p[i].y)*.5);return o;}`,
+  // 缩到片源真实细节的大小：四个双线性采样平均，最多缩一半也不会出锯齿。u = (源宽, 源高, 目标宽, 目标高)
+  shrink:`@group(0) @binding(0) var src:texture_2d<f32>;@group(0) @binding(1) var samp:sampler;@group(0) @binding(2) var<uniform> u:vec4f;
+    @fragment fn fs(i:Out)->@location(0) vec4f{let d=.25/u.zw;return (textureSampleLevel(src,samp,i.uv+vec2f(-d.x,-d.y),0.)+textureSampleLevel(src,samp,i.uv+vec2f(d.x,-d.y),0.)+textureSampleLevel(src,samp,i.uv+vec2f(-d.x,d.y),0.)+textureSampleLevel(src,samp,i.uv+vec2f(d.x,d.y),0.))*.25;}`,
   // General upscaling: Catmull-Rom bicubic from nine bilinear taps, then contrast-adaptive sharpening that never
   // overshoots the local range (no halos).
   general:`@group(0) @binding(0) var src:texture_2d<f32>;@group(0) @binding(1) var samp:sampler;@group(0) @binding(2) var<uniform> u:vec4f;
@@ -5083,11 +5282,24 @@ const ENHANCE_SHADERS={
 // GPU work waits about a second after a video's first frame and then for an idle moment (at most another second): the
 // device request and shader compilation never compete with the start of playback.
 const ENHANCE_SETTLE_MS=1000,ENHANCE_IDLE_MS=1000;
+// ---- RIFE 预生成补帧 ----
+// 画面和声音一起晚 RIFE_DELAY 秒：视频照常解码，每来一张真画面就和上一张配对，用 RIFE（assets/rife-webgpu.js）提前把屏幕要显示的中间帧算好，
+// 放在显存里排队；屏幕刷新时取最接近「现在 − RIFE_DELAY」的那张。只占显存，不写磁盘，关视频、关软件就释放。
+const RIFE_DELAY=.18,AI_BASE='https://s1.hdslb.com/__bili_space_ai__/';
+let rifeScript=null,rifeWeights=null;
+function loadRifeScript(){if(window.BiliRife)return Promise.resolve();
+  if(!rifeScript)rifeScript=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=AI_BASE+'rife-webgpu.js';s.onload=()=>window.BiliRife?resolve():reject(Error('RIFE 脚本没有加载'));s.onerror=()=>{rifeScript=null;reject(Error('RIFE 脚本加载失败'));};(document.head||document.documentElement).append(s);});
+  return rifeScript;}
+async function loadRife(device){
+  await loadRifeScript();
+  if(!rifeWeights)rifeWeights=Promise.all([fetch(AI_BASE+'rife-v4.25-lite.f16.bin').then(r=>{if(!r.ok)throw Error('RIFE 权重读不到');return r.arrayBuffer();}),fetch(AI_BASE+'rife-v4.25-lite.json').then(r=>r.json())]).catch(e=>{rifeWeights=null;throw e;});
+  const [weights,manifest]=await rifeWeights;return window.BiliRife.create(device,weights,manifest);
+}
 class VideoEnhancer {
   constructor(video){
     if(!navigator.gpu)throw Error('需要 WebGPU 显卡支持');
     this.video=video;this.frames=0;this.generated=0;this.sourceFrames=0;this.stopped=false;this.shown=false;
-    this.sr=PREFS.srMode!=='off';this.fi=PREFS.fiMode!=='off';this.anime=null;this.slots=[];this.current=-1;this.history=0;
+    this.sr=ownSr();this.fi=PREFS.fiMode!=='off';this.anime=null;this.slots=[];this.current=-1;this.history=0;
     // Texture sets are numbered. The canvas covers the video only when it draws with a set whose first frame came back
     // from the device without errors.
     this.builds=0;this.confirmed=-1;this.presented=-1;this.revealing=false;
@@ -5119,7 +5331,8 @@ class VideoEnhancer {
     if(this.stopped)return;
     const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!adapter)throw Error('找不到 WebGPU 显卡');
     if(this.stopped)return;
-    const d=this.device=await adapter.requestDevice();if(this.stopped){d.destroy();return;}
+    // RIFE 在 1080P 下单个缓冲区超过默认的 128 MB，补帧时按显卡的上限申请
+    const d=this.device=await adapter.requestDevice(this.fi&&adapter.limits?.maxStorageBufferBindingSize?{requiredLimits:{maxStorageBufferBindingSize:adapter.limits.maxStorageBufferBindingSize,maxBufferSize:adapter.limits.maxBufferSize},requiredFeatures:adapter.features?.has?.('timestamp-query')?['timestamp-query']:[]}:undefined);if(this.stopped){d.destroy();return;}
     // A lost device, or an error no scope captured, ends enhancement at once: the native video comes back with one notice.
     d.addEventListener?.('uncapturederror',e=>{e.preventDefault?.();if(!this.stopped)this.fail(e.error?.message||String(e.error));});
     d.lost?.then(info=>{if(!this.stopped)this.fail('显卡已重置：'+(info?.message||info?.reason||''));});
@@ -5137,9 +5350,12 @@ class VideoEnhancer {
       return typeof d.createRenderPipelineAsync==='function'?d.createRenderPipelineAsync(descriptor):d.createRenderPipeline(descriptor);};
     const motion=this.fi?d.createShaderModule({code:ENHANCE_SHADERS.motion}):null,compute=entryPoint=>{const descriptor={layout:'auto',compute:{module:motion,entryPoint}};
       return typeof d.createComputePipelineAsync==='function'?d.createComputePipelineAsync(descriptor):d.createComputePipeline(descriptor);};
-    [this.presentPipeline,this.generalPipeline,this.coarsePipeline,this.finePipeline]=await Promise.all([render(ENHANCE_SHADERS.present,this.format),
-      this.sr&&!this.anime?render(ENHANCE_SHADERS.general,'rgba16float'):null,this.fi?compute('coarse'):null,this.fi?compute('fine'):null]);
+    this.shrinkUniform=d.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    [this.presentPipeline,this.generalPipeline,this.coarsePipeline,this.finePipeline,this.shrinkPipeline]=await Promise.all([render(ENHANCE_SHADERS.present,this.format),
+      this.sr&&!this.anime?render(ENHANCE_SHADERS.general,'rgba16float'):null,this.fi?compute('coarse'):null,this.fi?compute('fine'):null,this.sr?render(ENHANCE_SHADERS.shrink,'rgba16float'):null]);
     if(this.stopped)return;
+    // RIFE 在后台加载；加载好之前和加载失败时，补帧用原来的块匹配
+    if(this.fi&&!this.sr)loadRife(d).then(r=>{if(!this.stopped&&this.device===d)this.rife=r;}).catch(e=>{this.rifeError=e.message;diagnostic('RIFE 补帧不可用，改用普通补帧：'+e.message);});
     this.frameHandle=this.video.requestVideoFrameCallback(this.onFrame);
     if(this.fi)this.raf=requestAnimationFrame(this.onDisplay);
     this.setStatus(this.sr?(this.anime?'超分：动画模型（Anime4K）':'超分：通用模型')+' · 等待视频帧':'补帧已就绪，等待视频帧');
@@ -5147,24 +5363,37 @@ class VideoEnhancer {
   // Source size and output size; output follows what the player actually shows, capped near 4 megapixels.
   plan(){
     const w=this.video.videoWidth,h=this.video.videoHeight;if(!w||!h)return null;
-    let factor=1;
-    if(this.sr){const box=this.video.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),shown=Math.max(box.width*dpr/w,box.height*dpr/h);
-      factor=Math.min(Number(PREFS.srScale)||2,Math.max(1,shown),Math.sqrt(4.2e6/(w*h)));if(factor<1.05)factor=1;
-      if(w*h>1920*1080)return {w,h,outW:w,outH:h,upscale:false,key:w+'x'+h+'@native'};
-      if(this.anime)factor=2;}
-    return {w,h,outW:Math.round(w*factor),outH:Math.round(h*factor),upscale:this.sr&&factor>1,key:w+'x'+h+'@'+factor.toFixed(2)};
+    let factor=1,inW=w,inH=h;
+    if(this.sr){
+      if(w*h>1920*1080)return {w,h,inW,inH,outW:w,outH:h,upscale:false,key:w+'x'+h+'@native'};
+      // 文件是 1080p、画面其实是 540p 放大来的：先缩回真实细节的大小，再从那里放大（detail 由 measureDetail 测出来）
+      const e=this.detail||1;if(e>1){inW=Math.max(2,Math.round(w/e/2)*2);inH=Math.max(2,Math.round(h/e/2)*2);}
+      const box=this.video.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),shown=Math.max(box.width*dpr/inW,box.height*dpr/inH);
+      factor=Math.min((Number(PREFS.srScale)||2)*e,Math.max(1,shown),Math.sqrt(4.2e6/(inW*inH)));if(factor<1.05)factor=1;
+      // 动画模型：质量模式下 720P 及以下用 Anime4K 的 ModeA（先修复压缩模糊，再放大），直接放大到播放器大小（最多 4 倍）；其余固定放大 2 倍
+      const restore=this.anime&&PREFS.srMode==='quality'&&inW*inH<=1280*720;
+      if(this.anime)factor=restore?Math.max(1.25,Math.min(4,shown)):2;
+      if(factor===1){inW=w;inH=h;}}
+    const restore=this.sr&&this.anime&&PREFS.srMode==='quality'&&inW*inH<=1280*720;
+    return {w,h,inW,inH,outW:Math.round(inW*factor),outH:Math.round(inH*factor),upscale:this.sr&&factor>1,restore,key:w+'x'+h+'/'+inW+'@'+factor.toFixed(2)+(restore?'r':'')};
   }
   build(plan){
     this.releaseSlots();this.builds++;const d=this.device,{w,h,outW,outH}=plan;this.plan_=plan;
-    const usage=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT;
+    const usage=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC|GPUTextureUsage.RENDER_ATTACHMENT;
+    this.aiDrop();
     for(let i=0;i<3;i++){
-      const src=d.createTexture({size:[w,h],format:'rgba16float',usage});let up=src,anime=null;
-      if(plan.upscale&&this.anime){const lib=window['anime4k-webgpu'];anime=new (PREFS.srMode==='quality'?lib.CNNx2UL:lib.CNNx2M)({device:d,inputTexture:src});up=anime.getOutputTexture();}
+      const src=d.createTexture({size:[w,h],format:'rgba16float',usage});let up=src,anime=null,low=null,shrink=null;
+      const inW=plan.inW||w,inH=plan.inH||h;
+      if(plan.upscale&&(inW!==w||inH!==h)&&this.shrinkPipeline){low=d.createTexture({size:[inW,inH],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT});
+        shrink=d.createBindGroup({layout:this.shrinkPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:src.createView()},{binding:1,resource:this.sampler},{binding:2,resource:{buffer:this.shrinkUniform}}]});}
+      if(plan.upscale&&this.anime){const lib=window['anime4k-webgpu'];
+        anime=plan.restore&&lib.ModeA?new lib.ModeA({device:d,inputTexture:low||src,nativeDimensions:{width:inW,height:inH},targetDimensions:{width:outW,height:outH}}):new (PREFS.srMode==='quality'?lib.CNNx2UL:lib.CNNx2M)({device:d,inputTexture:low||src});up=anime.getOutputTexture();}
       else if(plan.upscale)up=d.createTexture({size:[outW,outH],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT});
-      this.slots.push({src,up,anime,time:0,media:0});
+      this.slots.push({src,up,anime,low,shrink,time:0,media:0});
     }
-    if(plan.upscale&&!this.anime){d.queue.writeBuffer(this.uniform,0,new Float32Array([w,h,PREFS.srMode==='quality'?1.:.7,0]));
-      for(const slot of this.slots)slot.general=d.createBindGroup({layout:this.generalPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:slot.src.createView()},{binding:1,resource:this.sampler},{binding:2,resource:{buffer:this.uniform}}]});}
+    if(this.slots[0].low)d.queue.writeBuffer(this.shrinkUniform,0,new Float32Array([w,h,plan.inW,plan.inH]));
+    if(plan.upscale&&!this.anime){d.queue.writeBuffer(this.uniform,0,new Float32Array([plan.inW||w,plan.inH||h,PREFS.srMode==='quality'?1.:.7,0]));
+      for(const slot of this.slots)slot.general=d.createBindGroup({layout:this.generalPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:(slot.low||slot.src).createView()},{binding:1,resource:this.sampler},{binding:2,resource:{buffer:this.uniform}}]});}
     const fieldUsage=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING;
     // Three frames and the motion into each: the display runs 1.5 source frames behind, so an early or late frame still
     // falls inside a pair that can be interpolated. The present pass reads a motion field even without frame generation.
@@ -5177,10 +5406,10 @@ class VideoEnhancer {
         return {coarse:entries(this.coarsePipeline,null,this.coarse),fine:entries(this.finePipeline,this.coarse,this.fields[i])};});
     }
     this.presentGroups=[0,1,2].map(i=>d.createBindGroup({layout:this.presentPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:this.slots[(i+2)%3].up.createView()},{binding:1,resource:this.slots[i].up.createView()},{binding:2,resource:this.fields[i].createView()},{binding:3,resource:this.sampler},{binding:4,resource:{buffer:this.presentUniform}}]}));
-    this.canvas.width=outW;this.canvas.height=outH;this.current=-1;this.history=0;
+    const real=this.slots[0].up;this.canvas.width=real?.width||outW;this.canvas.height=real?.height||outH;this.current=-1;this.history=0;
   }
   releaseSlots(){
-    for(const slot of this.slots){if(slot.anime){const seen=new Set(),visit=o=>{if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);if(typeof o.destroy==='function'&&typeof o.createView==='function'){if(o!==slot.src)o.destroy();return;}if(Array.isArray(o))o.forEach(visit);else for(const [k,v] of Object.entries(o))if(k!=='device')visit(v);};visit(slot.anime);}else if(slot.up!==slot.src)slot.up.destroy();slot.src.destroy();}
+    for(const slot of this.slots){if(slot.anime){const seen=new Set(),visit=o=>{if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);if(typeof o.destroy==='function'&&typeof o.createView==='function'){if(o!==slot.src)o.destroy();return;}if(Array.isArray(o))o.forEach(visit);else for(const [k,v] of Object.entries(o))if(k!=='device')visit(v);};visit(slot.anime);}else if(slot.up!==slot.src)slot.up.destroy();slot.low?.destroy();slot.src.destroy();}
     this.slots=[];this.coarse?.destroy();this.fields?.forEach(f=>f.destroy());this.coarse=this.field=this.fields=null;
   }
   onFrame(now,meta){
@@ -5189,9 +5418,12 @@ class VideoEnhancer {
       this.frameHandle=this.video.requestVideoFrameCallback(this.onFrame);
       if(!this.video.isConnected){this.stop();scheduleScan();return;}
       const plan=this.plan();
+      if(this.sr&&now-(this.lastMeasure??-1e9)>2500){this.lastMeasure=now;setTimeout(()=>{if(!this.stopped)this.measureDetail();},0);}
       // Nothing to enhance (no picture, or neither upscaling nor frame generation needed): the native video shows.
       if(!plan||(!this.fi&&!plan.upscale)){this.conceal();return;}
       const d=this.device,rebuilt=!this.plan_||plan.key!==this.plan_.key;
+      // 有的视频其实只有 20、24 帧，文件里每帧重复两三次凑成 60 帧：重复的帧跳过，两张真正不同的画面之间才补帧，不然间隔只有 16 毫秒，什么都补不出来。
+      if(this.fi&&this.sameAsLast()&&this.current>=0&&!rebuilt&&!this.video.paused&&!this.video.seeking){this.repeats=(this.repeats||0)+1;this.lastRepeat=now;return;}
       // New textures, and the first frame drawn with them, can fail on the GPU after the calls have returned. Their errors
       // are captured for this frame and the canvas covers the video only after a clean result; a new source size (quality
       // switch) shows the native video again until then.
@@ -5199,17 +5431,31 @@ class VideoEnhancer {
       if(check){d.pushErrorScope('out-of-memory');d.pushErrorScope('validation');}
       try{
         if(rebuilt){if(this.plan_&&(this.plan_.w!==plan.w||this.plan_.h!==plan.h))this.conceal();this.build(plan);}
-        const next=this.current<0?0:(this.current+1)%3,slot=this.slots[next],media=meta?.mediaTime??this.video.currentTime,shown=meta?.expectedDisplayTime??now;
+        const next=this.current<0?0:(this.current+1)%3,slot=this.slots[next],raw=meta?.mediaTime??this.video.currentTime,shown=meta?.expectedDisplayTime??now;
+        const previous=this.current<0?null:this.slots[this.current],rawGap=previous?raw-(previous.raw??previous.media):0,maxGap=this.maxGap(now);
+        // 跳过重复帧以后，真画面出现的时间跟着屏幕刷新走，不均匀：24 帧放在 60 帧文件里是 50、33、50、33 毫秒交替（3:2）。
+        // 按最近十几张真画面算出真正的间隔，把时间排匀了再补帧，不然动作一快一慢。和实际时间差太多（拖动、卡顿）就不排。
+        let media=raw;
+        if(!previous||rawGap<=0||rawGap>.25||this.video.seeking)this.rawTimes=[];
+        else{const list=this.rawTimes||(this.rawTimes=[]);
+          if(now-(this.lastRepeat??-1e9)<1500&&list.length>=5){const cadence=(list[list.length-1]-list[0])/(list.length-1),predicted=previous.media+cadence;
+            if(cadence>.004&&cadence<maxGap&&Math.abs(raw-predicted)<cadence*.6)media=predicted+(raw-predicted)*.15;}}
+        (this.rawTimes||(this.rawTimes=[])).push(raw);if(this.rawTimes.length>13)this.rawTimes.shift();
         // Seeking, a stall or a backwards jump starts a fresh pair instead of generating frames across the gap.
-        const previous=this.current<0?null:this.slots[this.current],gap=previous?media-previous.media:0;
+        const gap=previous?media-previous.media:0;
         if(!previous||gap<=0||gap>.25||this.video.seeking){this.history=0;this.anchor=null;}
-        else if(gap<.12){(this.sourceGaps||(this.sourceGaps=[])).push(gap);if(this.sourceGaps.length>30)this.sourceGaps.shift();}
+        else if(gap<maxGap){(this.sourceGaps||(this.sourceGaps=[])).push(gap);if(this.sourceGaps.length>30)this.sourceGaps.shift();}
         d.queue.copyExternalImageToTexture({source:this.video},{texture:slot.src},[plan.w,plan.h]);
+        if(this.aiOn(plan)){this.aiFrame(slot,media,gap);
+          const offset=media-shown*(this.video.playbackRate||1)/1000;this.clockOffset=this.history===0||this.clockOffset==null?offset:this.clockOffset+(offset-this.clockOffset)*.08;
+          slot.time=shown;slot.media=media;slot.raw=raw;this.current=next;this.history=Math.min(3,this.history+1);this.sourceFrames++;this.interpolating=true;
+          if(this.video.paused||rebuilt)this.present(1);return;}
         const encoder=d.createCommandEncoder();
+        if(plan.upscale&&slot.low){const pass=encoder.beginRenderPass({colorAttachments:[{view:slot.low.createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});pass.setPipeline(this.shrinkPipeline);pass.setBindGroup(0,slot.shrink);pass.draw(3);pass.end();}
         if(plan.upscale){if(slot.anime)slot.anime.pass(encoder);else{const pass=encoder.beginRenderPass({colorAttachments:[{view:slot.up.createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});pass.setPipeline(this.generalPipeline);pass.setBindGroup(0,slot.general);pass.draw(3);pass.end();}}
         // Frames are generated only when the screen really shows more outputs than the source has frames: a 120 cap on a
         // 60 Hz display shows 60 fps content as it is.
-        const interpolate=this.fi&&this.history>0&&gap>0&&gap<.12&&gap*1000/this.outputInterval()>(this.video.playbackRate||1)*1.1;
+        const interpolate=this.fi&&this.history>0&&gap>0&&gap<maxGap&&gap*1000/this.outputInterval()>(this.video.playbackRate||1)*1.1;
         if(interpolate){const groups=this.motionGroups[next];
           const c=encoder.beginComputePass();c.setPipeline(this.coarsePipeline);c.setBindGroup(0,groups.coarse);c.dispatchWorkgroups(Math.ceil(this.coarse.width/8),Math.ceil(this.coarse.height/8));
           c.setPipeline(this.finePipeline);c.setBindGroup(0,groups.fine);c.dispatchWorkgroups(Math.ceil(this.field.width/8),Math.ceil(this.field.height/8));c.end();}
@@ -5217,7 +5463,7 @@ class VideoEnhancer {
         // Display times are snapped to the screen's refresh; media times are exact. Map one to the other with a slowly
         // corrected offset so generated frames advance evenly.
         const offset=media-shown*(this.video.playbackRate||1)/1000;this.clockOffset=this.history===0||this.clockOffset==null?offset:this.clockOffset+(offset-this.clockOffset)*.08;
-        slot.time=shown;slot.media=media;this.current=next;this.history=Math.min(3,this.history+1);this.sourceFrames++;
+        slot.time=shown;slot.media=media;slot.raw=raw;this.current=next;this.history=Math.min(3,this.history+1);this.sourceFrames++;
         // Without frame generation (or while paused) each source frame is shown as it arrives.
         this.interpolating=interpolate;
         if(!interpolate||this.video.paused||rebuilt)this.present(1);
@@ -5230,6 +5476,7 @@ class VideoEnhancer {
     // not frames are generated.
     const since=now-this.lastDisplay;this.lastDisplay=now;
     if(since>1&&since<100){(this.refreshes||(this.refreshes=[])).push(since);if(this.refreshes.length>120)this.refreshes.shift();}
+    if(this.aiActive&&this.aiOn(this.plan_)){this.aiDisplay(now);return;}
     if(!this.interpolating||this.current<0||this.video.paused||document.hidden)return;
     try{
       // Cap at the chosen rate: on a fast display whole refreshes are skipped evenly, exactly as many as outputInterval plans
@@ -5238,7 +5485,7 @@ class VideoEnhancer {
       if(now-(this.lastPresent||0)<(refresh?interval-refresh/2:interval*.8))return;this.lastPresent=now;
       if(this.history<2){this.present(1,this.current);return;}
       const newest=this.current,b=this.slots[newest],a=this.slots[(newest+2)%3],dur=b.media-a.media;
-      if(!(dur>.002&&dur<.12)){this.present(1,newest);return;}
+      if(!(dur>.002&&dur<this.maxGap(now))){this.present(1,newest);return;}
       const rate=this.video.playbackRate||1,target=now*rate/1000+(this.clockOffset||0)-1.5*dur;
       let pair=newest;if(target<a.media&&this.history>=3)pair=(newest+2)%3;
       const nb=this.slots[pair],na=this.slots[(pair+2)%3],span=Math.max(.001,nb.media-na.media);
@@ -5249,8 +5496,10 @@ class VideoEnhancer {
   // waits for. At least one, and a cap may be passed by up to a quarter: 120 on a 144 Hz display, or 60 on a 75 Hz one,
   // draws every refresh. The cap itself until the display has been measured.
   outputInterval(refresh=VideoEnhancer.steady(this.refreshes)){
-    const cap=1000/(Number(PREFS.fiFps)||60);
-    return refresh?refresh*Math.max(1,Math.ceil(cap*.8/refresh-.01)):cap;
+    const cap=1000/(Number(PREFS.fiFps)||120);if(!refresh)return cap;
+    // 每隔几次刷新画一张：输出最多可以超过上限一半。120 上限在 165、170、180 Hz 屏上每次刷新都画，而不是隔一次只画 82.5；
+    // 240 Hz 画 120，60 Hz 画 60；60 上限在 144 Hz 屏上画 72。
+    return refresh*Math.max(1,Math.ceil(cap/refresh/1.5-.01));
   }
   // The phase to draw between two real frames, given the unclamped time phase `raw`, the pair's media span and the media
   // time one output covers (`step`). Every output advances by the same step, so motion stays even whatever the ratio of
@@ -5278,7 +5527,102 @@ class VideoEnhancer {
   // The next source frame starts a fresh pair and takes the clock offset as it is, as after a seek. Easing the old offset in
   // took seconds without generated frames: about three after a ten-second pause, and after a speed change the offset is off
   // by the whole time played times the change.
-  resync(){this.history=0;this.anchor=null;this.clockOffset=null;}
+  // 每 2.5 秒在空闲时量一次画面真实细节（只管 1080p 及以下的文件），最近 5 次取中位数，连续 3 次结果一样才换，免得来回重建
+  measureDetail(){
+    if(this.noDetail||!this.sr||this.video.paused)return;const v=this.video,w=v.videoWidth,h=v.videoHeight,n=256;
+    if(!w||!h||w<n||h<n||w*h>1920*1080)return;
+    if(this.detailSize!==w+'x'+h){this.detailSize=w+'x'+h;this.detailDrops=[];this.detailVote=null;this.detail=1;}
+    try{const c=this.detailCanvas||(this.detailCanvas=Object.assign(document.createElement('canvas'),{width:n,height:n})),g=this.detailCtx||(this.detailCtx=c.getContext('2d',{willReadFrequently:true}));
+      g.drawImage(v,(w-n)>>1,(h-n)>>1,n,n,0,0,n,n);const px=g.getImageData(0,0,n,n).data,L=new Float32Array(n*n);
+      for(let i=0;i<n*n;i++)L[i]=px[i*4]*.299+px[i*4+1]*.587+px[i*4+2]*.114;
+      const [drop,sd]=detailDrop(L,n);if(sd<12)return;
+      const list=this.detailDrops||(this.detailDrops=[]);list.push(drop);if(list.length>5)list.shift();if(list.length<3)return;
+      const e=detailScale(VideoEnhancer.median(list));
+      if(this.detailVote?.e===e)this.detailVote.n++;else this.detailVote={e,n:1};
+      if(this.detailVote.n>=3&&e!==(this.detail||1))this.detail=e;
+    }catch{this.noDetail=true;}
+  }
+  aiOn(plan){return !!this.rife&&!this.aiOff&&!!plan&&!plan.upscale&&plan.w*plan.h<=3840*2160&&this.aiAffordable(plan);}
+  // 全部用 AI 补帧：网络在缩小的画面上算运动（内部尺寸），补出来的帧用原图按这个运动合成，清晰度不变。
+  // 内部尺寸按显卡预算挑：（每秒要补的张数 + 真画面的额外开销约四分之一张）× 补一张的耗时 ≤ 60% 显卡时间，挑最大的那档（720/540/432/360）。
+  // 补一张的耗时按像素数估（5070 上 720P 约 13 毫秒），显卡打了时间戳就按实测折算。量到算不过来就降一档。
+  aiAffordable(plan){
+    const gap=VideoEnhancer.steady(this.sourceGaps);if(!gap||(this.sourceGaps?.length||0)<10)return false;
+    const srcFps=1/gap,outFps=1000/this.outputInterval(),per=Math.max(0,Math.ceil(outFps/srcFps-.05)-1);if(!per)return false;
+    // 每档内部尺寸各用自己的实测耗时；没量过的按量过的那档的每像素耗时折算，都没量过按像素数估
+    const cur=this.aiInternal,curMs=cur?this.rife.gpuMsAt(cur.w,cur.h):0,perPx=curMs?curMs/(cur.w*cur.h):1.1e-5;
+    const sizes=[plan.h,720,540,432,360].filter((h,i,a)=>h<=plan.h&&a.indexOf(h)===i).map(h=>{const w=Math.round(plan.w*h/plan.h/2)*2;return {w,h};});
+    for(const z of sizes){const own=this.rife.gpuMsAt(z.w,z.h),cost=own||z.w*z.h*perPx,gens=Math.min(per,Math.max(1,Math.floor(gap*1000*.6/cost)));if(srcFps*(gens+.25)*cost/1000<=.6){
+      if(cur&&(cur.w!==z.w||cur.h!==z.h)){this.aiFlush();}this.aiInternal=z;this.aiFails=0;return true;}}
+    // 连续 3 次都算不过来才放弃（偶尔量到一次慢的不算）
+    if(this.aiActive&&++this.aiFails<3)return true;
+    if(this.aiActive){this.aiOff=true;this.aiDrop();setAudioDelay(this.video,0);diagnostic(`AI 补帧算不过来（片源 ${Math.round(srcFps)} 帧），这个视频改用轻量补帧`);}
+    return false;}
+  aiTexture(){const P=this.plan_;this.aiFreeList=this.aiFreeList||[];if(this.aiFreeList.length)return this.aiFreeList.pop();if((this.aiCount||0)>=Math.max(10,Math.min(28,Math.floor(6e8/(P.w*P.h*8)))))return null;this.aiCount=(this.aiCount||0)+1;
+    return this.device.createTexture({size:[P.w,P.h],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.COPY_DST});}
+  aiFlush(){this.aiFreeList=this.aiFreeList||[];for(const x of this.aiQueue||[])this.aiFreeList.push(x.tex);this.aiQueue=[];this.aiPrev?.h?.release();this.aiPrev=null;}
+  aiDrop(){this.aiFlush();for(const t of this.aiFreeList||[])t.destroy();this.aiFreeList=[];this.aiCount=0;this.aiActive=false;}
+  // 这对画面会在屏幕上从 disp(tp) 显示到 disp(tn)：按屏幕的刷新节奏算出这段时间里要显示的每个时刻，只补这些。
+  // 显卡算不过来（按最近实测的每张耗时）就均匀少补几张，排队太多就只补中间一张。
+  aiPhases(tp,tn,rate){
+    const refresh=VideoEnhancer.steady(this.refreshes),interval=this.outputInterval(refresh),D=RIFE_DELAY*rate,span=tn-tp;
+    if(this.clockOffset==null||!(interval>0))return [.5];
+    const disp=m=>(m+D-this.clockOffset)/rate*1000,base=this.lastPresent||performance.now(),to=disp(tn),out=[];
+    for(let k=Math.ceil((disp(tp)-base)/interval);out.length<12;k++){const tau=base+k*interval;if(tau>=to)break;const p=((tau*rate/1000+this.clockOffset-D)-tp)/span;if(p>.03&&p<.97)out.push(p);}
+    if(!out.length)return out;
+    // 前面已经有两批没算完：这一对不补，直接显示真画面（画面晚 0.18 秒，允许一批在算）。显卡快就每对都补，慢就隔几对补一次，最差是原样的帧率，不会比不补更卡
+    if((this.aiBusy||0)>1)return [];
+    const cost=this.rife.gpuMs||this.aiCost,budget=cost?Math.max(1,Math.floor(span/rate*1000*.7/cost)):out.length;
+    if(out.length<=budget)return out;const pick=[];for(let i=0;i<budget;i++)pick.push(out[Math.floor((i+.5)*out.length/budget)]);return pick;
+  }
+  aiFrame(slot,media,gap){
+    const d=this.device,P=this.plan_,rate=this.video.playbackRate||1,e=d.createCommandEncoder();
+    if(this.history===0||!this.aiQueue)this.aiFlush();
+    if(!this.aiActive){this.aiActive=true;setAudioDelay(this.video,RIFE_DELAY);}
+    // 真画面也留一份：slot 只有三格，画面晚 0.18 秒显示时早被盖掉了
+    const real=this.aiTexture();if(!real){d.queue.submit([e.finish()]);return;}
+    e.copyTextureToTexture({texture:slot.src},{texture:real},[P.w,P.h]);this.aiQueue.push({media,tex:real,real:true});
+    const z=this.aiInternal||{w:P.w,h:P.h},h=this.rife.prepareScaled(e,real,P.w,P.h,z.w,z.h),prev=this.aiPrev;let made=0;
+    if(prev&&h&&this.history>0&&gap>0&&gap<this.maxGap(performance.now()))
+      for(const p of this.aiPhases(prev.media,media,rate)){const tex=this.aiTexture();if(!tex)break;this.rife.interpolateScaled(e,prev.h,h,p,tex,prev.tex,real);this.aiQueue.push({media:prev.media+p*(media-prev.media),tex});made++;}
+    prev?.h?.release();this.aiPrev=h?{media,h,tex:real}:null;this.aiQueue.sort((a,b)=>a.media-b.media);
+    const t0=performance.now();d.queue.submit([e.finish()]);this.aiMade=(this.aiMade||0)+made;
+    if(made){this.aiBusy=(this.aiBusy||0)+1;d.queue.onSubmittedWorkDone().then(()=>{this.aiBusy--;const ms=(performance.now()-t0)/made;this.aiCost=this.aiCost?this.aiCost*.85+ms*.15:ms;});}
+  }
+  aiDisplay(now){
+    const q=this.aiQueue;if(this.video.paused||document.hidden||!q?.length)return;
+    const refresh=VideoEnhancer.steady(this.refreshes),interval=this.outputInterval(refresh);
+    if(now-(this.lastPresent||0)<(refresh?interval-refresh/2:interval*.8))return;this.lastPresent=now;
+    const rate=this.video.playbackRate||1,target=now*rate/1000+(this.clockOffset||0)-RIFE_DELAY*rate;
+    // 取最接近目标时刻的那张，比它早的还给纹理池
+    let best=0;for(let i=1;i<q.length;i++){if(Math.abs(q[i].media-target)<=Math.abs(q[best].media-target))best=i;else if(q[i].media>target)break;}
+    for(let i=0;i<best;i++)this.aiFreeList.push(q[i].tex);q.splice(0,best);this.aiPresent(q[0]);
+  }
+  aiPresent(entry){
+    const d=this.device,P=this.plan_;let g=entry.tex.bsGroup;
+    if(!g)g=entry.tex.bsGroup=d.createBindGroup({layout:this.presentPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:entry.tex.createView()},{binding:1,resource:entry.tex.createView()},{binding:2,resource:this.fields[0].createView()},{binding:3,resource:this.sampler},{binding:4,resource:{buffer:this.presentUniform}}]});
+    d.queue.writeBuffer(this.presentUniform,0,new Float32Array([P.w,P.h,0,0]));
+    const e=d.createCommandEncoder(),pass=e.beginRenderPass({colorAttachments:[{view:this.context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});
+    pass.setPipeline(this.presentPipeline);pass.setBindGroup(0,g);pass.draw(3);pass.end();d.queue.submit([e.finish()]);
+    if(entry.drawn!==true){entry.drawn=true;this.frames++;if(!entry.real)this.generated++;}
+    if(!this.shown){if(!this.scopes||this.confirmed===this.builds)this.reveal();}else if(this.video.style.opacity!=='0')this.video.style.opacity='0';
+    if(this.frames%30===1){const src=VideoEnhancer.steady(this.sourceGaps);this.setStatus(`AI 补帧（RIFE 4.25${this.aiInternal&&this.aiInternal.h<P.h?` · 内部 ${this.aiInternal.h}P`:''}）· 预生成 ${this.aiMade||0} 帧 · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.rife.gpuMs||this.aiCost?` · 每帧 ${(this.rife.gpuMs||this.aiCost).toFixed(1)}ms`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}
+  }
+  resync(){this.history=0;this.anchor=null;this.clockOffset=null;this.thumb=null;this.rawTimes=[];}
+  // 两张真画面最多隔多远还补：平时 120 毫秒（8 帧以上），片源本身帧率很低、文件里重复帧凑数的，放宽到 180 毫秒（6 帧以上）。
+  maxGap(now){return now-(this.lastRepeat??-1e9)<1500?.18:.12;}
+  // 把当前画面缩成 48×27 和上一张真正不同的画面比：平均每个颜色差不到 0.25（满分 255）就当作重复帧。实测压缩出来的重复帧最多差 0.19，
+  // 真实 60 帧游戏视频里不怎么动的相邻两帧最少也差 0.33（门槛原来是 0.6，会把它们当成重复帧，60 帧被认成 26 帧，补帧节奏全乱）。
+  // 只和上一张收下的画面比，慢慢动的镜头差异会累积，过一两帧就会被收下。读不了画面（跨域）就不再比较。
+  sameAsLast(){
+    if(this.noThumb)return false;
+    // 连续 300 帧都没有重复帧的正常视频，改成每 8 帧抽查一次（读回画面要等显卡，1080P 每帧都做会挤掉真画面）；一发现重复帧就恢复逐帧检查
+    this.dupSeen=(this.dupSeen||0)+1;if(!this.repeats&&this.dupSeen>300&&this.dupSeen%8)return false;
+    try{const W=48,H=27,c=this.thumbCanvas||(this.thumbCanvas=Object.assign(document.createElement('canvas'),{width:W,height:H})),g=this.thumbCtx||(this.thumbCtx=c.getContext('2d',{willReadFrequently:true}));
+      g.drawImage(this.video,0,0,W,H);const px=g.getImageData(0,0,W,H).data,prev=this.thumb;
+      if(prev&&prev.length===px.length){let diff=0;for(let i=0;i<px.length;i+=4)diff+=Math.abs(px[i]-prev[i])+Math.abs(px[i+1]-prev[i+1])+Math.abs(px[i+2]-prev[i+2]);if(diff/(W*H*3)<.25)return true;}
+      this.thumb=px;return false;}catch{this.noThumb=true;return false;}
+  }
   static median(list){if(!list?.length)return 0;const sorted=[...list].sort((x,y)=>x-y);return sorted[sorted.length>>1];}
   // The steady spacing in a list of intervals: the mean of all of them that lie within a fifth of the recent median, so a
   // missed refresh or a dropped frame does not count. Page timestamps are coarsened to 0.1 ms and jitter by a fraction of a
@@ -5302,7 +5646,7 @@ class VideoEnhancer {
     if(!this.shown){if(!this.scopes||this.confirmed===this.builds)this.reveal();}
     // The player resets the element's inline style now and then; keep the raw video from compositing under the canvas.
     else if(this.video.style.opacity!=='0')this.video.style.opacity='0';
-    if(this.frames%30===1){const parts=[];if(plan.upscale)parts.push((this.anime?'动画模型 Anime4K':'通用模型')+` ${plan.w}×${plan.h} → ${plan.outW}×${plan.outH}`);else if(this.sr)parts.push('超分待机（画面不比源大）');if(this.fi)parts.push(`补帧 ${this.generated} 帧 · 上限 ${PREFS.fiFps}fps`);this.setStatus(parts.join(' · '));}
+    if(this.frames%30===1){const parts=[];if(plan.upscale)parts.push((this.anime?(plan.restore?'动画模型 Anime4K 修复+放大':'动画模型 Anime4K'):'通用模型')+(plan.inW&&plan.inW!==plan.w?` 片源实际约 ${plan.inW}×${plan.inH}（文件 ${plan.w}×${plan.h}）→ ${plan.outW}×${plan.outH}`:` ${plan.w}×${plan.h} → ${plan.outW}×${plan.outH}`));else if(this.sr)parts.push('超分待机（画面不比源大）');if(this.fi){const src=VideoEnhancer.steady(this.sourceGaps);parts.push(`${this.rife?'轻量补帧（这个视频 AI 补帧算不过来）':'补帧'} ${this.generated} 帧 · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}this.setStatus(parts.join(' · '));}
   }
   // Pops the two scopes pushed for one source frame: an error ends enhancement; a clean result lets the next draw cover the
   // video (at once when no other draw is coming: paused, or one draw per source frame).
@@ -5327,7 +5671,8 @@ class VideoEnhancer {
     this.video.removeEventListener('emptied',this.onReset);this.video.removeEventListener('pause',this.onPause);
     for(const type of ['play','playing','ratechange'])this.video.removeEventListener(type,this.resync);
     clearTimeout(this.settleTimer);if(this.idleHandle&&typeof cancelIdleCallback==='function')cancelIdleCallback(this.idleHandle);
-    try{cancelAnimationFrame(this.raf);if(this.frameHandle!=null)this.video.cancelVideoFrameCallback?.(this.frameHandle);this.releaseSlots();this.context?.unconfigure();this.device?.destroy();}catch{}
+    if(this.aiActive)setAudioDelay(this.video,0);
+    try{cancelAnimationFrame(this.raf);if(this.frameHandle!=null)this.video.cancelVideoFrameCallback?.(this.frameHandle);this.aiDrop();this.releaseSlots();this.context?.unconfigure();this.device?.destroy();}catch{}
   }
 }
 function updateStatus(){
@@ -5338,7 +5683,7 @@ function updateStatus(){
 function startEnhancer(){
   gpu?.stop();gpu=interpolator=null;if(CHROME_VIEW)return;
   if(originalView)return;
-  if(PREFS.srMode==='off'&&PREFS.fiMode==='off'){status='未开启';updateStatus();return;}
+  if(!ownSr()&&PREFS.fiMode==='off'){status=srActual()==='nvidia'?'NVIDIA 显卡驱动超分':'未开启';updateStatus();return;}
   const video=enhanceTarget();if(!video){status='等待视频';updateStatus();return;}
   if(!navigator.gpu){status='需要 WebGPU 显卡支持，已保留原生播放';updateStatus();return;}
   if(!video.requestVideoFrameCallback){status='此系统不支持逐帧处理，已保留原生播放';updateStatus();return;}
@@ -5382,7 +5727,9 @@ function installPlayerInteractions(){
   document.querySelectorAll('.bpx-player-ctrl-volume-progress').forEach(bindVolume);
   document.addEventListener('pointerover',e=>bindVolume(e.target.closest?.('.bpx-player-ctrl-volume-progress')),{capture:true,passive:true});
 }
-let audioContext,audioVideo,soundBalanceTimer,soundBalanceOwner;const audioGraphs=new WeakMap(),audioStarting=new WeakSet();
+let audioContext,audioVideo,soundBalanceTimer,soundBalanceOwner;const audioGraphs=new WeakMap(),audioStarting=new WeakSet(),audioDelays=new WeakMap();
+// AI 补帧把画面晚 RIFE_DELAY 秒显示，声音在处理链最前面晚同样的时间，口型对得上
+function setAudioDelay(video,seconds){audioDelays.set(video,seconds);const graph=audioGraphs.get(video);if(graph?.delay)audioParamValue(graph.delay.delayTime,seconds,.05);else if(seconds>0)applyAudioBoost();}
 function stopSoundBalance(){clearInterval(soundBalanceTimer);soundBalanceTimer=null;soundBalanceOwner=null;}
 function soundBalanceStep(rms,db,seconds){
   if(!Number.isFinite(rms)||rms<.003)return db;
@@ -5438,7 +5785,7 @@ function applyAudioBoost(){
   if(!volumeWatched.has(video)){volumeWatched.add(video);volumeObserved.set(video,video.volume);video.addEventListener('volumechange',()=>{const expected=volumeIntents.get(video),previous=volumeObserved.get(video),changed=Math.abs(video.volume-previous)>.001;volumeObserved.set(video,video.volume);if(changed&&(expected===undefined||Math.abs(video.volume-expected)>.001)&&Number(PREFS.volumeBoost)>100){volumeIntents.delete(video);PREFS.volumeBoost=100;const graph=audioGraphs.get(video);if(graph)graph.gain.gain.value=1;native('config',{value:{volumeBoost:100},revision:++revision});}syncNativeVolume();});}syncNativeVolume();
   const amount=Math.max(1,Math.min(2,Number(PREFS.volumeBoost||100)/100));
   if(audioVideo&&audioVideo!==video){const old=audioGraphs.get(audioVideo);if(old){old.gain.gain.value=1;if(old.level)audioParamValue(old.level.gain,1);}stopSoundBalance();}audioVideo=video;
-  let graph=audioGraphs.get(video);if(!graph&&amount<=1&&!PREFS.soundBalance)return;
+  let graph=audioGraphs.get(video);if(!graph&&amount<=1&&!PREFS.soundBalance&&!(audioDelays.get(video)>0))return;
   if(!graph&&amount<=1&&!video.currentSrc&&!video.src&&!video.srcObject)return;
   // Only the default sound balance waits; a volume boost the user chose applies from the first moment.
   if(!graph&&amount<=1&&!audioGraphReady(video))return;
@@ -5456,9 +5803,10 @@ function applyAudioBoost(){
          -1 dBFS so a 200% boost does not crackle. */
       let level,analyser,compressor,limiter;
       if(audioContext.createAnalyser&&audioContext.createDynamicsCompressor){analyser=audioContext.createAnalyser();analyser.fftSize=2048;level=audioContext.createGain();level.gain.value=1;audioParamValue(level.gain,10**(-4/20),.3);compressor=audioContext.createDynamicsCompressor();limiter=audioContext.createDynamicsCompressor();limiter.threshold.value=-1;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.002;limiter.release.value=.12;}
-      const gain=audioContext.createGain(),source=audioContext.createMediaElementSource(video);
-      if(level){source.connect(analyser);analyser.connect(level);level.connect(compressor);compressor.connect(gain);gain.connect(limiter);limiter.connect(audioContext.destination);}else{source.connect(gain);gain.connect(audioContext.destination);}
-      graph={source,gain,level,analyser,compressor,limiter,balanceDb:-4,energy:0,heard:0,samples:new Float32Array(2048)};audioGraphs.set(video,graph);if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.__bsAudioGraph=graph;
+      const gain=audioContext.createGain(),source=audioContext.createMediaElementSource(video),delay=audioContext.createDelay?audioContext.createDelay(1):null,head=delay||source;
+      if(delay){delay.delayTime.value=audioDelays.get(video)||0;source.connect(delay);}
+      if(level){head.connect(analyser);analyser.connect(level);level.connect(compressor);compressor.connect(gain);gain.connect(limiter);limiter.connect(audioContext.destination);}else{head.connect(gain);gain.connect(audioContext.destination);}
+      graph={source,delay,gain,level,analyser,compressor,limiter,balanceDb:-4,energy:0,heard:0,samples:new Float32Array(2048)};audioGraphs.set(video,graph);if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.__bsAudioGraph=graph;
       video.addEventListener('play',()=>{audioContext?.resume().catch(()=>{});applyAudioBoost();});
       video.addEventListener('pause',()=>{if(audioVideo===video)stopSoundBalance();});
       for(const type of ['emptied','loadstart'])video.addEventListener(type,()=>{graph.balanceDb=-4;graph.energy=0;graph.heard=0;if(graph.level)audioParamValue(graph.level.gain,PREFS.soundBalance?10**(-4/20):1,.03);});
@@ -5966,9 +6314,11 @@ function boot(){
   // One-time migration: profiles that never touched the category list still carry all 18.
   if(!Number(INITIAL.categoryPreset)&&Array.isArray(PREFS.categorySelection)&&PREFS.categorySelection.length===CATEGORIES.length)update({categorySelection:DEFAULT_CATEGORIES.slice(),categoryPreset:1});
   if(!PREFS.experimentalControlsV1)update({srMode:'off',fiMode:'off',experimentalControlsV1:true});
+  // 补帧默认改成 120 帧：还停在旧默认 60 的改一次，以后自己再选什么都不动
+  if(!PREFS.fiDefault120)update({fiFps:Number(PREFS.fiFps)===60?120:PREFS.fiFps,fiDefault120:true});
   applyPreferences(); // syncRoute already mounted the banner and compacted the active home feed.
   if(!homeFeedActive())markAds();
-  linkifyDescriptions();cacheSpaceBackgrounds();mountPlayerTools();startGpu();startInterpolation();if(PREFS.srMode!=='off'){let warned=null;try{warned=localStorage.getItem('bs-test-warned');}catch{}const run=typeof PLUGIN_TOKEN!=='undefined'?PLUGIN_TOKEN:'';if(!run||warned!==run){try{localStorage.setItem('bs-test-warned',run);}catch{}toast('测试功能已开启：超分可能卡顿或闪烁。');}}
+  linkifyDescriptions();cacheSpaceBackgrounds();mountPlayerTools();startGpu();startInterpolation();if(ownSr()){let warned=null;try{warned=localStorage.getItem('bs-test-warned');}catch{}const run=typeof PLUGIN_TOKEN!=='undefined'?PLUGIN_TOKEN:'';if(!run||warned!==run){try{localStorage.setItem('bs-test-warned',run);}catch{}toast('测试功能已开启：超分可能卡顿或闪烁。');}}
   if(CONTENT_VIEW&&pageKind()==='video'){
     const finish=()=>{clearTimeout(fallback);document.removeEventListener('playing',finish,true);refreshAccount();};
     const fallback=setTimeout(finish,4500);
@@ -6041,6 +6391,8 @@ function boot(){
   document.addEventListener('pointerdown',applyAudioBoost,{passive:true});document.addEventListener('keydown',applyAudioBoost);document.addEventListener('loadedmetadata',applyAudioBoost,true);window.addEventListener('pagehide',stopSoundBalance);window.addEventListener('pageshow',applyAudioBoost);
   const controls=document.createElement('div');controls.className='bs-pip-controls';controls.innerHTML='<button type="button" aria-label="返回客户端" title="返回客户端"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M3 3l7 7M14 3h7v18H3v-7"/></svg></button><button class="bs-pip-play" type="button" data-paused="true" aria-label="播放" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pip-play-glyph" d="M8 5l11 7-11 7z"/><g class="pip-pause-glyph"><path d="M7 5v14M17 5v14"/></g></svg></button>';
   document.body.append(controls);$('button',controls).onclick=()=>native('window',{action:'pip'});$('.bs-pip-play',controls).onclick=()=>{const v=playbackVideo();if(v){if(v.paused)v.play().catch(()=>{});else v.pause();}syncPipPlayback();};
+  for(const type of ['timeupdate','seeked'])document.addEventListener(type,e=>{if(e.target instanceof HTMLVideoElement&&PREFS.highEnergy)tickHighEnergy(e.target);},true);
+  document.addEventListener('durationchange',e=>{if(e.target instanceof HTMLVideoElement&&PREFS.highEnergy&&hiState.points.length)drawHighEnergyMarks();},true);
   for(const type of ['play','pause','ended','emptied'])document.addEventListener(type,()=>{syncPipPlayback();if(pipDanmaku.timer)pipDanmaku.tick();},true);document.addEventListener('loadedmetadata',()=>{if(pipActive)syncPipPresentation();},true);
   window.addEventListener('resize',()=>{layoutHeaderLeading();syncPipPresentation();});
   scheduleHeaderClock();syncPipPlayback();watchVideoLoading();watchWebFullscreen();installImmersive();watchPageScroll();watchWatched();installLiveBlock();installSentComments();
@@ -6099,7 +6451,9 @@ function boot(){
   window.BiliCommunity44?.install({native,getVideo:playbackVideo,getRoute:route44,getAccountId:()=>String(accountProfile?.mid||''),parseDanmaku:parsePipDanmaku,wbiQuery:downloadWbiQuery,disableDanmaku:true});
   window.addEventListener('pagehide',()=>{window.BiliDesktop44?.stop();window.BiliCommunity44?.stop();});
   window.addEventListener('pageshow',e=>{if(e.persisted){brandMotion.forEach(a=>{a.onfinish=null;a.cancel();});brandMotion=[];brandShown=undefined;brandStateRequested=false;syncHeaderBrand();categoryMotion.forEach(a=>{a.onfinish=null;a.cancel();});categoryMotion=[];categoryShown=undefined;syncCategoryVisibility();navigationMotion.forEach(a=>{a.onfinish=null;a.cancel();});navigationMotion=[];navigationState=undefined;navigationMask=undefined;navigationRequested=false;syncNavigationControls();}native('navigation-state',{action:'read'});window.BiliDesktop44?.start();window.BiliCommunity44?.start();});
-  if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.enhancer=()=>gpu&&{trace:gpu.trace,frames:gpu.frames,generated:gpu.generated,sourceFrames:gpu.sourceFrames,anime:gpu.anime,plan:gpu.plan_,shown:gpu.shown,stopped:gpu.stopped,status:gpu.status,sr:gpu.sr,fi:gpu.fi,video:gpu.video,interpolating:!!gpu.interpolating,history:gpu.history,clockOffset:gpu.clockOffset};
+  if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.nvidiaRtx=()=>({rtx:hasNvidiaRtx(),from:nvidiaRtxFrom,actual:srActual()});
+  if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.highEnergy=()=>({points:[...hiState.points],key:hiState.key,find:findHighEnergy,merge:mergeDanmaku});
+  if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.enhancer=()=>gpu&&{trace:gpu.trace,frames:gpu.frames,generated:gpu.generated,sourceFrames:gpu.sourceFrames,repeats:gpu.repeats||0,ai:{active:!!gpu.aiActive,off:!!gpu.aiOff,internal:gpu.aiInternal&&gpu.aiInternal.w+'x'+gpu.aiInternal.h,gpuMs:gpu.rife?.gpuMs||0,loaded:!!gpu.rife,error:gpu.rifeError||'',made:gpu.aiMade||0,cost:gpu.aiCost||0,queued:gpu.aiQueue?.length||0,pool:gpu.aiCount||0},detail:gpu.detail||1,detailDrops:gpu.detailDrops,planIn:gpu.plan_&&[gpu.plan_.inW,gpu.plan_.inH,gpu.plan_.outW,gpu.plan_.outH],sourceFps:gpu.sourceGaps?Math.round(1/VideoEnhancer.steady(gpu.sourceGaps)):0,anime:gpu.anime,plan:gpu.plan_,shown:gpu.shown,stopped:gpu.stopped,status:gpu.status,sr:gpu.sr,fi:gpu.fi,video:gpu.video,interpolating:!!gpu.interpolating,history:gpu.history,clockOffset:gpu.clockOffset};
   // Right Shift on its own (pressed and released with nothing else, outside text fields) opens the floating panels.
   {let lone=false;document.addEventListener('keydown',e=>{lone=e.code==='ShiftRight'&&!e.repeat;},true);
    document.addEventListener('keyup',e=>{if(e.code!=='ShiftRight'||!lone||!PREFS.clickGui)return;lone=false;const t=e.composedPath()[0];if(t?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
