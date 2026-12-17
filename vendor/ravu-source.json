@@ -1,0 +1,13 @@
+{
+ "shader": "RAVU-Lite-AR r3 (ravu-lite-ar-r3.hook)",
+ "author": "Bin Jin (bjin)",
+ "license": "LGPL-3.0-or-later",
+ "project": "https://github.com/bjin/mpv-prescalers",
+ "source_url": "https://raw.githubusercontent.com/bjin/mpv-prescalers/master/ravu-lite-ar-r3.hook",
+ "source_sha256": "6225c2362567f818cf6e67e66cd7125a32ec0ea727285643b1e5a377387c5b5f",
+ "port": {
+  "file": "assets/ravu-webgpu.js",
+  "license": "LGPL-3.0-or-later",
+  "notes": "WGSL port of the same algorithm and lookup table; colour by bilinear interpolation with the luma replaced by RAVU output"
+ }
+}

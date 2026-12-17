@@ -3,7 +3,7 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {speedKeys:true,fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
@@ -115,6 +115,8 @@ const AD_SELECTOR = [
   '.video-page-special-card','.activity-m-v1',
   '.couplet-locs','.palette-button-adcard','.desktop-download-tip',
   'a[href*="/cm.bilibili.com/"]','a[href*="/game.bilibili.com/"]',
+  // 首页信息流里的广告卡：不写「广告」两个字，链接带投放参数（广告主每次都换，拉黑 UP 主没用）
+  '.bili-video-card a[href*="image_material_id="]','.bili-video-card a[href*="track_id=pbaes"]','.bili-video-card a[href*="utm_channel=ad"]','.bili-video-card a[href*="creative_id="]',
   'a[href*="specialRecommendByOp"]','[data-target-url*="specialRecommendByOp"]',
   '.left-entry a[href*="/blackboard/activity-"]','.left-entry .download-entry',
   '.left-entry a[href*="app.bilibili.com"]','.left-entry a[href*="bilibili.com/s16"]'
@@ -1784,6 +1786,10 @@ function markAds(scope=document){
       const inner=el.closest(AD_CONTAINER),card=inner?.closest('.feed-card')||inner?.closest('.bili-feed-card,.floor-single-card')||inner;if(card)ads.add(card);
     }
   }
+  // 首页推荐卡片的主链接指向 B 站以外的网站，就是广告（B 站自己的视频、直播、课程、专栏都在 bilibili.com / b23.tv 下）
+  for(const card of matches('.bili-feed-card .bili-video-card,.feed-card .bili-video-card')){const a=card.querySelector('a.bili-video-card__image--link,a[href]');if(!a)continue;
+    let host='';try{host=new URL(a.getAttribute('href'),location.href).hostname;}catch{}
+    if(host&&!/(^|\.)(bilibili\.com|b23\.tv)$/.test(host))ads.add(card.closest('.feed-card')||card.closest('.bili-feed-card')||card);}
   // Reused cards may stop being ads. Leave unchanged markers alone to avoid invalidating their layout.
   for(const node of matches('[data-bs-ad=true]'))if(!ads.has(node))delete node.dataset.bsAd;
   for(const node of ads)setData(node,'bsAd','true');
@@ -4178,7 +4184,7 @@ function rawTabContent(tab){
     `<div class="section-label">评论屏蔽</div>${toggle('commentBlock','屏蔽评论','名单里的人发的评论，或者带屏蔽词的评论，都不显示。楼中楼的回复也算')}`+
     `<div class="row block-list"><label for="block-users">屏蔽用户名<span class="hint">一行一个，昵称完全一样才屏蔽</span></label><textarea id="block-users" data-block-list="commentBlockUsers" rows="4" spellcheck="false" placeholder="一行一个用户名">${escapeHtml((PREFS.commentBlockUsers||[]).join('\n'))}</textarea></div>`+
     `<div class="row block-list"><label for="block-words">屏蔽词<span class="hint">一行一个，评论里出现就屏蔽</span></label><textarea id="block-words" data-block-list="commentBlockWords" rows="4" spellcheck="false" placeholder="一行一个词">${escapeHtml((PREFS.commentBlockWords||[]).join('\n'))}</textarea></div>`;
-  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorCommunityLookup','跳过恰饭片段','自动跳过视频里的广告片段，跳过后可以点「撤销」看回去。数据来自 BiliSkip，只发送视频编号哈希的前 4 位')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推广自己的其他视频、店铺或粉丝群的片段。打开后要把视频编号发给原来的社区服务')}${toggle('highEnergy','前方高能提醒','根据「前方高能」「吓死」这类弹幕，找出视频里吓人的地方，在进度条上标黄，快到的时候提前 4 秒提醒，可以直接跳过。弹幕照常显示。播放器弹幕开关旁边的闪电按钮也能开关')}${toggle('dmSendStyleOn','记住发弹幕的样式','发弹幕时选过的字号、模式和颜色会记下来，换视频以后自动选回去')}${toggle('accessibleCc','提供易访问的字幕入口','在视频和精选里，可以用键盘选择字幕')}${toggle('fixedPlaybackSpeed','固定 2 倍速','视频和精选一直用 2 倍速播放。长按 → 键快进时，还是按「长按快进倍速」')}${toggle('soundBalance','声音平衡器','把不同视频的音量拉到差不多大')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">调到 100% 以上，声音可能会破</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样，可以在播放器里选 HDR。如果 HDR 视频在你的显示器上发白，就关掉它，只看普通画质（4K 不受影响），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键快进时的速度。B站网页版是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">用显卡把画面放大得更清楚。「自动」在 NVIDIA RTX 显卡上交给驱动的 RTX 视频超分，其他显卡用「性能」</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="auto">自动</option><option value="nvidia">NVIDIA RTX</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">选「自动」时，番剧、国创和动画区用动画模型，其他视频用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">画面补帧（Lossless Scaling 式）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">最高不会超过屏幕的刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
+  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorCommunityLookup','跳过恰饭片段','自动跳过视频里的广告片段，跳过后可以点「撤销」看回去。数据来自 BiliSkip，只发送视频编号哈希的前 4 位')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推广自己的其他视频、店铺或粉丝群的片段。打开后要把视频编号发给原来的社区服务')}${toggle('highEnergy','前方高能提醒','根据「前方高能」「吓死」这类弹幕，找出视频里吓人的地方，在进度条上标黄，快到的时候提前 4 秒提醒，可以直接跳过。弹幕照常显示。播放器弹幕开关旁边的闪电按钮也能开关')}${toggle('dmSendStyleOn','记住发弹幕的样式','发弹幕时选过的字号、模式和颜色会记下来，换视频以后自动选回去')}${toggle('speedKeys','数字键切倍速','在视频页按 1 到 9，直接切到对应的倍速（按 2 就是 2 倍速）。在输入框里打字时不会触发')}${toggle('accessibleCc','提供易访问的字幕入口','在视频和精选里，可以用键盘选择字幕')}${toggle('fixedPlaybackSpeed','固定 2 倍速','视频和精选一直用 2 倍速播放。长按 → 键快进时，还是按「长按快进倍速」')}${toggle('soundBalance','声音平衡器','把不同视频的音量拉到差不多大')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">调到 100% 以上，声音可能会破</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样，可以在播放器里选 HDR。如果 HDR 视频在你的显示器上发白，就关掉它，只看普通画质（4K 不受影响），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键快进时的速度。B站网页版是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">用显卡把画面放大得更清楚。「自动」在 NVIDIA RTX 显卡上交给驱动的 RTX 视频超分，其他显卡用「性能」</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="auto">自动</option><option value="nvidia">NVIDIA RTX</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">选「自动」时，番剧、国创和动画区用动画模型，其他视频用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">画面补帧（Lossless Scaling 式）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">最高不会超过屏幕的刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
   return `<div class="compact-tab"><h2>扩展</h2>${toggle('clickGui','悬浮设置面板','把设置换成能拖动的悬浮面板。左键开关，右键展开详情，按右 Shift 也能打开')}<div class="row"><label for="pref-btr">Bilibili 线程撕裂者<span class="hint">同时从多条线路下载视频，缓冲更快。一直开着</span></label><input id="pref-btr" type="checkbox" checked disabled aria-describedby="btr-locked"></div><div class="actions"><button id="btr-settings" class="link">线程撕裂者设置 ↗</button><button id="reload" class="link">刷新页面</button></div>${cdnRows()}<div class="row"><div class="label">一键拉黑 UP主<span class="hint">只在首页显示，拉黑会同步到 B站黑名单</span></div><span class="status">首页限定</span></div><div class="section-label">内置下载器</div>${toggle('downloader','视频页显示下载按钮','可以下载单个视频（AVC / AAC），还不支持批量、多 P 和番剧')}<div class="section-label">浏览器扩展</div><div class="note">直接导入 Chrome / Edge 扩展（.crx、.zip 或解压后的文件夹），在客户端的所有页面里运行，不会弹出浏览器窗口。扩展的选项页在客户端里打开。</div><div class="actions"><button class="link" data-ext-action="import-file">导入扩展文件…</button><button class="link" data-ext-action="import-folder">导入扩展文件夹…</button></div><div id="extensions-list" data-setting-keywords="浏览器扩展 扩展 插件 chrome edge crx 广告 去广告 脚本"></div><div class="section-label">插件</div><div id="plugins44-panel" data-setting-keywords="插件 plugin 扩展 本地脚本 主题"></div></div>`;
 }
 const settingsGroupsOpen=new Map();
@@ -4187,7 +4193,7 @@ const SETTING_LAYOUT={
  appearance:[['主题',['theme','accent','font','settingsZoom']],['动效',['experimentalBounce','experimentalFullscreenMotion','experimentalFrost','wheelInertia']],['播放进度条',['progressPreview','progressColor','progressHeight','progressRadius','progressThumb','progressAlways']]],
  header:[['顶栏按钮',['headerHome','headerSwipe','headerDynamic','headerHistory','headerBrand','headerSearch','headerFavorites','headerWatchlater','headerMessages','headerUpload','headerAccount','headerBack','headerReset']],['显示',['showChannels','logoAutoHide','showClock','avatarFollowList','videoLinkButton','videoLinkCompact']]],
  home:[['布局',['feedColumns','feedFixedColumns','feedMargin','homeBanner','cornerAutoHide','blacklistButtons']],['壁纸',['wallpaper','wallpaperDim']],['动态',['dynamicCards']],['精选',['swipeBorderless','swipeQualityControls','swipeDataSaver']]],
- play:[['播放',['holdSpeed','fixedPlaybackSpeed','homePreload','hdrVideo','accessibleCc']],['声音',['volumeBoost','soundBalance','sound-balance-status']],['跳过恰饭',['sponsorCommunityLookup','sponsorSelfPromo']],['弹幕',['highEnergy','dmSendStyleOn']],['画质增强',['note','srMode','srModel','srScale','fiMode','fiFps','fi-status','gpu-status']]],
+ play:[['播放',['holdSpeed','speedKeys','fixedPlaybackSpeed','homePreload','hdrVideo','accessibleCc']],['声音',['volumeBoost','soundBalance','sound-balance-status']],['跳过恰饭',['sponsorCommunityLookup','sponsorSelfPromo']],['弹幕',['highEnergy','dmSendStyleOn']],['画质增强',['note','srMode','srModel','srScale','fiMode','fiFps','fi-status','gpu-status']]],
  video:[['视频坞',['videoDock','videoLoadingMode','watchlaterOpen','memorySaver']],['评论区',['commentTree','videoCommentsTabs','saveCommentImages']],['评论屏蔽',['commentBlock','commentBlockUsers','commentBlockWords']],['画中画',['nativePip','pipDanmaku','pipDanmakuMinWidth']]],
  clean:[['广告',['hideAds','slimPages']],['推荐过滤',['feedOnlyFollow','feedHideWatched','watchedBadge','feedMinPlay','feedMinFans','feedMinDuration','feedBlockUps','feedBlockWords']],['卡片类型',['feedHideLive','feedHideBangumi','feedHideCourse','feedHideManga','rescan']]],
  window:[['窗口',['trafficLights','closeAction','bossHotkey','taskGroup']],['缩放',['zoom','autoZoom','autoZoomTarget']]],
@@ -5285,8 +5291,10 @@ const ENHANCE_SETTLE_MS=1000,ENHANCE_IDLE_MS=1000;
 // ---- RIFE 预生成补帧 ----
 // 画面和声音一起晚 RIFE_DELAY 秒：视频照常解码，每来一张真画面就和上一张配对，用 RIFE（assets/rife-webgpu.js）提前把屏幕要显示的中间帧算好，
 // 放在显存里排队；屏幕刷新时取最接近「现在 − RIFE_DELAY」的那张。只占显存，不写磁盘，关视频、关软件就释放。
-const RIFE_DELAY=.18,AI_BASE='https://s1.hdslb.com/__bili_space_ai__/';
-let rifeScript=null,rifeWeights=null;
+const RIFE_DELAY=.35,AI_BASE='https://s1.hdslb.com/__bili_space_ai__/';
+let rifeScript=null,rifeWeights=null,ravuScript=null;
+// RAVU（LGPL，单独一个文件 assets/ravu-webgpu.js）：通用超分
+function loadRavu(){if(window.BiliRavu)return Promise.resolve();if(!ravuScript)ravuScript=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=AI_BASE+'ravu-webgpu.js';s.onload=()=>window.BiliRavu?resolve():reject(Error('RAVU 没有加载'));s.onerror=()=>{ravuScript=null;reject(Error('RAVU 加载失败'));};(document.head||document.documentElement).append(s);});return ravuScript;}
 function loadRifeScript(){if(window.BiliRife)return Promise.resolve();
   if(!rifeScript)rifeScript=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=AI_BASE+'rife-webgpu.js';s.onload=()=>window.BiliRife?resolve():reject(Error('RIFE 脚本没有加载'));s.onerror=()=>{rifeScript=null;reject(Error('RIFE 脚本加载失败'));};(document.head||document.documentElement).append(s);});
   return rifeScript;}
@@ -5312,6 +5320,8 @@ class VideoEnhancer {
     this.onReset=()=>{if(this.stopped)return;this.conceal();setTimeout(()=>{if(!this.stopped&&gpu===this)startEnhancer();},0);};video.addEventListener('emptied',this.onReset);
     // Pausing between generated frames would leave an in-between picture on screen; show the real frame instead.
     this.onPause=()=>{if(this.stopped)return;
+      // AI 补帧时画面比视频晚 RIFE_DELAY：暂停时切掉延迟线里那段余音，把视频退回到屏幕上看到的那一帧，继续播放时接得上
+      if(this.aiActive){audioGate(this.video,false);const back=this.aiShownMedia;if(back!=null&&back<this.video.currentTime&&this.video.currentTime-back<1)try{this.video.currentTime=back;}catch{}}
       if(this.interpolating&&this.current>=0){try{this.present(1);}catch(e){this.fail(e?.message||String(e));return;}}this.resync();};
     video.addEventListener('pause',this.onPause);
     // Pausing, a stall and a new speed move the player's clock against the display's, by the pause or by the time played
@@ -5327,7 +5337,7 @@ class VideoEnhancer {
     else this.frameHandle=video.requestVideoFrameCallback(()=>{this.frameHandle=null;if(!this.stopped)settle(ENHANCE_SETTLE_MS);});
   }
   async start(){
-    if(this.sr){this.anime=await Promise.race([videoIsAnime(),new Promise(r=>setTimeout(()=>r(false),1500))]);if(this.anime)await loadAiLibraries();}
+    if(this.sr){this.anime=await Promise.race([videoIsAnime(),new Promise(r=>setTimeout(()=>r(false),1500))]);if(this.anime)await loadAiLibraries();else await Promise.race([loadRavu().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);}
     if(this.stopped)return;
     const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!adapter)throw Error('找不到 WebGPU 显卡');
     if(this.stopped)return;
@@ -5350,12 +5360,14 @@ class VideoEnhancer {
       return typeof d.createRenderPipelineAsync==='function'?d.createRenderPipelineAsync(descriptor):d.createRenderPipeline(descriptor);};
     const motion=this.fi?d.createShaderModule({code:ENHANCE_SHADERS.motion}):null,compute=entryPoint=>{const descriptor={layout:'auto',compute:{module:motion,entryPoint}};
       return typeof d.createComputePipelineAsync==='function'?d.createComputePipelineAsync(descriptor):d.createComputePipeline(descriptor);};
-    this.shrinkUniform=d.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    if(this.sr&&!this.anime&&window.BiliRavu)try{this.ravu=window.BiliRavu.create(d);}catch(e){diagnostic('RAVU 不可用，改用普通放大：'+e.message);}
+    this.shrinkUniform=d.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});this.blitUniform=d.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});d.queue.writeBuffer(this.blitUniform,0,new Float32Array([1,1,0,0]));
+    if(this.fi)this.blitPipeline=await render(ENHANCE_SHADERS.present,'rgba16float');
     [this.presentPipeline,this.generalPipeline,this.coarsePipeline,this.finePipeline,this.shrinkPipeline]=await Promise.all([render(ENHANCE_SHADERS.present,this.format),
-      this.sr&&!this.anime?render(ENHANCE_SHADERS.general,'rgba16float'):null,this.fi?compute('coarse'):null,this.fi?compute('fine'):null,this.sr?render(ENHANCE_SHADERS.shrink,'rgba16float'):null]);
+      this.sr&&!this.anime?render(ENHANCE_SHADERS.general,'rgba16float'):null,null,null,this.sr?render(ENHANCE_SHADERS.shrink,'rgba16float'):null]);
     if(this.stopped)return;
     // RIFE 在后台加载；加载好之前和加载失败时，补帧用原来的块匹配
-    if(this.fi&&!this.sr)loadRife(d).then(r=>{if(!this.stopped&&this.device===d)this.rife=r;}).catch(e=>{this.rifeError=e.message;diagnostic('RIFE 补帧不可用，改用普通补帧：'+e.message);});
+    if(this.fi)loadRife(d).then(r=>{if(!this.stopped&&this.device===d)this.rife=r;}).catch(e=>{this.rifeError=e.message;diagnostic('RIFE 补帧不可用，改用普通补帧：'+e.message);});
     this.frameHandle=this.video.requestVideoFrameCallback(this.onFrame);
     if(this.fi)this.raf=requestAnimationFrame(this.onDisplay);
     this.setStatus(this.sr?(this.anime?'超分：动画模型（Anime4K）':'超分：通用模型')+' · 等待视频帧':'补帧已就绪，等待视频帧');
@@ -5370,11 +5382,13 @@ class VideoEnhancer {
       const e=this.detail||1;if(e>1){inW=Math.max(2,Math.round(w/e/2)*2);inH=Math.max(2,Math.round(h/e/2)*2);}
       const box=this.video.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),shown=Math.max(box.width*dpr/inW,box.height*dpr/inH);
       factor=Math.min((Number(PREFS.srScale)||2)*e,Math.max(1,shown),Math.sqrt(4.2e6/(inW*inH)));if(factor<1.05)factor=1;
-      // 动画模型：质量模式下 720P 及以下用 Anime4K 的 ModeA（先修复压缩模糊，再放大），直接放大到播放器大小（最多 4 倍）；其余固定放大 2 倍
-      const restore=this.anime&&PREFS.srMode==='quality'&&inW*inH<=1280*720;
+      // 动画模型：质量模式下 540P 及以下用 Anime4K 的 ModeA（先修复压缩模糊，再放大，最吃显卡），直接放大到播放器大小（最多 4 倍）；其余用 CNNx2VL 固定放大 2 倍（UL 太重，画质差别很小）
+      const restore=this.anime&&PREFS.srMode==='quality'&&inW*inH<=960*540;
       if(this.anime)factor=restore?Math.max(1.25,Math.min(4,shown)):2;
+      // 通用模型用 RAVU：固定放大 2 倍，要放大到 3 倍以上（并且不超过约 840 万像素）时连做两次放大 4 倍
+      else if(this.ravu&&factor>1)factor=shown>=3&&inW*inH*16<=8.4e6?4:2;
       if(factor===1){inW=w;inH=h;}}
-    const restore=this.sr&&this.anime&&PREFS.srMode==='quality'&&inW*inH<=1280*720;
+    const restore=this.sr&&this.anime&&PREFS.srMode==='quality'&&inW*inH<=960*540;
     return {w,h,inW,inH,outW:Math.round(inW*factor),outH:Math.round(inH*factor),upscale:this.sr&&factor>1,restore,key:w+'x'+h+'/'+inW+'@'+factor.toFixed(2)+(restore?'r':'')};
   }
   build(plan){
@@ -5382,14 +5396,15 @@ class VideoEnhancer {
     const usage=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC|GPUTextureUsage.RENDER_ATTACHMENT;
     this.aiDrop();
     for(let i=0;i<3;i++){
-      const src=d.createTexture({size:[w,h],format:'rgba16float',usage});let up=src,anime=null,low=null,shrink=null;
+      const src=d.createTexture({size:[w,h],format:'rgba16float',usage});let up=src,anime=null,low=null,shrink=null,mid=null;
       const inW=plan.inW||w,inH=plan.inH||h;
       if(plan.upscale&&(inW!==w||inH!==h)&&this.shrinkPipeline){low=d.createTexture({size:[inW,inH],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT});
         shrink=d.createBindGroup({layout:this.shrinkPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:src.createView()},{binding:1,resource:this.sampler},{binding:2,resource:{buffer:this.shrinkUniform}}]});}
       if(plan.upscale&&this.anime){const lib=window['anime4k-webgpu'];
-        anime=plan.restore&&lib.ModeA?new lib.ModeA({device:d,inputTexture:low||src,nativeDimensions:{width:inW,height:inH},targetDimensions:{width:outW,height:outH}}):new (PREFS.srMode==='quality'?lib.CNNx2UL:lib.CNNx2M)({device:d,inputTexture:low||src});up=anime.getOutputTexture();}
-      else if(plan.upscale)up=d.createTexture({size:[outW,outH],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT});
-      this.slots.push({src,up,anime,low,shrink,time:0,media:0});
+        anime=plan.restore&&lib.ModeA?new lib.ModeA({device:d,inputTexture:low||src,nativeDimensions:{width:inW,height:inH},targetDimensions:{width:outW,height:outH}}):new (PREFS.srMode==='quality'?lib.CNNx2VL:lib.CNNx2M)({device:d,inputTexture:low||src});up=anime.getOutputTexture();}
+      else if(plan.upscale){up=d.createTexture({size:[outW,outH],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.STORAGE_BINDING});
+        if(this.ravu&&outW>=(plan.inW||w)*4)mid=d.createTexture({size:[(plan.inW||w)*2,(plan.inH||h)*2],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING});}
+      this.slots.push({src,up,anime,low,shrink,mid,time:0,media:0});
     }
     if(this.slots[0].low)d.queue.writeBuffer(this.shrinkUniform,0,new Float32Array([w,h,plan.inW,plan.inH]));
     if(plan.upscale&&!this.anime){d.queue.writeBuffer(this.uniform,0,new Float32Array([plan.inW||w,plan.inH||h,PREFS.srMode==='quality'?1.:.7,0]));
@@ -5398,7 +5413,7 @@ class VideoEnhancer {
     // Three frames and the motion into each: the display runs 1.5 source frames behind, so an early or late frame still
     // falls inside a pair that can be interpolated. The present pass reads a motion field even without frame generation.
     this.fields=[0,1,2].map(()=>d.createTexture({size:[Math.ceil(w/16),Math.ceil(h/16)],format:'rgba16float',usage:fieldUsage}));this.field=this.fields[0];
-    if(this.fi){
+    if(this.fi&&this.coarsePipeline){
       this.coarse=d.createTexture({size:[Math.ceil(w/32),Math.ceil(h/32)],format:'rgba16float',usage:fieldUsage});
       this.motionUniform=this.motionUniform||d.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});d.queue.writeBuffer(this.motionUniform,0,new Float32Array([w,h,0,0]));
       // Motion is always measured from the slot just written (b) back to the other one (a).
@@ -5409,7 +5424,7 @@ class VideoEnhancer {
     const real=this.slots[0].up;this.canvas.width=real?.width||outW;this.canvas.height=real?.height||outH;this.current=-1;this.history=0;
   }
   releaseSlots(){
-    for(const slot of this.slots){if(slot.anime){const seen=new Set(),visit=o=>{if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);if(typeof o.destroy==='function'&&typeof o.createView==='function'){if(o!==slot.src)o.destroy();return;}if(Array.isArray(o))o.forEach(visit);else for(const [k,v] of Object.entries(o))if(k!=='device')visit(v);};visit(slot.anime);}else if(slot.up!==slot.src)slot.up.destroy();slot.low?.destroy();slot.src.destroy();}
+    for(const slot of this.slots){if(slot.anime){const seen=new Set(),visit=o=>{if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);if(typeof o.destroy==='function'&&typeof o.createView==='function'){if(o!==slot.src)o.destroy();return;}if(Array.isArray(o))o.forEach(visit);else for(const [k,v] of Object.entries(o))if(k!=='device')visit(v);};visit(slot.anime);}else if(slot.up!==slot.src)slot.up.destroy();slot.low?.destroy();slot.mid?.destroy();slot.src.destroy();}
     this.slots=[];this.coarse?.destroy();this.fields?.forEach(f=>f.destroy());this.coarse=this.field=this.fields=null;
   }
   onFrame(now,meta){
@@ -5418,12 +5433,11 @@ class VideoEnhancer {
       this.frameHandle=this.video.requestVideoFrameCallback(this.onFrame);
       if(!this.video.isConnected){this.stop();scheduleScan();return;}
       const plan=this.plan();
-      if(this.sr&&now-(this.lastMeasure??-1e9)>2500){this.lastMeasure=now;setTimeout(()=>{if(!this.stopped)this.measureDetail();},0);}
+      // 真实分辨率测稳了（连续 3 次一样）以后改成每 10 秒查一次：每次在主线程上算 25 毫秒左右的频谱
+      if(this.sr&&now-(this.lastMeasure??-1e9)>((this.detailVote?.n||0)>=3?10000:2500)){this.lastMeasure=now;setTimeout(()=>{if(!this.stopped)this.measureDetail();},0);}
       // Nothing to enhance (no picture, or neither upscaling nor frame generation needed): the native video shows.
       if(!plan||(!this.fi&&!plan.upscale)){this.conceal();return;}
       const d=this.device,rebuilt=!this.plan_||plan.key!==this.plan_.key;
-      // 有的视频其实只有 20、24 帧，文件里每帧重复两三次凑成 60 帧：重复的帧跳过，两张真正不同的画面之间才补帧，不然间隔只有 16 毫秒，什么都补不出来。
-      if(this.fi&&this.sameAsLast()&&this.current>=0&&!rebuilt&&!this.video.paused&&!this.video.seeking){this.repeats=(this.repeats||0)+1;this.lastRepeat=now;return;}
       // New textures, and the first frame drawn with them, can fail on the GPU after the calls have returned. Their errors
       // are captured for this frame and the canvas covers the video only after a clean result; a new source size (quality
       // switch) shows the native video again until then.
@@ -5445,28 +5459,30 @@ class VideoEnhancer {
         const gap=previous?media-previous.media:0;
         if(!previous||gap<=0||gap>.25||this.video.seeking){this.history=0;this.anchor=null;}
         else if(gap<maxGap){(this.sourceGaps||(this.sourceGaps=[])).push(gap);if(this.sourceGaps.length>30)this.sourceGaps.shift();}
+        // 切清晰度的那一下，视频报的新尺寸和送来的这一帧可能对不上：跳过这一帧，不要把整个增强关掉
+        if(meta?.width&&meta?.height&&(meta.width<plan.w||meta.height<plan.h))return;
         d.queue.copyExternalImageToTexture({source:this.video},{texture:slot.src},[plan.w,plan.h]);
-        if(this.aiOn(plan)){this.aiFrame(slot,media,gap);
-          const offset=media-shown*(this.video.playbackRate||1)/1000;this.clockOffset=this.history===0||this.clockOffset==null?offset:this.clockOffset+(offset-this.clockOffset)*.08;
-          slot.time=shown;slot.media=media;slot.raw=raw;this.current=next;this.history=Math.min(3,this.history+1);this.sourceFrames++;this.interpolating=true;
-          if(this.video.paused||rebuilt)this.present(1);return;}
         const encoder=d.createCommandEncoder();
         if(plan.upscale&&slot.low){const pass=encoder.beginRenderPass({colorAttachments:[{view:slot.low.createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});pass.setPipeline(this.shrinkPipeline);pass.setBindGroup(0,slot.shrink);pass.draw(3);pass.end();}
-        if(plan.upscale){if(slot.anime)slot.anime.pass(encoder);else{const pass=encoder.beginRenderPass({colorAttachments:[{view:slot.up.createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});pass.setPipeline(this.generalPipeline);pass.setBindGroup(0,slot.general);pass.draw(3);pass.end();}}
+        if(plan.upscale&&!slot.anime&&this.ravu){const input=slot.low||slot.src,iw=plan.inW||plan.w,ih=plan.inH||plan.h;if(slot.mid){this.ravu.pass(encoder,input,slot.mid,iw,ih);this.ravu.pass(encoder,slot.mid,slot.up,iw*2,ih*2);}else this.ravu.pass(encoder,input,slot.up,iw,ih);}
+        else if(plan.upscale){if(slot.anime)slot.anime.pass(encoder);else{const pass=encoder.beginRenderPass({colorAttachments:[{view:slot.up.createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});pass.setPipeline(this.generalPipeline);pass.setBindGroup(0,slot.general);pass.draw(3);pass.end();}}
         // Frames are generated only when the screen really shows more outputs than the source has frames: a 120 cap on a
         // 60 Hz display shows 60 fps content as it is.
-        const interpolate=this.fi&&this.history>0&&gap>0&&gap<maxGap&&gap*1000/this.outputInterval()>(this.video.playbackRate||1)*1.1;
+        // 补帧只用 AI（RIFE）：不再用块匹配的光流补帧。AI 还没加载好、或者用不了时，原样显示每一张真画面
+        const interpolate=false;
         if(interpolate){const groups=this.motionGroups[next];
           const c=encoder.beginComputePass();c.setPipeline(this.coarsePipeline);c.setBindGroup(0,groups.coarse);c.dispatchWorkgroups(Math.ceil(this.coarse.width/8),Math.ceil(this.coarse.height/8));
           c.setPipeline(this.finePipeline);c.setBindGroup(0,groups.fine);c.dispatchWorkgroups(Math.ceil(this.field.width/8),Math.ceil(this.field.height/8));c.end();}
         d.queue.submit([encoder.finish()]);
+        // AI 补帧接在超分后面：超分开着时，拿超分后的画面来补
+        const ai=this.aiOn(plan);if(ai)this.aiFrame(slot,media,gap);
         // Display times are snapped to the screen's refresh; media times are exact. Map one to the other with a slowly
         // corrected offset so generated frames advance evenly.
         const offset=media-shown*(this.video.playbackRate||1)/1000;this.clockOffset=this.history===0||this.clockOffset==null?offset:this.clockOffset+(offset-this.clockOffset)*.08;
         slot.time=shown;slot.media=media;slot.raw=raw;this.current=next;this.history=Math.min(3,this.history+1);this.sourceFrames++;
         // Without frame generation (or while paused) each source frame is shown as it arrives.
-        this.interpolating=interpolate;
-        if(!interpolate||this.video.paused||rebuilt)this.present(1);
+        this.interpolating=interpolate||ai;
+        if(!ai||this.video.paused||rebuilt||!this.aiQueue?.length)this.present(1);
       }finally{if(check)this.confirm();}
     }catch(e){this.fail(e?.message||String(e));}
   }
@@ -5542,48 +5558,90 @@ class VideoEnhancer {
       if(this.detailVote.n>=3&&e!==(this.detail||1))this.detail=e;
     }catch{this.noDetail=true;}
   }
-  aiOn(plan){return !!this.rife&&!this.aiOff&&!!plan&&!plan.upscale&&plan.w*plan.h<=3840*2160&&this.aiAffordable(plan);}
+  aiOn(plan){return !!this.rife&&!!plan&&this.aiW(plan)*this.aiH(plan)<=3840*2160&&this.aiAffordable(plan);}
+  // AI 补帧在哪个尺寸上合成：超分开着就是超分后的尺寸
+  aiW(plan){return plan.upscale?plan.outW:plan.w;}aiH(plan){return plan.upscale?plan.outH:plan.h;}
   // 全部用 AI 补帧：网络在缩小的画面上算运动（内部尺寸），补出来的帧用原图按这个运动合成，清晰度不变。
   // 内部尺寸按显卡预算挑：（每秒要补的张数 + 真画面的额外开销约四分之一张）× 补一张的耗时 ≤ 60% 显卡时间，挑最大的那档（720/540/432/360）。
   // 补一张的耗时按像素数估（5070 上 720P 约 13 毫秒），显卡打了时间戳就按实测折算。量到算不过来就降一档。
   aiAffordable(plan){
-    const gap=VideoEnhancer.steady(this.sourceGaps);if(!gap||(this.sourceGaps?.length||0)<10)return false;
+    const gap=VideoEnhancer.steady((this.aiGaps?.length||0)>=5?this.aiGaps:this.sourceGaps);if(!gap||(this.sourceGaps?.length||0)<10)return false;
     const srcFps=1/gap,outFps=1000/this.outputInterval(),per=Math.max(0,Math.ceil(outFps/srcFps-.05)-1);if(!per)return false;
     // 每档内部尺寸各用自己的实测耗时；没量过的按量过的那档的每像素耗时折算，都没量过按像素数估
     const cur=this.aiInternal,curMs=cur?this.rife.gpuMsAt(cur.w,cur.h):0,perPx=curMs?curMs/(cur.w*cur.h):1.1e-5;
-    const sizes=[plan.h,720,540,432,360].filter((h,i,a)=>h<=plan.h&&a.indexOf(h)===i).map(h=>{const w=Math.round(plan.w*h/plan.h/2)*2;return {w,h};});
-    for(const z of sizes){const own=this.rife.gpuMsAt(z.w,z.h),cost=own||z.w*z.h*perPx,gens=Math.min(per,Math.max(1,Math.floor(gap*1000*.6/cost)));if(srcFps*(gens+.25)*cost/1000<=.6){
-      if(cur&&(cur.w!==z.w||cur.h!==z.h)){this.aiFlush();}this.aiInternal=z;this.aiFails=0;return true;}}
-    // 连续 3 次都算不过来才放弃（偶尔量到一次慢的不算）
-    if(this.aiActive&&++this.aiFails<3)return true;
-    if(this.aiActive){this.aiOff=true;this.aiDrop();setAudioDelay(this.video,0);diagnostic(`AI 补帧算不过来（片源 ${Math.round(srcFps)} 帧），这个视频改用轻量补帧`);}
-    return false;}
-  aiTexture(){const P=this.plan_;this.aiFreeList=this.aiFreeList||[];if(this.aiFreeList.length)return this.aiFreeList.pop();if((this.aiCount||0)>=Math.max(10,Math.min(28,Math.floor(6e8/(P.w*P.h*8)))))return null;this.aiCount=(this.aiCount||0)+1;
-    return this.device.createTexture({size:[P.w,P.h],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.COPY_DST});}
-  aiFlush(){this.aiFreeList=this.aiFreeList||[];for(const x of this.aiQueue||[])this.aiFreeList.push(x.tex);this.aiQueue=[];this.aiPrev?.h?.release();this.aiPrev=null;}
-  aiDrop(){this.aiFlush();for(const t of this.aiFreeList||[])t.destroy();this.aiFreeList=[];this.aiCount=0;this.aiActive=false;}
+    const W=this.aiW(plan),H=this.aiH(plan),sizes=[H,720,540,432,360,288,216].filter((h,i,a)=>h<=H&&a.indexOf(h)===i).map(h=>{const w=Math.round(W*h/H/2)*2;return {w,h};});
+    // 从大到小挑第一档算得过来的；都算不过来就用最小那档，少补几张（不再退回光流补帧）
+    let pick=sizes[sizes.length-1];for(const z of sizes){const own=this.rife.gpuMsAt(z.w,z.h),cost=own||z.w*z.h*perPx,gens=Math.min(per,Math.max(1,Math.floor(gap*1000*.6/cost)));if(srcFps*(gens+.25)*cost/1000<=.6){pick=z;break;}}
+    // 计算尺寸至少稳定 5 秒才换（每档实测耗时不同，判断会来回翻）；换的时候不清空已经算好的队列，只让下一对重新配对
+    if(cur&&(cur.w!==pick.w||cur.h!==pick.h)){const now=performance.now();if(now-(this.aiInternalAt||0)<5000)return true;this.aiPrev?.h?.release();this.aiPrev=null;this.aiInternalAt=now;}
+    else if(!cur)this.aiInternalAt=performance.now();
+    this.aiInternal=pick;return true;}
+  aiTexture(){const P=this.plan_;this.aiFreeList=this.aiFreeList||[];if(this.aiFreeList.length)return this.aiFreeList.pop();// 要装下提前量里的真画面和补出来的帧；按显存最多占 1.2 GB 左右
+    if((this.aiCount||0)>=Math.max(12,Math.min(72,Math.floor(1.2e9/(this.aiW(P)*this.aiH(P)*8)))))return null;this.aiCount=(this.aiCount||0)+1;
+    return this.device.createTexture({size:[this.aiW(P),this.aiH(P)],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});}
+  // 把一张纹理原样画到纹理池里的一张（超分的输出纹理不一定能直接拷）
+  aiBlit(e,src,dst){let g=(this.aiBlits||(this.aiBlits=new WeakMap())).get(src);if(!g){g=this.device.createBindGroup({layout:this.blitPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:src.createView()},{binding:1,resource:src.createView()},{binding:2,resource:this.fields[0].createView()},{binding:3,resource:this.sampler},{binding:4,resource:{buffer:this.blitUniform}}]});this.aiBlits.set(src,g);}
+    const pass=e.beginRenderPass({colorAttachments:[{view:dst.createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});pass.setPipeline(this.blitPipeline);pass.setBindGroup(0,g);pass.draw(3);pass.end();}
+  aiFlush(){this.aiShownMedia=null;this.aiThumb=null;if(this.aiRaw)this.aiRaw.length=0;this.aiFreeList=this.aiFreeList||[];for(const x of this.aiQueue||[])this.aiFreeList.push(x.tex);this.aiQueue=[];this.aiPrev?.h?.release();this.aiPrev=null;}
+  aiDrop(){this.aiFlush();for(const t of this.thumbs||[]){t.store.destroy();t.map.destroy();}this.thumbs=[];for(const t of this.aiFreeList||[])t.destroy();this.aiFreeList=[];this.aiCount=0;this.aiActive=false;}
   // 这对画面会在屏幕上从 disp(tp) 显示到 disp(tn)：按屏幕的刷新节奏算出这段时间里要显示的每个时刻，只补这些。
   // 显卡算不过来（按最近实测的每张耗时）就均匀少补几张，排队太多就只补中间一张。
+  // AI 补帧的输出节奏：屏幕刷新的整数倍，按显卡实际补得出的张数定，不按上限硬凑——补不满的刷新只能沿用上一张，间隔就 5、10 毫秒乱跳。
+  // 每秒要补的张数 ×补一张的耗时 不超过 700 毫秒，在这个前提下挑最快的节奏，也不超过设置的上限。
+  aiInterval(rate=this.video.playbackRate||1){
+    const refresh=VideoEnhancer.steady(this.refreshes),cap=this.outputInterval(refresh),gap=VideoEnhancer.steady((this.aiGaps?.length||0)>=5?this.aiGaps:this.sourceGaps),z=this.aiInternal,cost=(z&&this.rife?.gpuMsAt?.(z.w,z.h))||this.rife?.gpuMs||(z?z.w*z.h*1.1e-5:0);
+    if(!refresh||!gap||!cost)return cap;const srcFps=rate/gap;
+    for(let k=Math.max(1,Math.round(cap/refresh));k<12;k++){const fps=1000/(refresh*k);if(fps<=srcFps*1.05||(fps-srcFps)*cost<=700)return refresh*k;}
+    return cap;}
   aiPhases(tp,tn,rate){
-    const refresh=VideoEnhancer.steady(this.refreshes),interval=this.outputInterval(refresh),D=RIFE_DELAY*rate,span=tn-tp;
+    const refresh=VideoEnhancer.steady(this.refreshes),interval=this.aiInterval(rate),D=RIFE_DELAY*rate,span=tn-tp;
     if(this.clockOffset==null||!(interval>0))return [.5];
     const disp=m=>(m+D-this.clockOffset)/rate*1000,base=this.lastPresent||performance.now(),to=disp(tn),out=[];
     for(let k=Math.ceil((disp(tp)-base)/interval);out.length<12;k++){const tau=base+k*interval;if(tau>=to)break;const p=((tau*rate/1000+this.clockOffset-D)-tp)/span;if(p>.03&&p<.97)out.push(p);}
     if(!out.length)return out;
-    // 前面已经有两批没算完：这一对不补，直接显示真画面（画面晚 0.18 秒，允许一批在算）。显卡快就每对都补，慢就隔几对补一次，最差是原样的帧率，不会比不补更卡
-    if((this.aiBusy||0)>1)return [];
-    const cost=this.rife.gpuMs||this.aiCost,budget=cost?Math.max(1,Math.floor(span/rate*1000*.7/cost)):out.length;
+    // 排队没算完的批数超过提前量能容下的一半：这一对不补，直接显示真画面。显卡快就每对都补，慢就隔几对补一次，最差是原样的帧率，不会比不补更卡
+    if((this.aiBusy||0)>Math.min(3,Math.max(1,Math.floor(RIFE_DELAY/(span/rate)/2))))return [];
+    // 节奏已经按显卡算力挑好了，这里只防偶尔一对算不完：一对最多用掉这对时长的 1.5 倍（提前量够摊）
+    const cost=this.rife.gpuMs||this.aiCost,budget=cost?Math.max(1,Math.floor(span/rate*1000*1.5/cost)):out.length;
     if(out.length<=budget)return out;const pick=[];for(let i=0;i<budget;i++)pick.push(out[Math.floor((i+.5)*out.length/budget)]);return pick;
   }
+  // 每张真画面先存进纹理池，同时在显卡上算一张 48×27 的亮度缩略图，异步读回来再决定是不是重复帧（片源 20 帧、文件 60 帧那种）：
+  // 以前用 getImageData 同步读画面，要等显卡把排着的 RIFE 计算全做完，主线程每次卡 50 毫秒，显示循环跟着停，画面一顿一顿。
   aiFrame(slot,media,gap){
-    const d=this.device,P=this.plan_,rate=this.video.playbackRate||1,e=d.createCommandEncoder();
-    if(this.history===0||!this.aiQueue)this.aiFlush();
+    const d=this.device,P=this.plan_,e=d.createCommandEncoder();
     if(!this.aiActive){this.aiActive=true;setAudioDelay(this.video,RIFE_DELAY);}
-    // 真画面也留一份：slot 只有三格，画面晚 0.18 秒显示时早被盖掉了
     const real=this.aiTexture();if(!real){d.queue.submit([e.finish()]);return;}
-    e.copyTextureToTexture({texture:slot.src},{texture:real},[P.w,P.h]);this.aiQueue.push({media,tex:real,real:true});
-    const z=this.aiInternal||{w:P.w,h:P.h},h=this.rife.prepareScaled(e,real,P.w,P.h,z.w,z.h),prev=this.aiPrev;let made=0;
-    if(prev&&h&&this.history>0&&gap>0&&gap<this.maxGap(performance.now()))
+    const src=P.upscale?slot.up:slot.src;this.aiBlit(e,src,real);
+    const reset=this.history===0||!this.aiQueue,builds=this.builds,probe=this.aiProbe(e,real);d.queue.submit([e.finish()]);
+    // 等结果期间切了清晰度（整套纹理重建过）：这张是旧尺寸的，直接销毁，不能放回新的纹理池（它还挂着已经销毁的旧资源，会让整个增强报错关掉）
+    const go=lum=>{if(this.stopped||this.builds!==builds){real.destroy();return;}this.aiAccept(real,media,reset,lum);};
+    if(probe)probe.then(go,()=>go(null));else go(null);
+  }
+  aiProbe(e,tex){
+    const d=this.device;if(!this.thumbPipeline)this.thumbPipeline=d.createComputePipeline({layout:'auto',compute:{module:d.createShaderModule({code:`@group(0) @binding(0) var src:texture_2d<f32>;@group(0) @binding(1) var<storage,read_write> out:array<f32>;
+@compute @workgroup_size(8,8,1) fn main(@builtin(global_invocation_id) g:vec3u){if(g.x>=48u||g.y>=27u){return;}let s=vec2f(textureDimensions(src));var acc=0.;
+ for(var j=0u;j<8u;j++){for(var i=0u;i<8u;i++){let q=(vec2f(f32(g.x),f32(g.y))+(vec2f(f32(i),f32(j))+.5)/8.)/vec2f(48.,27.)*s;acc+=dot(textureLoad(src,min(vec2u(q),vec2u(s)-1u),0).rgb,vec3f(.299,.587,.114));}}
+ out[g.y*48u+g.x]=acc/64.;}`}),entryPoint:'main'}});
+    this.thumbs=this.thumbs||[];let t=this.thumbs.find(x=>!x.busy);if(!t){if(this.thumbs.length>=8)return null;t={store:d.createBuffer({size:48*27*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC}),map:d.createBuffer({size:48*27*4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST}),groups:new WeakMap()};this.thumbs.push(t);}
+    let g=t.groups.get(tex);if(!g){g=d.createBindGroup({layout:this.thumbPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:tex.createView()},{binding:1,resource:{buffer:t.store}}]});t.groups.set(tex,g);}
+    const c=e.beginComputePass();c.setPipeline(this.thumbPipeline);c.setBindGroup(0,g);c.dispatchWorkgroups(6,4);c.end();e.copyBufferToBuffer(t.store,0,t.map,0,48*27*4);t.busy=true;
+    return new Promise((resolve,reject)=>setTimeout(()=>t.map.mapAsync(GPUMapMode.READ).then(()=>{const v=new Float32Array(t.map.getMappedRange().slice(0));t.map.unmap();t.busy=false;resolve(v);},err=>{t.busy=false;reject(err);}),0));
+  }
+  aiAccept(real,media,reset,lum){
+    const d=this.device,P=this.plan_,rate=this.video.playbackRate||1,now=performance.now();
+    if(reset)this.aiFlush();
+    // 重复帧：和上一张收下的画面比，平均亮度差不到 0.25/255 就扔掉（实测压缩出来的重复帧最多差 0.19/255，真实 60 帧画面最少也差 0.33/255）
+    if(lum&&this.aiThumb&&!reset){let s=0;for(let i=0;i<lum.length;i++)s+=Math.abs(lum[i]-this.aiThumb[i]);if(s/lum.length<.25/255){this.aiFreeList.push(real);this.repeats=(this.repeats||0)+1;this.lastRepeat=now;return;}}
+    if(lum)this.aiThumb=lum;
+    const prev=this.aiPrev;let gap=prev?media-prev.media:0;
+    // 跳过重复帧以后真画面的时间不均匀（24 帧放进 60 帧是 50、33 毫秒交替）：有重复帧时按最近十几张的平均间隔排匀
+    const list=this.aiRaw||(this.aiRaw=[]);if(!prev||gap<=0||gap>.25){list.length=0;}
+    else if(now-(this.lastRepeat??-1e9)<1500&&list.length>=5){const cad=(list[list.length-1]-list[0])/(list.length-1),pred=prev.media+cad;if(cad>.004&&Math.abs(media-pred)<cad*.6){media=pred+(media-pred)*.15;gap=media-prev.media;}}
+    list.push(media);if(list.length>13)list.shift();
+    if(prev&&gap>0&&gap<.2){(this.aiGaps||(this.aiGaps=[])).push(gap);if(this.aiGaps.length>30)this.aiGaps.shift();}
+    this.aiQueue.push({media,tex:real,real:true});
+    const e=d.createCommandEncoder(),W=this.aiW(P),H=this.aiH(P),z=this.aiInternal||{w:W,h:H},h=this.rife.prepareScaled(e,real,W,H,z.w,z.h);let made=0;
+    if(prev&&h&&gap>0&&gap<this.maxGap(now))
       for(const p of this.aiPhases(prev.media,media,rate)){const tex=this.aiTexture();if(!tex)break;this.rife.interpolateScaled(e,prev.h,h,p,tex,prev.tex,real);this.aiQueue.push({media:prev.media+p*(media-prev.media),tex});made++;}
     prev?.h?.release();this.aiPrev=h?{media,h,tex:real}:null;this.aiQueue.sort((a,b)=>a.media-b.media);
     const t0=performance.now();d.queue.submit([e.finish()]);this.aiMade=(this.aiMade||0)+made;
@@ -5591,14 +5649,18 @@ class VideoEnhancer {
   }
   aiDisplay(now){
     const q=this.aiQueue;if(this.video.paused||document.hidden||!q?.length)return;
-    const refresh=VideoEnhancer.steady(this.refreshes),interval=this.outputInterval(refresh);
+    const refresh=VideoEnhancer.steady(this.refreshes),interval=this.aiInterval();
     if(now-(this.lastPresent||0)<(refresh?interval-refresh/2:interval*.8))return;this.lastPresent=now;
-    const rate=this.video.playbackRate||1,target=now*rate/1000+(this.clockOffset||0)-RIFE_DELAY*rate;
-    // 取最接近目标时刻的那张，比它早的还给纹理池
-    let best=0;for(let i=1;i<q.length;i++){if(Math.abs(q[i].media-target)<=Math.abs(q[best].media-target))best=i;else if(q[i].media>target)break;}
-    for(let i=0;i<best;i++)this.aiFreeList.push(q[i].tex);q.splice(0,best);this.aiPresent(q[0]);
+    const rate=this.video.playbackRate||1,target=now*rate/1000+(this.clockOffset||0)-RIFE_DELAY*rate,step=interval*rate/1000;
+    // 按顺序往下走：每个显示时刻换成队列里的下一张，不再每次挑「离目标时刻最近」的那张——目标时刻是从播放器时钟换算的，有几毫秒抖动，
+    // 补出来的帧只隔 8 毫秒左右，挑最近的会一张显示两次、下一张跳过，看起来一顿一顿（实测间隔 5–24 毫秒乱跳）。只有落后明显时才跳几张追上。
+    if(typeof RUNTIME!=='undefined'&&RUNTIME.testing){(this.aiTrace||(this.aiTrace=[])).push([Math.round(now*10)/10,+target.toFixed(4),+q[0].media.toFixed(4),+q[q.length-1].media.toFixed(4),q.length,this.aiShownMedia==null?null:+this.aiShownMedia.toFixed(4)]);if(this.aiTrace.length>400)this.aiTrace.shift();}
+    const cur=this.aiShownMedia??-1e9;let k=q.findIndex(x=>x.media>cur+1e-6);if(k<0)return;
+    while(k+1<q.length&&q[k+1].media<=target-step)k++;
+    if(q[k].media>target+step*1.5)return;
+    for(let i=0;i<k;i++)this.aiFreeList.push(q[i].tex);q.splice(0,k);this.aiPresent(q[0]);
   }
-  aiPresent(entry){
+  aiPresent(entry){this.aiShownMedia=entry.media;
     const d=this.device,P=this.plan_;let g=entry.tex.bsGroup;
     if(!g)g=entry.tex.bsGroup=d.createBindGroup({layout:this.presentPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:entry.tex.createView()},{binding:1,resource:entry.tex.createView()},{binding:2,resource:this.fields[0].createView()},{binding:3,resource:this.sampler},{binding:4,resource:{buffer:this.presentUniform}}]});
     d.queue.writeBuffer(this.presentUniform,0,new Float32Array([P.w,P.h,0,0]));
@@ -5606,7 +5668,7 @@ class VideoEnhancer {
     pass.setPipeline(this.presentPipeline);pass.setBindGroup(0,g);pass.draw(3);pass.end();d.queue.submit([e.finish()]);
     if(entry.drawn!==true){entry.drawn=true;this.frames++;if(!entry.real)this.generated++;}
     if(!this.shown){if(!this.scopes||this.confirmed===this.builds)this.reveal();}else if(this.video.style.opacity!=='0')this.video.style.opacity='0';
-    if(this.frames%30===1){const src=VideoEnhancer.steady(this.sourceGaps);this.setStatus(`AI 补帧（RIFE 4.25${this.aiInternal&&this.aiInternal.h<P.h?` · 内部 ${this.aiInternal.h}P`:''}）· 预生成 ${this.aiMade||0} 帧 · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.rife.gpuMs||this.aiCost?` · 每帧 ${(this.rife.gpuMs||this.aiCost).toFixed(1)}ms`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}
+    if(this.frames%30===1){const src=VideoEnhancer.steady(this.aiGaps?.length?this.aiGaps:this.sourceGaps);this.setStatus(`AI 补帧（RIFE 4.25${this.aiInternal&&this.aiInternal.h<P.h?` · 内部 ${this.aiInternal.h}P`:''}）· 预生成 ${this.aiMade||0} 帧 · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.rife.gpuMs||this.aiCost?` · 每帧 ${(this.rife.gpuMs||this.aiCost).toFixed(1)}ms`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}
   }
   resync(){this.history=0;this.anchor=null;this.clockOffset=null;this.thumb=null;this.rawTimes=[];}
   // 两张真画面最多隔多远还补：平时 120 毫秒（8 帧以上），片源本身帧率很低、文件里重复帧凑数的，放宽到 180 毫秒（6 帧以上）。
@@ -5646,7 +5708,7 @@ class VideoEnhancer {
     if(!this.shown){if(!this.scopes||this.confirmed===this.builds)this.reveal();}
     // The player resets the element's inline style now and then; keep the raw video from compositing under the canvas.
     else if(this.video.style.opacity!=='0')this.video.style.opacity='0';
-    if(this.frames%30===1){const parts=[];if(plan.upscale)parts.push((this.anime?(plan.restore?'动画模型 Anime4K 修复+放大':'动画模型 Anime4K'):'通用模型')+(plan.inW&&plan.inW!==plan.w?` 片源实际约 ${plan.inW}×${plan.inH}（文件 ${plan.w}×${plan.h}）→ ${plan.outW}×${plan.outH}`:` ${plan.w}×${plan.h} → ${plan.outW}×${plan.outH}`));else if(this.sr)parts.push('超分待机（画面不比源大）');if(this.fi){const src=VideoEnhancer.steady(this.sourceGaps);parts.push(`${this.rife?'轻量补帧（这个视频 AI 补帧算不过来）':'补帧'} ${this.generated} 帧 · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}this.setStatus(parts.join(' · '));}
+    if(this.frames%30===1){const parts=[];if(plan.upscale)parts.push((this.anime?(plan.restore?'动画模型 Anime4K 修复+放大':'动画模型 Anime4K'):this.ravu?'通用模型 RAVU':'通用模型')+(plan.inW&&plan.inW!==plan.w?` 片源实际约 ${plan.inW}×${plan.inH}（文件 ${plan.w}×${plan.h}）→ ${plan.outW}×${plan.outH}`:` ${plan.w}×${plan.h} → ${plan.outW}×${plan.outH}`));else if(this.sr)parts.push('超分待机（画面不比源大）');if(this.fi){const src=VideoEnhancer.steady(this.sourceGaps);parts.push((this.rifeError?'AI 补帧不可用：'+this.rifeError:'AI 补帧加载中')+` · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}this.setStatus(parts.join(' · '));}
   }
   // Pops the two scopes pushed for one source frame: an error ends enhancement; a clean result lets the next draw cover the
   // video (at once when no other draw is coming: paused, or one draw per source frame).
@@ -5705,13 +5767,17 @@ function setPlayerVolume(percent,persist=false){
   const video=playbackVideo();if(!video)return;percent=Math.max(0,Math.min(200,Math.round(Number(percent)||0)));PREFS.volumeBoost=Math.max(100,percent);volumeIntents.set(video,Math.min(1,percent/100));video.volume=Math.min(1,percent/100);video.muted=percent===0;applyAudioBoost();syncNativeVolume();if(persist)update({volumeBoost:PREFS.volumeBoost});
 }
 let volumeHintTimer;
-function showPlayerVolumeHint(){
+function showPlayerVolumeHint(text){
   const player=$('.bpx-player-video-wrap')||$('.bpx-player-container');if(!player)return;
   let hint=$('[data-bs-volume-hint]',player);
   if(!hint){hint=document.createElement('div');hint.dataset.bsVolumeHint='';hint.setAttribute('role','status');hint.setAttribute('aria-live','polite');hint.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;pointer-events:none;padding:12px 20px;border-radius:10px;background:rgba(0,0,0,.65);color:#fff;font:500 18px/1.4 sans-serif;transition:opacity 150ms cubic-bezier(.2,.8,.2,1)';player.append(hint);}
-  hint.textContent='音量 '+playerVolumePercent()+'%';hint.style.opacity='1';clearTimeout(volumeHintTimer);volumeHintTimer=setTimeout(()=>{hint.style.opacity='0';},1100);
+  hint.textContent=text||'音量 '+playerVolumePercent()+'%';hint.style.opacity='1';clearTimeout(volumeHintTimer);volumeHintTimer=setTimeout(()=>{hint.style.opacity='0';},1100);
 }
 function installPlayerInteractions(){
+  // 数字键切倍速：1 是 1 倍速，2 是 2 倍速……9 是 9 倍速。输入框里、按着修饰键时不管；设置里可以关
+  document.addEventListener('keydown',e=>{if(PREFS.speedKeys===false||!/^[1-9]$/.test(e.key)||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||pageKind()!=='video')return;const video=playbackVideo();if(!video)return;
+    const path=e.composedPath();if(path.some(el=>el?.matches?.('input,textarea,select,[contenteditable=true],[role=textbox],[role=dialog]'))||shadow&&!$('#settings',shadow).hidden)return;
+    e.preventDefault();e.stopImmediatePropagation();video.playbackRate=Number(e.key);showPlayerVolumeHint(`倍速 ${e.key}×`);},true);
   document.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown'].includes(e.key)||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||pageKind()!=='video'||!playbackVideo())return;const path=e.composedPath();if(path.some(el=>el?.matches?.('input,textarea,select,[contenteditable=true],[role=textbox],[role=dialog]'))||shadow&&!$('#settings',shadow).hidden)return;e.preventDefault();e.stopImmediatePropagation();setPlayerVolume(playerVolumePercent()+(e.key==='ArrowUp'?5:-5),true);showPlayerVolumeHint();},true);
 
   document.addEventListener('click',e=>{const button=e.target.closest?.('.bpx-player-ctrl-pip,.bilibili-player-video-btn-pip');if(!button||e.button!==0)return;e.preventDefault();e.stopImmediatePropagation();requestPip();},true);
@@ -5729,6 +5795,9 @@ function installPlayerInteractions(){
 }
 let audioContext,audioVideo,soundBalanceTimer,soundBalanceOwner;const audioGraphs=new WeakMap(),audioStarting=new WeakSet(),audioDelays=new WeakMap();
 // AI 补帧把画面晚 RIFE_DELAY 秒显示，声音在处理链最前面晚同样的时间，口型对得上
+// 暂停时关闸，切掉延迟线里还没放完的那段；继续播放时等延迟线里旧的声音过完（RIFE_DELAY）再开，短暂停顿不会把同一段放两遍
+function audioGate(video,open){const g=audioGraphs.get(video)?.gate;if(!g)return;clearTimeout(g.bsTimer);if(!open){audioParamValue(g.gain,0,.01);return;}
+  const d=audioDelays.get(video)||0;g.bsTimer=setTimeout(()=>audioParamValue(g.gain,1,.01),d>0?d*1000:0);}
 function setAudioDelay(video,seconds){audioDelays.set(video,seconds);const graph=audioGraphs.get(video);if(graph?.delay)audioParamValue(graph.delay.delayTime,seconds,.05);else if(seconds>0)applyAudioBoost();}
 function stopSoundBalance(){clearInterval(soundBalanceTimer);soundBalanceTimer=null;soundBalanceOwner=null;}
 function soundBalanceStep(rms,db,seconds){
@@ -5803,11 +5872,11 @@ function applyAudioBoost(){
          -1 dBFS so a 200% boost does not crackle. */
       let level,analyser,compressor,limiter;
       if(audioContext.createAnalyser&&audioContext.createDynamicsCompressor){analyser=audioContext.createAnalyser();analyser.fftSize=2048;level=audioContext.createGain();level.gain.value=1;audioParamValue(level.gain,10**(-4/20),.3);compressor=audioContext.createDynamicsCompressor();limiter=audioContext.createDynamicsCompressor();limiter.threshold.value=-1;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.002;limiter.release.value=.12;}
-      const gain=audioContext.createGain(),source=audioContext.createMediaElementSource(video),delay=audioContext.createDelay?audioContext.createDelay(1):null,head=delay||source;
-      if(delay){delay.delayTime.value=audioDelays.get(video)||0;source.connect(delay);}
+      const gain=audioContext.createGain(),source=audioContext.createMediaElementSource(video),delay=audioContext.createDelay?audioContext.createDelay(1):null,gate=delay?audioContext.createGain():null,head=gate||source;
+      if(delay){delay.delayTime.value=audioDelays.get(video)||0;source.connect(delay);delay.connect(gate);}
       if(level){head.connect(analyser);analyser.connect(level);level.connect(compressor);compressor.connect(gain);gain.connect(limiter);limiter.connect(audioContext.destination);}else{head.connect(gain);gain.connect(audioContext.destination);}
-      graph={source,delay,gain,level,analyser,compressor,limiter,balanceDb:-4,energy:0,heard:0,samples:new Float32Array(2048)};audioGraphs.set(video,graph);if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.__bsAudioGraph=graph;
-      video.addEventListener('play',()=>{audioContext?.resume().catch(()=>{});applyAudioBoost();});
+      graph={source,delay,gate,gain,level,analyser,compressor,limiter,balanceDb:-4,energy:0,heard:0,samples:new Float32Array(2048)};audioGraphs.set(video,graph);if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.__bsAudioGraph=graph;
+      video.addEventListener('play',()=>{audioContext?.resume().catch(()=>{});applyAudioBoost();audioGate(video,true);});
       video.addEventListener('pause',()=>{if(audioVideo===video)stopSoundBalance();});
       for(const type of ['emptied','loadstart'])video.addEventListener(type,()=>{graph.balanceDb=-4;graph.energy=0;graph.heard=0;if(graph.level)audioParamValue(graph.level.gain,PREFS.soundBalance?10**(-4/20):1,.03);});
     }catch(e){diagnostic('音量增益不可用，保留原声：'+e.message);return;}
@@ -5933,8 +6002,11 @@ function installFullscreenTopBar(){if(CHROME_VIEW)return;let bar=null,hideTimer=
   const inFull=()=>!!document.fullscreenElement||document.documentElement.dataset.bsFull==='true';
   document.addEventListener('pointermove',e=>{if(!inFull()||pageKind()!=='video'){bar?.removeAttribute('data-on');return;}
     if(!bar)build();const host=document.fullscreenElement||document.body;if(bar.parentNode!==host)host.append(bar);
-    if(e.clientY<36){clearTimeout(hideTimer);bar.setAttribute('data-on','');}
+    // 出现以后 2.5 秒没碰它就收起；多屏时鼠标从顶边直接移到上面那块屏幕，窗口再收不到移动，不能指望「往下移」来收
+    if(e.clientY<36){clearTimeout(hideTimer);bar.setAttribute('data-on','');hideTimer=setTimeout(()=>{if(!bar.matches(':hover'))bar.removeAttribute('data-on');},2500);}
     else if(e.clientY>120&&bar.hasAttribute('data-on')&&!bar.matches(':hover')){clearTimeout(hideTimer);hideTimer=setTimeout(()=>bar.removeAttribute('data-on'),400);}},{passive:true});
+  // 鼠标移出窗口（比如移到另一块屏幕）就收起
+  document.addEventListener('pointerout',e=>{if(e.relatedTarget||!bar)return;clearTimeout(hideTimer);hideTimer=setTimeout(()=>bar.removeAttribute('data-on'),300);},{passive:true});
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)bar?.removeAttribute('data-on');});}
 // 看大图（评论区笔记图片等）：屏幕中间被一层盖满整个窗口、里面有图片的固定层盖住时，顶栏淡出、底部的坞收起，关掉再回来
 function installImmersive(){if(!CONTENT_VIEW)return;let on=false,timer=0;
@@ -6453,7 +6525,7 @@ function boot(){
   window.addEventListener('pageshow',e=>{if(e.persisted){brandMotion.forEach(a=>{a.onfinish=null;a.cancel();});brandMotion=[];brandShown=undefined;brandStateRequested=false;syncHeaderBrand();categoryMotion.forEach(a=>{a.onfinish=null;a.cancel();});categoryMotion=[];categoryShown=undefined;syncCategoryVisibility();navigationMotion.forEach(a=>{a.onfinish=null;a.cancel();});navigationMotion=[];navigationState=undefined;navigationMask=undefined;navigationRequested=false;syncNavigationControls();}native('navigation-state',{action:'read'});window.BiliDesktop44?.start();window.BiliCommunity44?.start();});
   if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.nvidiaRtx=()=>({rtx:hasNvidiaRtx(),from:nvidiaRtxFrom,actual:srActual()});
   if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.highEnergy=()=>({points:[...hiState.points],key:hiState.key,find:findHighEnergy,merge:mergeDanmaku});
-  if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.enhancer=()=>gpu&&{trace:gpu.trace,frames:gpu.frames,generated:gpu.generated,sourceFrames:gpu.sourceFrames,repeats:gpu.repeats||0,ai:{active:!!gpu.aiActive,off:!!gpu.aiOff,internal:gpu.aiInternal&&gpu.aiInternal.w+'x'+gpu.aiInternal.h,gpuMs:gpu.rife?.gpuMs||0,loaded:!!gpu.rife,error:gpu.rifeError||'',made:gpu.aiMade||0,cost:gpu.aiCost||0,queued:gpu.aiQueue?.length||0,pool:gpu.aiCount||0},detail:gpu.detail||1,detailDrops:gpu.detailDrops,planIn:gpu.plan_&&[gpu.plan_.inW,gpu.plan_.inH,gpu.plan_.outW,gpu.plan_.outH],sourceFps:gpu.sourceGaps?Math.round(1/VideoEnhancer.steady(gpu.sourceGaps)):0,anime:gpu.anime,plan:gpu.plan_,shown:gpu.shown,stopped:gpu.stopped,status:gpu.status,sr:gpu.sr,fi:gpu.fi,video:gpu.video,interpolating:!!gpu.interpolating,history:gpu.history,clockOffset:gpu.clockOffset};
+  if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.BiliSpace.enhancer=()=>gpu&&{trace:gpu.trace,frames:gpu.frames,generated:gpu.generated,sourceFrames:gpu.sourceFrames,repeats:gpu.repeats||0,aiTrace:gpu.aiTrace,ai:{active:!!gpu.aiActive,off:!!gpu.aiOff,internal:gpu.aiInternal&&gpu.aiInternal.w+'x'+gpu.aiInternal.h,gpuMs:gpu.rife?.gpuMs||0,loaded:!!gpu.rife,error:gpu.rifeError||'',made:gpu.aiMade||0,cost:gpu.aiCost||0,queued:gpu.aiQueue?.length||0,pool:gpu.aiCount||0},detail:gpu.detail||1,detailDrops:gpu.detailDrops,planIn:gpu.plan_&&[gpu.plan_.inW,gpu.plan_.inH,gpu.plan_.outW,gpu.plan_.outH],sourceFps:(gpu.aiGaps?.length||gpu.sourceGaps)?Math.round(1/VideoEnhancer.steady(gpu.aiGaps?.length?gpu.aiGaps:gpu.sourceGaps)):0,anime:gpu.anime,plan:gpu.plan_,shown:gpu.shown,stopped:gpu.stopped,status:gpu.status,sr:gpu.sr,fi:gpu.fi,video:gpu.video,interpolating:!!gpu.interpolating,history:gpu.history,clockOffset:gpu.clockOffset};
   // Right Shift on its own (pressed and released with nothing else, outside text fields) opens the floating panels.
   {let lone=false;document.addEventListener('keydown',e=>{lone=e.code==='ShiftRight'&&!e.repeat;},true);
    document.addEventListener('keyup',e=>{if(e.code!=='ShiftRight'||!lone||!PREFS.clickGui)return;lone=false;const t=e.composedPath()[0];if(t?.closest?.('input,textarea,select,[contenteditable="true"]'))return;

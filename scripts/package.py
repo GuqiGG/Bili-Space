@@ -9,7 +9,7 @@ files=[ROOT/'dist/Bili-Space.exe',ROOT/'dist/WebView2Loader.dll']
 # Windows needs neither the WebKit/portable stylesheet copies (macOS and Linux) nor the large PNG used to make their icons.
 files+=[f for f in (ROOT/'assets').rglob('*') if not f.name.endswith(('.portable.css','.webkit.css')) and f!=ROOT/'assets/branding/bili-space.png']
 files+=list((ROOT/'dist/runtime').rglob('*'))
-files+=[ROOT/'vendor/mihomo.LICENSE',ROOT/'vendor/anime4k.LICENSE',ROOT/'vendor/anime4k-source.json',ROOT/'vendor/rife.LICENSE',ROOT/'vendor/vs-rife.LICENSE',ROOT/'vendor/rife-source.json',ROOT/'vendor/runtime.lock.json',ROOT/'vendor/free-nodes-sources.json']
+files+=[ROOT/'vendor/mihomo.LICENSE',ROOT/'vendor/anime4k.LICENSE',ROOT/'vendor/anime4k-source.json',ROOT/'vendor/rife.LICENSE',ROOT/'vendor/vs-rife.LICENSE',ROOT/'vendor/rife-source.json',ROOT/'vendor/ravu.LICENSE',ROOT/'vendor/ravu-source.json',ROOT/'vendor/runtime.lock.json',ROOT/'vendor/free-nodes-sources.json']
 files+=[ROOT/'vendor/iana-tlds.txt',ROOT/'vendor/iana-tlds-source.json']
 files+=[ROOT/'vendor/DouyinSans.OFL.txt',ROOT/'vendor/douyin-font-source.json']
 files+=[ROOT/'vendor/btr.LICENSE',ROOT/'vendor/blocker.LICENSE',ROOT/'vendor/plugins.lock.json',ROOT/'vendor/WebView2.LICENSE.txt',ROOT/'vendor/WebView2.NOTICE.txt',ROOT/'vendor/json.LICENSE',ROOT/'README.md',ROOT/'LICENSE',ROOT/'THIRD_PARTY_NOTICES.md',ROOT/'UPDATE-SITE.md']

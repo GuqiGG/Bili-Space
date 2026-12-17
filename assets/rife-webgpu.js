@@ -47,6 +47,24 @@ var<workgroup> tile:array<f32,720>;var<workgroup> sw:array<vec4f,72>;
    if((p.flags&2u)!=0u){v=v*wt[p.betaofs+oc]+src[oc*ohw+o];}
    if((p.flags&1u)!=0u){v=select(.2*v,v,v>0.);}
    dst[(p.outc+oc)*ohw+o]=v;}}}`,
+// 像素少、通道多的卷积（前几个 IFBlock 只有几个到几百个像素、96–192 个通道）：一个工作组算一个像素的 4 个输出通道，
+// 64 个线程分摊「输入通道 × 3×3」的累加，最后在共享内存里汇总。否则只开得出几十个工作组，每个线程串行累加上千次，显卡大部分闲着。
+convk:`struct P{cin:u32,h:u32,w:u32,cout:u32,oh:u32,ow:u32,k:u32,stride:u32,pad:u32,dil:u32,wofs:u32,bofs:u32,flags:u32,betaofs:u32,outc:u32,ocp:u32};
+@group(0) @binding(0) var<uniform> p:P;@group(0) @binding(1) var<storage,read> src:array<f32>;@group(0) @binding(2) var<storage,read> wt:array<f32>;
+@group(0) @binding(3) var<storage,read_write> dst:array<f32>;@group(0) @binding(4) var<storage,read> wv:array<vec4f>;
+var<workgroup> part:array<vec4f,64>;
+@compute @workgroup_size(64,1,1) fn main(@builtin(local_invocation_index) li:u32,@builtin(workgroup_id) wg:vec3u){
+ let pix=wg.x+wg.y*65535u;if(pix>=p.oh*p.ow){return;}let oy=pix/p.ow;let ox=pix%p.ow;let g4=wg.z;let ocq=p.ocp/4u;let hw=p.h*p.w;var acc=vec4f(0.);
+ let n=p.cin*9u;
+ for(var t=li;t<n;t+=64u){let ci=t/9u;let k=t%9u;let iy=i32(oy*p.stride+k/3u)-i32(p.pad);let ix=i32(ox*p.stride+k%3u)-i32(p.pad);
+  if(iy>=0&&iy<i32(p.h)&&ix>=0&&ix<i32(p.w)){acc+=src[ci*hw+u32(iy)*p.w+u32(ix)]*wv[p.wofs+t*ocq+g4];}}
+ part[li]=acc;workgroupBarrier();
+ for(var s=32u;s>0u;s>>=1u){if(li<s){part[li]+=part[li+s];}workgroupBarrier();}
+ if(li==0u){let ohw=p.oh*p.ow;let o=oy*p.ow+ox;let sum=part[0];
+  for(var j=0u;j<4u;j++){let oc=g4*4u+j;if(oc>=p.cout){break;}var v=sum[j]+wt[p.bofs+oc];
+   if((p.flags&2u)!=0u){v=v*wt[p.betaofs+oc]+src[oc*ohw+o];}
+   if((p.flags&1u)!=0u){v=select(.2*v,v,v>0.);}
+   dst[(p.outc+oc)*ohw+o]=v;}}}`,
 // 反卷积 4×4、步长 2、补边 1：输出是输入的两倍大。权重形状 [cin, cout, 4, 4]。
 convt:`struct P{cin:u32,h:u32,w:u32,cout:u32,oh:u32,ow:u32,wofs:u32,bofs:u32,ocp:u32,x:u32,y:u32,z:u32};
 @group(0) @binding(0) var<uniform> p:P;@group(0) @binding(1) var<storage,read> src:array<f32>;@group(0) @binding(2) var<storage,read> wt:array<f32>;
@@ -150,7 +168,8 @@ async function create(device,weightsF16,manifest){
     const dx=(n)=>Math.ceil(n/WG);
     const conv=(src,dst,cin,hh,ww,name,cout,stride,k,flags,outc=0,beta=null)=>{const oh=Math.floor((hh+2*(k===3?1:0)-k)/stride)+1,ow=Math.floor((ww+2*(k===3?1:0)-k)/stride)+1;
       const r=reorder.get(name+'.weight');
-      if(stride===1&&k===3&&r)add('conv1',[cin,hh,ww,cout,oh,ow,k,1,1,1,r.ofs,off(name+'.bias'),flags,beta?off(beta):0,outc,r.ocp],{1:src,2:wbuf,3:dst,4:wvbuf},Math.ceil(ow/16),dx(oh),Math.ceil(cout/8));
+      if(k===3&&r&&oh*ow<=128)add('convk',[cin,hh,ww,cout,oh,ow,k,stride,1,1,r.ofs,off(name+'.bias'),flags,beta?off(beta):0,outc,r.ocp],{1:src,2:wbuf,3:dst,4:wvbuf},Math.min(65535,oh*ow),Math.ceil(oh*ow/65535),Math.ceil(cout/4));
+      else if(stride===1&&k===3&&r)add('conv1',[cin,hh,ww,cout,oh,ow,k,1,1,1,r.ofs,off(name+'.bias'),flags,beta?off(beta):0,outc,r.ocp],{1:src,2:wbuf,3:dst,4:wvbuf},Math.ceil(ow/16),dx(oh),Math.ceil(cout/8));
       else add('conv',[cin,hh,ww,cout,oh,ow,k,stride,k===3?1:0,1,off(name+'.weight'),off(name+'.bias'),flags,beta?off(beta):0,outc,0],{1:src,2:wbuf,3:dst},dx(ow),dx(oh),Math.ceil(cout/4));return [oh,ow];};
     const resize=(src,dst,hh,ww,oh,ow,n,sc,dc,mul)=>add('resize',[hh,ww,oh,ow,n,sc,dc,0,{f:mul},0,0,0],{1:src,3:dst},dx(ow),dx(oh),n);
     const warp=(src,flow,dst,n,fc,dc)=>add('warp',[ph,pw,n,fc,dc,0,0,0],{1:src,2:flow,3:dst},dx(pw),dx(ph),n);

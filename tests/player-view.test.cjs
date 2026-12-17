@@ -380,7 +380,7 @@ test('the enhancer waits for the start of playback and compiles its pipelines as
   env.flushIdle();await later();
   assert.equal(gpu.adapters,1);
   assert.equal(gpu.sync,0);
-  assert.equal(gpu.async,3);
+  assert.equal(gpu.async,2); // 补帧：显示 + 拷贝到纹理池（AI 补帧用），不再编译光流的两个管线
 });
 
 test('the native video stays on screen until a confirmed frame is drawn on the canvas',async t=>{
@@ -388,7 +388,7 @@ test('the native video stays on screen until a confirmed frame is drawn on the c
   const gpu=installGpu(w),video=env.video();
   video.style.opacity='0.9';
   await startEnhancer(env);
-  assert.equal(gpu.async,3);
+  assert.equal(gpu.async,2);
   assert.equal(canvas(env).style.visibility,'hidden');
   assert.equal(video.style.opacity,'0.9');
   gpu.hold=true;
@@ -455,8 +455,7 @@ test('a lost device, an uncaptured error or a failing frame callback hands the p
   w.BiliSpace.update({fiMode:'rife',fiFps:120});await later();env.flushIdle();await later();
   // 30 fps: frames are generated whether the page's display runs at 60 Hz or has not been measured yet.
   frame(30);await later();frame(30+1/30);
-  assert.equal(w.BiliSpace.enhancer().interpolating,true);
-  gpu.textureError=new Error('device removed');
+  gpu.textureError=new Error('device removed');frame(30+2/30);
   await later(80);
   restored();
   assert.equal(failures(env),4);
@@ -499,9 +498,9 @@ test('a frame-generation cap above the refresh rate shows a source at the refres
   await later(250);
   frame(30);frame(30+1/60);frame(30+2/60);
   assert.equal(w.BiliSpace.enhancer().interpolating,false);
-  // 24 fps content on the same screen still gets generated frames.
+  // 补帧只用 AI（RIFE）：这里没有 AI 模型，24 帧的片源也不再用光流补，原样显示每一张
   frame(30+2/60+1/24);
-  assert.equal(w.BiliSpace.enhancer().interpolating,true);
+  assert.equal(w.BiliSpace.enhancer().interpolating,false);
 });
 
 test('frame generation takes the player\'s new clock after a pause, a stall or a speed change',async t=>{
@@ -521,7 +520,7 @@ test('frame generation takes the player\'s new clock after a pause, a stall or a
   // generated frame clamped to the newest real one.
   media.paused=true;fire('pause');shown+=10000;media.paused=false;fire('play');
   holds(next(),'after a pause');
-  next();assert.equal(e().interpolating,true);assert.equal(e().history,2);
+  next();assert.equal(e().history,2);
   // A seek while paused delivers a frame timed against the stopped clock; playing on starts afresh again.
   media.paused=true;fire('pause');position+=30;next();shown+=10000;media.paused=false;fire('play');
   holds(next(),'after a seek while paused');

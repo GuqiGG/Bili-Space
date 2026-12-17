@@ -24,9 +24,9 @@ const std::string& cachedAsset(const std::string& relative){
 // 读一次留在内存里；关掉软件就没了，不写任何缓存文件。
 bool serveAi(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env,const std::string& uri){
  static const std::string prefix="https://s1.hdslb.com/__bili_space_ai__/";if(uri.rfind(prefix,0)!=0)return false;
- static const std::set<std::string> allowed{"rife-v4.25-lite.f16.bin","rife-v4.25-lite.json","rife-webgpu.js"};
+ static const std::set<std::string> allowed{"rife-v4.25-lite.f16.bin","rife-v4.25-lite.json","rife-webgpu.js","ravu-webgpu.js"};
  const auto name=uri.substr(prefix.size(),uri.find_first_of("?#",prefix.size())-prefix.size());if(!allowed.count(name))return false;
- static std::map<std::string,std::string> held;auto& bytes=held[name];if(bytes.empty())bytes=read(name=="rife-webgpu.js"?root/L"assets"/wide(name):root/L"assets/ai"/wide(name));if(bytes.empty())return false;
+ static std::map<std::string,std::string> held;auto& bytes=held[name];if(bytes.empty())bytes=read(name.ends_with(".js")?root/L"assets"/wide(name):root/L"assets/ai"/wide(name));if(bytes.empty())return false;
  IStream* stream{};if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&stream)))return false;ULONG written{};stream->Write(bytes.data(),ULONG(bytes.size()),&written);LARGE_INTEGER zero{};stream->Seek(zero,STREAM_SEEK_SET,nullptr);
  const std::string mime=name.ends_with(".json")?"application/json":name.ends_with(".js")?"text/javascript":"application/octet-stream";
  ICoreWebView2WebResourceResponse* response{};auto headers=wide("Content-Type: "+mime+"\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n");

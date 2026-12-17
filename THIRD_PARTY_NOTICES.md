@@ -14,6 +14,8 @@ No proprietary Lossless Scaling binaries or models are distributed. Removing the
 
 - RIFE 4.25 lite (Practical-RIFE by hzwer): MIT; vendor/rife.LICENSE. Weights converted to float16 in assets/ai/rife-v4.25-lite.f16.bin from the official flownet_v4.25.lite.pkl as packaged by vs-rife (MIT, vendor/vs-rife.LICENSE); source URLs and SHA-256 in vendor/rife-source.json. assets/rife-webgpu.js is an independent WebGPU implementation of the network.
 
+- RAVU-Lite-AR r3 (mpv-prescalers by Bin Jin): LGPL-3.0-or-later; vendor/ravu.LICENSE and vendor/ravu-source.json. assets/ravu-webgpu.js is a WebGPU port of the shader and keeps the same license; it is a separate file loaded at run time and can be replaced on its own. It is not subject to the project noncommercial restriction.
+
 - DouyinSans Bold / 抖音美好体: unmodified font from https://github.com/bytedance/fonts ; SIL Open Font License 1.1, retained in vendor/DouyinSans.OFL.txt. Source revision and SHA-256 are in vendor/douyin-font-source.json. The font retains its own OFL license and is not subject to the project noncommercial restriction.
 
 - Cached Bilibili website HTML and CDN scripts/styles/fonts: original URLs and SHA-256 hashes in assets/web-copy/manifest.json; original notices retained. All rights remain with Bilibili and the respective authors. These copies are not relicensed under this project license.
