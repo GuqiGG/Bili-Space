@@ -143,3 +143,83 @@ test('the fullscreen top bar hides when the pointer leaves the window (multi-mon
     move(10);const bar=d.getElementById('bs-fs-top');assert(bar&&bar.hasAttribute('data-on'),'shows at the top edge');
     d.body.dispatchEvent(new a.w.MouseEvent('pointerout',{relatedTarget:null,bubbles:true}));await new Promise(r=>setTimeout(r,400));assert(!bar.hasAttribute('data-on'),'hides once the pointer has left the window');
     move(10);assert(bar.hasAttribute('data-on'));await new Promise(r=>setTimeout(r,2700));assert(!bar.hasAttribute('data-on'),'hides after a while untouched');}finally{a.close();}});
+
+test('feedback 12-18/19: long titles, side-button back from fullscreen, back to the video, comment time, 宽松 margin, popup as options',()=>{
+  const fs=require('fs'),js=fs.readFileSync('assets/enhance.js','utf8'),tabs=fs.readFileSync('src/tabs55.hpp','utf8'),ext=fs.readFileSync('src/extensions.hpp','utf8');
+  // 长标题、「播放全部」：标题外层跟着内容长高，播放量那一行不被播放器盖住
+  assert.match(js,/html\[data-bs-page=video\] :is\(\.video-info-container,\.video-info-title,\.video-info-title-inner\)\{height:auto!important;min-height:0!important\}/);
+  // 全屏时侧键返回到另一个标签：先退出全屏
+  assert.match(tabs,/if\(to&&to!=t\)\{if\(full\)toggleFull\(false\);activateTab\(to\);\}/);
+  // 视频里点出去、在首页标签打开的站内页：后退回到那个视频
+  assert.match(tabs,/homeReturnTab=from;homeReturnUrl=uri;activateTab\(homeTab\)/);
+  assert.match(tabs,/if\(direction<0&&returnToVideo\(view\)\)return;/);
+  assert.match(tabs,/if\(t==homeReturnTab\)\{homeReturnTab=nullptr;homeReturnUrl\.clear\(\);\}/);
+  // 评论树里回复的时间不折行
+  assert.match(js,/:host\(\[data-bs-tree\]\) :is\(#pubdate,#reply\)\{white-space:nowrap!important;flex-shrink:0!important\}/);
+  // 「宽松」让开左下角按钮
+  assert.match(js,/\(m==='64'\?84:Number\(m\)\)\+'px'/);
+  // 没有选项页的扩展打开弹出页
+  assert.match(ext,/for\(const char\* k:\{"action","browser_action","page_action"\}\)/);
+});
+
+test('comment tree: depth setting 1-6, and an elbow under a running rail draws only its corner',()=>{
+  const fs=require('fs'),js=fs.readFileSync('assets/enhance.js','utf8'),main=fs.readFileSync('src/main.cpp','utf8');
+  const start=js.indexOf('function commentTreeLayout('),end=js.indexOf('\nfunction layoutCommentTree');
+  const TREE_INDENT=32,TREE_ROOT_X=-40,TREE_AVATAR_Y=23,treeColumn=k=>k===1?TREE_ROOT_X:(k-2)*TREE_INDENT+12,treeMax=()=>3;
+  const layout=new Function('TREE_INDENT','TREE_ROOT_X','TREE_AVATAR_Y','treeColumn','treeMax','return '+js.slice(start,end).trim())(TREE_INDENT,TREE_ROOT_X,TREE_AVATAR_Y,treeColumn,treeMax);
+  // a, b 都回复楼主；c 回复 b，d 回复 c，e 回复 d
+  const items=[{rpid:1,parent:0},{rpid:2,parent:0},{rpid:3,parent:2},{rpid:4,parent:3},{rpid:5,parent:4}];
+  const three=layout(items,false,3);
+  assert.equal(three.get('1').elbowShort,true,'下面还有同一层的 b：竖线穿过 a，拐弯只画弯角');
+  assert.equal(three.get('2').elbowShort,false,'b 是这一层最后一条');
+  assert.deepEqual(['1','2','3','4','5'].map(k=>three.get(k).depth),[1,1,2,3,3]);
+  assert.deepEqual(['1','2','3','4','5'].map(k=>layout(items,false,1).get(k).depth),[1,1,1,1,1]);
+  assert.deepEqual(['1','2','3','4','5'].map(k=>layout(items,false,6).get(k).depth),[1,1,2,3,4]);
+  assert.match(js,/height:var\(--bs-elbow-height,400px\)/);
+  assert.match(js,/<select id="pref-commentTreeDepth" data-pref="commentTreeDepth">/);
+  assert.match(main,/\{"commentTreeDepth",3\}/);assert.match(main,/\(key=="commentTreeDepth"&&n>=1&&n<=6\)/);
+  assert.doesNotMatch(js,/#pubdate\{margin-right:auto\}/,'时间后面不能把按钮推到最右边');
+});
+
+test('frame generation: auto (AI first) or flow, a sticky fallback to flow, and the SR side-by-side compare',()=>{
+  const fs=require('fs'),js=fs.readFileSync('assets/enhance.js','utf8'),main=fs.readFileSync('src/main.cpp','utf8');
+  assert.match(js,/data-fi-engine="rife"><span>自动（AI 优先）<\/span>/);assert.match(js,/data-fi-engine="flow"><span>光流（省显卡）<\/span>/);
+  assert.match(js,/if\(this\.fi&&PREFS\.fiMode!=='flow'\)loadRife\(d\)/,'选了光流就不加载 RIFE');
+  assert.match(js,/this\.fi\?compute\('coarse'\):null,this\.fi\?compute\('fine'\):null/);
+  // 算不过来连续 2 秒才换，换了以后这个视频一直用光流、声音延迟归零
+  assert.match(js,/if\(now-this\.aiSlowSince<2000\)return this\.aiActive;\r?\n    this\.aiOff=true;if\(this\.aiActive\)\{this\.aiDrop\(\);setAudioDelay\(this\.video,0\);/);
+  assert.match(js,/if\(gens>=need&&srcFps\*\(gens\+\.25\)\*cost\/1000<=\.6\)\{pick=z;break;\}/);assert.match(js,/if\(!pick\)return 'slow';/);
+  assert.match(js,/const interpolate=this\.fi&&!ai&&!this\.aiActive&&!!this\.coarsePipeline/);
+  assert.match(main,/value=="flow"\|\|value=="blend"/);assert.match(main,/key=="fiEngine"&&value\.is_string\(\)&&\(value=="rife"\|\|value=="flow"\)/);
+  // 对比：裁掉画布左边、原视频露出来；几处把视频设透明的地方都跳过对比中的那个
+  assert.match(js,/g\.canvas\.style\.clipPath=`inset\(0 0 0 \$\{c\.pct\}%\)`/);
+  assert.equal((js.match(/srCompare\?\.gpu!==this\)this\.video\.style\.opacity='0'/g)||[]).length,2);
+  assert.match(js,/data-bs-view="compare">左右对比<\/button>/);
+});
+
+test('mac continuous corners: our pixel radii grow 1.5× with a superellipse; circles and pills stay round; Linux shows the traffic lights',()=>{
+  const fs=require('fs'),js=fs.readFileSync('assets/enhance.js','utf8');
+  const start=js.indexOf('const MAC_CORNER_SCALE='),end=js.indexOf('function macCornerSheet(');
+  const env={};new Function('env',js.slice(start,end)+';env.rules=macCornerRules;')(env);
+  const rule=(props)=>{const m=new Map(Object.entries(props)),pr=new Map();return {style:{getPropertyValue:k=>m.get(k)||'',getPropertyPriority:k=>pr.get(k)||'',setProperty:(k,v,p)=>{m.set(k,v);pr.set(k,p||'');}},m,pr};};
+  const card=rule({'border-top-left-radius':'16px','border-top-right-radius':'16px','border-bottom-right-radius':'16px','border-bottom-left-radius':'16px'});card.pr.set('border-top-left-radius','important');
+  const avatar=rule({'border-top-left-radius':'50%'}),pill=rule({'border-top-left-radius':'999px'}),ellipse=rule({'border-top-left-radius':'10px 6px'});
+  env.rules([card,avatar,pill,{cssRules:[ellipse]}]);
+  assert.equal(card.m.get('border-top-left-radius'),'24px');assert.equal(card.pr.get('border-top-left-radius'),'important');assert.equal(card.m.get('corner-shape'),'superellipse(1.5)');
+  assert.equal(avatar.m.get('corner-shape'),undefined);assert.equal(pill.m.get('corner-shape'),undefined);
+  assert.equal(ellipse.m.get('border-top-left-radius'),'15px 9px');
+  // 已经处理过（有 corner-shape）的规则不会再放大一次
+  env.rules([card]);assert.equal(card.m.get('border-top-left-radius'),'24px');
+  assert.match(js,/const lights=PREFS\.trafficLights\|\|NATIVE_PLATFORM==='linux';left\.dataset\.controls=lights\?'traffic':'windows';\$\('\.lights',shadow\)\.hidden=!lights;/);
+  assert.doesNotMatch(js,/:host\(\[data-platform=linux\]\) \.lights,/);
+});
+
+test('Linux (frameless window) shows the traffic lights and they send the window actions',()=>{
+  const {app}=require('./ui-harness.cjs');const a=app({runtime:{platform:'linux'},config:{trafficLights:false}});
+  try{const s=a.w.document.querySelector('#bili-space-root').shadowRoot,sent=[];a.w.chrome.webview.postMessage=m=>sent.push(m);
+    assert.equal(s.querySelector('.header-left').dataset.controls,'traffic');assert.equal(s.querySelector('.lights').hidden,false);assert.equal(s.querySelector('.window-actions').hidden,true);
+    assert.notEqual(a.w.getComputedStyle(s.querySelector('.lights')).display,'none');
+    for(const k of ['close','minimize','maximize'])s.querySelector(`.lights [data-window=${k}]`)?.click();
+    assert.deepEqual(sent.filter(m=>m?.type==='window').map(m=>m.action),['close','minimize','maximize']);
+  }finally{a.close();}
+});

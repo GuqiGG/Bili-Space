@@ -109,9 +109,16 @@ std::string manifestName(const std::filesystem::path& dir,const json& m){
             try{auto msgs=json::parse(read(dir/L"_locales"/wide(lang)/L"messages.json"));for(auto& [k,v]:msgs.items())if(lower(k)==lower(key)&&v.is_object()&&v.contains("message"))return v["message"].get<std::string>();}catch(...){}}
     }
     return name;}
+// 选项页；没有选项页的扩展，设置常放在点工具栏图标弹出的小窗里（action / browser_action 的 default_popup）。
+// 客户端没有扩展图标，就把这个弹出页当选项页打开（反馈：HDR 扩展点「选项」提示没有选项页）
 std::string optionsPage(const std::filesystem::path& dir){
-    try{auto m=json::parse(read(dir/L"manifest.json"));std::string o=m.contains("options_ui")?m["options_ui"].value("page",std::string{}):m.value("options_page",std::string{});
-        while(!o.empty()&&o[0]=='/')o.erase(0,1);if(!o.empty()&&o.find("..")==std::string::npos&&std::filesystem::exists(dir/wide(o)))return o;}catch(...){}
+    try{auto m=json::parse(read(dir/L"manifest.json"));
+        auto usable=[&](std::string o){while(!o.empty()&&o[0]=='/')o.erase(0,1);const auto file=o.substr(0,o.find_first_of("?#"));
+            return !file.empty()&&o.find("..")==std::string::npos&&std::filesystem::exists(dir/wide(file))?o:std::string{};};
+        std::string o=m.contains("options_ui")&&m["options_ui"].is_object()?m["options_ui"].value("page",std::string{}):m.value("options_page",std::string{});
+        if(auto page=usable(o);!page.empty())return page;
+        for(const char* k:{"action","browser_action","page_action"})if(m.contains(k)&&m[k].is_object()&&m[k].contains("default_popup")&&m[k]["default_popup"].is_string())
+            if(auto page=usable(m[k]["default_popup"].get<std::string>());!page.empty())return page;}catch(...){}
     return {};}
 std::filesystem::path extensionRoot(const std::string& id,const std::string& name){
     namespace fs=std::filesystem;auto j=installed();

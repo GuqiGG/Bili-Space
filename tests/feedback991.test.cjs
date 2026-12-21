@@ -6,7 +6,8 @@ const tabs=fs.readFileSync('src/tabs55.hpp','utf8').replace(/\r\n/g,'\n'),main=f
 
 // ---------- 评论树：随机的回复关系下，排出来的顺序都是一棵正确的树 ----------
 const treeSource=js.slice(js.indexOf('const TREE_INDENT='),js.indexOf('function layoutCommentTree('));
-const {commentTreeLayout,TREE_MAX}=vm.runInNewContext(treeSource+';({commentTreeLayout,TREE_MAX})',{Map,Set,String,Math});
+// 层数来自设置（默认 3）
+const {commentTreeLayout,TREE_MAX}=vm.runInNewContext(treeSource+';({commentTreeLayout,TREE_MAX:treeMax()})',{Map,Set,String,Math,Number,PREFS:{commentTreeDepth:3}});
 function rng(seed){let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 test('评论树：每条回复出现一次，子回复紧跟在父回复后面、在父回复的下一个同级之前，深度不超过上限',()=>{
   const r=rng(991);

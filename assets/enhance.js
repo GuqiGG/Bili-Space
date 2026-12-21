@@ -3,7 +3,7 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {speedKeys:true,fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {fiEngine:'rife',commentTreeDepth:3,speedKeys:true,fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:256,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
@@ -144,7 +144,7 @@ function applyHeaderPreferences(){
   if(!shadow)return;
   if(!PREFS.headerFavorites)favoritesController?.close();
   if($('.upload',shadow).parentElement!==shadow)shadow.append($('.upload',shadow));
-  const left=$('.header-left',shadow);let slot=$('.brand-slot',shadow);if(!slot){slot=document.createElement('span');slot.className='brand-slot';left.insertBefore(slot,$('.nav-lane',shadow));slot.append($('.brand-label',shadow));}left.dataset.controls=PREFS.trafficLights?'traffic':'windows';$('.lights',shadow).hidden=!PREFS.trafficLights;$('.window-actions',shadow).hidden=Boolean(PREFS.trafficLights);if(NATIVE_PLATFORM==='macos'){left.dataset.controls='native';$('.lights',shadow).hidden=true;$('.window-actions',shadow).hidden=true;}
+  const left=$('.header-left',shadow);let slot=$('.brand-slot',shadow);if(!slot){slot=document.createElement('span');slot.className='brand-slot';left.insertBefore(slot,$('.nav-lane',shadow));slot.append($('.brand-label',shadow));}/* Linux 窗口没有系统标题栏：用左上角三个点关闭、最小化、最大化 */const lights=PREFS.trafficLights||NATIVE_PLATFORM==='linux';left.dataset.controls=lights?'traffic':'windows';$('.lights',shadow).hidden=!lights;$('.window-actions',shadow).hidden=lights;if(NATIVE_PLATFORM==='macos'){left.dataset.controls='native';$('.lights',shadow).hidden=true;$('.window-actions',shadow).hidden=true;}
   for(const [key,,selector] of HEADER_ITEMS)if(key!=='headerBack')$(selector,shadow).hidden=!PREFS[key];
   syncCategoryVisibility();
   syncHeaderBrand();
@@ -1685,7 +1685,8 @@ function applyPageFlags(){
   html.dataset.bsTheme=toy?'site':dark?'dark':'light';html.dataset.bsFrost=String(!!PREFS.experimentalFrost);
   html.classList.toggle('night-mode',dark&&!toy);html.classList.toggle('bili_dark',dark&&!toy);
   html.dataset.bsFont=String(PREFS.font&&!toy);html.dataset.bsChannels=String(PREFS.showChannels);
-  {const m=['64','32','16','8'].includes(String(PREFS.feedMargin))?String(PREFS.feedMargin):'auto';html.dataset.bsFeedMargin=m;if(m!=='auto')html.style.setProperty('--bs-feed-margin',m+'px');else html.style.removeProperty('--bs-feed-margin');}
+  // 「宽松」要让开左下角的按钮（离左边 20、宽 44，右边到 64），再空 20：按 84 算，设置里存的还是 '64'
+  {const m=['64','32','16','8'].includes(String(PREFS.feedMargin))?String(PREFS.feedMargin):'auto';html.dataset.bsFeedMargin=m;if(m!=='auto')html.style.setProperty('--bs-feed-margin',(m==='64'?84:Number(m))+'px');else html.style.removeProperty('--bs-feed-margin');}
   html.dataset.bsBlacklist=String(PREFS.blacklistButtons!==false);html.dataset.bsVer=String(APP_META?.version||'');html.dataset.bsDynCards=String(PREFS.dynamicCards!==false);html.dataset.bsSwipeBorderless=String(PREFS.swipeBorderless!==false);
   html.dataset.bsHomeBanner=String(!!PREFS.homeBanner);html.dataset.bsHideLive=String(!!PREFS.feedHideLive);html.dataset.bsHideBangumi=String(!!PREFS.feedHideBangumi);html.dataset.bsHideCourse=String(!!PREFS.feedHideCourse);html.dataset.bsHideManga=String(!!PREFS.feedHideManga);
   html.dataset.bsAds=String(PREFS.hideAds);html.dataset.bsWatched=String(PREFS.watchedBadge!==false);
@@ -1720,7 +1721,8 @@ function applyPreferences() {root?.style.setProperty('--bs-settings-zoom',String
   const launcher=$('#__bilibili_thread_ripper_launcher__');if(launcher)launcher.style.setProperty('display','none','important');
   scheduleScan();
 }
-function update(patch) {if(patch&&'avatarFollowList' in patch)setTimeout(()=>refreshAccount(true),0);if(patch&&typeof patch.updateChannel==='string'&&patch.updateChannel!==PREFS.updateChannel)setTimeout(()=>native('updates',{action:'check'}),300);
+function update(patch) {if(patch&&(patch.fiMode==='rife'||patch.fiMode==='flow')&&!('fiEngine' in patch))patch={...patch,fiEngine:patch.fiMode}; // 下次打开补帧还用这次选的方式
+  if(patch&&'avatarFollowList' in patch)setTimeout(()=>refreshAccount(true),0);if(patch&&typeof patch.updateChannel==='string'&&patch.updateChannel!==PREFS.updateChannel)setTimeout(()=>native('updates',{action:'check'}),300);
 
   // Turning super-resolution or frame generation on leaves the original-size view (the enhancer restarts below with the
   // new settings); turning them off keeps it.
@@ -2212,6 +2214,8 @@ function installWheelInertia(){
 }
 
 const SETTINGS_CSS=`
+/* 右下角拖动改大小的把手：圆角放大以后斜杠落在圆角外面，只把图案藏掉，照样能拖 */
+:host .dialog::-webkit-resizer{background:transparent}
 :host .ob-card{border:0!important;box-shadow:0 30px 90px #0000008c,0 8px 24px #00000040!important}
 :host([data-theme=light]) .ob-card{box-shadow:0 30px 90px #0000002e,0 8px 24px #0000001a!important}
 :host .ob-ghost{border:0!important;background:color-mix(in srgb,var(--field) 70%,transparent)!important;box-shadow:0 1px 2px #00000029}
@@ -2440,6 +2444,8 @@ html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(.v
 html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(.left-container,.right-container){width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;box-sizing:border-box!important}
 html[data-bs-page=video] :is(.video-info-container,.video-title,.up-info-container,.video-desc-container,.video-toolbar-container,.video-toolbar-left,.video-toolbar-right){min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere}
 html[data-bs-page=video] .video-title{white-space:normal!important;height:auto!important}
+/* 标题换行以后变高，B 站给外层定死的高度装不下，播放量和发布时间那一行会被下面的播放器盖住（长标题、「播放全部」列表页） */
+html[data-bs-page=video] :is(.video-info-container,.video-info-title,.video-info-title-inner){height:auto!important;min-height:0!important}
 html[data-bs-page=video]:not([data-bs-pip=true]):not([data-bs-full=true]) :is(#bilibili-player,#bilibili-player-wrap,#playerWrap,.bpx-player-container:not([data-screen=mini]):not(.bpx-state-mini):not(.bpx-state-miniscreen),.bpx-player-sending-bar){width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
 /* Bilibili fixes the player wrapper's height for its own column width; once the client widens the column (a maximized
    window), the 16:9 player with its danmaku bar outgrows that height and the bar slides over the like/coin row. The
@@ -3780,30 +3786,39 @@ function filterComments(host){
 // B 站的回复本来是平铺的一列，「回复 @某人」只是文字。每条回复的数据里有 parent（回复的是哪一条），据此排成树。
 // 只用 CSS 的 order 调顺序、用伪元素画线，不挪 B 站自己的节点（它的渲染器会按自己的顺序复用节点）。
 // 尺寸来自实测：楼主头像 40px、中心在楼左边 40px；回复整体缩进 80px，回复头像 24px、中心在回复顶部往下 23px。
-const TREE_INDENT=32,TREE_MAX=3,TREE_ROOT_X=-40,TREE_AVATAR_Y=23;
+const TREE_INDENT=32,TREE_ROOT_X=-40,TREE_AVATAR_Y=23;
+// 最多缩进几层（设置里可改，1 到 6，默认 3），再深的按最深一层显示
+const treeMax=()=>Math.min(6,Math.max(1,Math.round(Number(PREFS.commentTreeDepth)||3)));
 // 不透明的固定颜色：半透明的线在不同影子层里取到的文字颜色不一样，叠在一起还会变深，接缝处深一块浅一块
 const TREE_LINE='var(--bs-tree-line,#3c3c44)';
-const TREE_CSS_THREAD=`#comment[data-bs-tree]{display:block;position:relative} /* 楼主评论的宿主默认是行内元素，竖线按行内框定位会是负高度、根本画不出来 */#comment[data-bs-tree]::after{content:'';position:absolute;left:39px;top:66px;bottom:-1px;width:2px;border-radius:1px;background:${TREE_LINE};pointer-events:none}`;
+const TREE_CSS_THREAD=`#comment[data-bs-tree]{display:block;position:relative} /* 楼主评论的宿主默认是行内元素，竖线按行内框定位会是负高度、根本画不出来 */#comment[data-bs-tree]::after{content:'';position:absolute;left:39px;top:66px;bottom:-1px;width:0;border-left:2px solid ${TREE_LINE};pointer-events:none} /* 竖线、拐弯都用边框画：边框粗细浏览器统一取整，缩放下几段才一样粗 */`;
 const TREE_CSS_REPLIES=`#expander-contents[data-bs-tree]{display:flex;flex-direction:column}
 #expander-contents[data-bs-tree]>bili-comment-reply-renderer{position:relative;margin-left:var(--bs-indent,0px)}
-#expander-contents[data-bs-tree]>bili-comment-reply-renderer::after{content:'';position:absolute;pointer-events:none;z-index:-1;top:-1px;bottom:-1px;left:var(--bs-rails-left);width:var(--bs-rails-width);background:var(--bs-rails,none)}
 #expander-contents[data-bs-tree]>#expander-footer{order:999999} /* 分页条也在回复容器里，排在最后 */
 #expander-footer[data-bs-tree]{position:relative}
 #expander-footer[data-bs-tree]::before{content:'';position:absolute;pointer-events:none;left:-41px;top:0;height:12px;width:35px;border-left:2px solid ${TREE_LINE};border-bottom:2px solid ${TREE_LINE};border-bottom-left-radius:10px;box-sizing:border-box}`;
 // 每条回复自己的影子里：拐弯挂在头像上（表情图把一行撑高时头像会往下挪），往上伸到回复顶部为止，超出的部分裁掉
 const TREE_CSS_REPLY=`:host([data-bs-tree]){clip-path:inset(-1px -4000px -4000px -4000px)} /* 上下各多 1 像素：110% 缩放时每条回复的边界落在小数像素上，不重叠就会露缝 */
-:host([data-bs-tree]) #user-avatar::before{content:'';position:absolute;pointer-events:none;right:calc(100% + 4px);bottom:calc(50% - 1px);height:400px;width:var(--bs-elbow-width);border-left:2px solid ${TREE_LINE};border-bottom:2px solid ${TREE_LINE};border-bottom-left-radius:12px;box-sizing:border-box}`;
+#bs-tree-rails{position:absolute;inset:-1px 0;pointer-events:none;z-index:-1}#bs-tree-rails>i{position:absolute;bottom:0;width:0;border-left:2px solid ${TREE_LINE}}
+:host(:not([data-bs-tree])) #bs-tree-rails{display:none}
+:host([data-bs-tree]) #user-avatar::before{content:'';position:absolute;pointer-events:none;right:calc(100% + 4px);bottom:calc(50% - 1px);height:var(--bs-elbow-height,400px);width:var(--bs-elbow-width);border-left:2px solid ${TREE_LINE};border-bottom:2px solid ${TREE_LINE};border-bottom-left-radius:12px;box-sizing:border-box}`;
+// 回复一层层往里缩，侧边评论栏又窄：时间那一行不够宽就会折成好几行，越深的回复时间越长（反馈）。时间和「回复」不折行
+const TREE_CSS_BUTTONS=`:host([data-bs-tree]) :is(#pubdate,#reply){white-space:nowrap!important;flex-shrink:0!important}`;
 const treeSheets=new WeakMap(),treeSigs=new WeakMap();
-function treeSheet(doc,kind){let s=treeSheets.get(doc);if(!s){const w=doc.defaultView;s={thread:new w.CSSStyleSheet(),replies:new w.CSSStyleSheet(),reply:new w.CSSStyleSheet()};s.thread.replaceSync(TREE_CSS_THREAD);s.replies.replaceSync(TREE_CSS_REPLIES);s.reply.replaceSync(TREE_CSS_REPLY);treeSheets.set(doc,s);}return s[kind];}
+function treeSheet(doc,kind){let s=treeSheets.get(doc);if(!s){const w=doc.defaultView;s={thread:new w.CSSStyleSheet(),replies:new w.CSSStyleSheet(),reply:new w.CSSStyleSheet(),buttons:new w.CSSStyleSheet()};s.thread.replaceSync(TREE_CSS_THREAD);s.replies.replaceSync(TREE_CSS_REPLIES);s.reply.replaceSync(TREE_CSS_REPLY);s.buttons.replaceSync(TREE_CSS_BUTTONS);treeSheets.set(doc,s);}return s[kind];}
 function treeAdopt(root,sheet,on){const has=root.adoptedStyleSheets.includes(sheet);if(on&&!has)root.adoptedStyleSheets=[...root.adoptedStyleSheets,sheet];else if(!on&&has)root.adoptedStyleSheets=root.adoptedStyleSheets.filter(x=>x!==sheet);}
 const treeFlag=(el,on)=>{if(!el)return;if(on)el.setAttribute('data-bs-tree','');else el.removeAttribute('data-bs-tree');};
-const TREE_PROPS=['order','--bs-indent','--bs-elbow-left','--bs-elbow-width','--bs-rails','--bs-rails-left','--bs-rails-width'];
+function treeRails(r,rails){const root=r.shadowRoot;if(!root)return;let box=root.getElementById?.('bs-tree-rails')||root.querySelector('#bs-tree-rails');
+  if(!rails){box?.remove();return;}
+  if(!box){box=r.ownerDocument.createElement('div');box.id='bs-tree-rails';box.setAttribute('aria-hidden','true');root.append(box);}
+  box.replaceChildren(...rails.map(([x,y])=>{const d=r.ownerDocument.createElement('i');d.style.cssText=`left:${x}px;top:${y}px`;return d;}));}
+const TREE_PROPS=['order','--bs-indent','--bs-elbow-left','--bs-elbow-width','--bs-elbow-height'];
 // 第 k 层（从 1 开始）回复的拐弯从哪一列出来：第 1 层从楼主头像，往下每层从上一层回复的头像中心（以回复区左边为 0）
 const treeColumn=k=>k===1?TREE_ROOT_X:(k-2)*TREE_INDENT+12;
 // 给一楼的回复排树：返回每条回复的显示顺序、缩进和要画的线（纯计算，测试直接调它）
 // 先按父子关系深度优先排好顺序，超过三级的按第三级显示；线按「显示出来的层级」画：
 // 一条回复后面（在出现更浅的一级之前）还有同一级的，这一列的竖线就一直连下去，不会在压平的那几层断开。
-function commentTreeLayout(items,footerShown){
+function commentTreeLayout(items,footerShown,TREE_MAX=treeMax()){
   const ids=new Set(items.map(x=>String(x.rpid))),kids=new Map(),list=[],seen=new Set();
   for(const x of items){const p=String(x.parent??''),key=ids.has(p)&&p!==String(x.rpid)?p:'root';if(!kids.has(key))kids.set(key,[]);kids.get(key).push(x);}
   const visit=(key,depth)=>{for(const x of kids.get(key)||[]){const id=String(x.rpid);if(seen.has(id))continue;seen.add(id);list.push({id,depth:Math.min(depth,TREE_MAX)});visit(id,depth+1);}};
@@ -3815,7 +3830,8 @@ function commentTreeLayout(items,footerShown){
   list.forEach((x,i)=>{if(!x.id)return;const d=x.depth,left=(d-1)*TREE_INDENT,col=treeColumn(d),rails=[];
     for(let k=1;k<=d;k++)if(continues[i][k])rails.push([treeColumn(k),0]);
     if(i+1<n&&list[i+1].depth===d+1)rails.push([treeColumn(d+1),TREE_AVATAR_Y+12]);
-    out.set(x.id,{order:i,depth:d,left,elbowLeft:col-1-left,elbowWidth:-4-(col-1-left),rails});});
+    // 这一列的竖线本来就穿过这条回复时，拐弯只画弯角：两条竖线叠在一起，缩放下各自取整会差 1 像素，看着变粗、错开一格（反馈）
+    out.set(x.id,{order:i,depth:d,left,elbowLeft:col-1-left,elbowWidth:-4-(col-1-left),elbowShort:!!continues[i][d],rails});});
   return out;
 }
 function layoutCommentTree(host){
@@ -3825,18 +3841,22 @@ function layoutCommentTree(host){
     const contents=rs?.querySelector('#expander-contents'),footer=rs?.querySelector('#expander-footer');
     const replies=contents?[...contents.children].filter(e=>e.localName==='bili-comment-reply-renderer'&&e.data):[];
     const footerShown=!!footer&&!!footer.textContent.trim();
-    const sig=on+'|'+replies.map(r=>r.data.rpid+':'+r.data.parent).join(',')+'|'+footerShown;
+    // 楼主那条的时间在侧边栏里也会折成两行，跟回复一起管
+    const buttons=[comment,...replies].map(r=>r?.shadowRoot?.querySelector('bili-comment-action-buttons-renderer')).filter(b=>b?.shadowRoot);
+    const sig=on+'|'+treeMax()+'|'+replies.map(r=>r.data.rpid+':'+r.data.parent).join(',')+'|'+footerShown+'|'+buttons.length;
     if(treeSigs.get(thread)===sig)continue;treeSigs.set(thread,sig);
     treeAdopt(ts,treeSheet(doc,'thread'),on);if(rs)treeAdopt(rs,treeSheet(doc,'replies'),on);
     treeFlag(comment,on&&replies.length>0);treeFlag(contents,on&&replies.length>0);treeFlag(footer,on&&replies.length>0&&footerShown);
     for(const r of replies){if(r.shadowRoot)treeAdopt(r.shadowRoot,treeSheet(doc,'reply'),on);treeFlag(r,on);}
-    if(!on||!replies.length){for(const r of replies)for(const k of TREE_PROPS)r.style.removeProperty(k);continue;}
+    for(const b of buttons){treeAdopt(b.shadowRoot,treeSheet(doc,'buttons'),on);treeFlag(b,on);}
+    if(!on||!replies.length){for(const r of replies){for(const k of TREE_PROPS)r.style.removeProperty(k);treeRails(r,null);}continue;}
     const layout=commentTreeLayout(replies.map(r=>({rpid:r.data.rpid,parent:r.data.parent})),footerShown);
     for(const r of replies){const t=layout.get(String(r.data.rpid));if(!t)continue;
-      // 竖线画在 ::after 里：它的左边对齐回复区往左 48px，宽度盖到最深一层的列
-      const base=-48,bg=t.rails.map(([x,y])=>`linear-gradient(${TREE_LINE},${TREE_LINE}) ${x-base-1}px ${y}px/2px calc(100% - ${y}px) no-repeat`);
-      r.style.order=String(t.order);r.style.setProperty('--bs-indent',t.left+'px');r.style.setProperty('--bs-elbow-left',t.elbowLeft+'px');r.style.setProperty('--bs-elbow-width',t.elbowWidth+'px');
-      r.style.setProperty('--bs-rails-left',(base-t.left)+'px');r.style.setProperty('--bs-rails-width',(t.left-base+TREE_INDENT*TREE_MAX)+'px');r.style.setProperty('--bs-rails',bg.join(',')||'none');}
+      // 竖线用 2 像素的左边框画，跟楼主那条、拐弯一样粗：以前用背景渐变画，125%、133% 缩放下会糊成两个半像素，
+      // 接在楼主那条下面就显得变粗、错开一格（反馈）
+      treeRails(r,t.rails.map(([x,y])=>[x-t.left-1,y]));
+      r.style.order=String(t.order);r.style.setProperty('--bs-indent',t.left+'px');r.style.setProperty('--bs-elbow-left',t.elbowLeft+'px');r.style.setProperty('--bs-elbow-width',t.elbowWidth+'px');r.style.setProperty('--bs-elbow-height',t.elbowShort?'14px':'400px');
+}
   }
 }
 let commentTreeWasOn=false;
@@ -4180,11 +4200,11 @@ function rawTabContent(tab){
     `<div class="row block-list"><label for="feed-block-ups">不看这些 UP 主<span class="hint">一行一个昵称或 UID，首页和精选都不再出现</span></label><textarea id="feed-block-ups" data-block-list="feedBlockUps" rows="4" spellcheck="false" placeholder="一行一个昵称或 UID">${escapeHtml((PREFS.feedBlockUps||[]).join('\n'))}</textarea></div>`+
     `<div class="row block-list"><label for="feed-block-words">标题屏蔽词<span class="hint">一行一个，标题里出现就不推荐</span></label><textarea id="feed-block-words" data-block-list="feedBlockWords" rows="4" spellcheck="false" placeholder="一行一个词">${escapeHtml((PREFS.feedBlockWords||[]).join('\n'))}</textarea></div>`+
     `<h3>首页卡片过滤</h3>${toggle('feedHideLive','隐藏直播','首页推荐里的直播卡片')}${toggle('feedHideBangumi','隐藏番剧和影视','番剧、国创、电影、纪录片等卡片')}${toggle('feedHideCourse','隐藏课程','付费课程卡片')}${toggle('feedHideManga','隐藏漫画','漫画卡片')}<div class="actions"><button class="link" id="rescan">重新检查当前页面</button><span class="status" id="ad-count"></span></div>`+
-    `<div class="section-label">评论区</div>${toggle('commentTree','评论树','每条回复放到它回复的那条下面，往里缩一级，用线连起来')}${toggle('videoCommentsTabs','视频右栏显示评论标签','在视频页的右栏切换简介和评论')}${NATIVE_PLATFORM==='windows'?toggle('saveCommentImages','右键保存评论图片','在评论图片上右键，选择保存位置'):''}`+
+    `<div class="section-label">评论区</div>${toggle('commentTree','评论树','每条回复放到它回复的那条下面，往里缩一级，用线连起来')}<div class="row"><label for="pref-commentTreeDepth">评论树层数<span class="hint">最多往里缩几层，再深的回复和最深一层对齐</span></label><select id="pref-commentTreeDepth" data-pref="commentTreeDepth">${[1,2,3,4,5,6].map(n=>`<option value="${n}">${n} 层</option>`).join('')}</select></div>${toggle('videoCommentsTabs','视频右栏显示评论标签','在视频页的右栏切换简介和评论')}${NATIVE_PLATFORM==='windows'?toggle('saveCommentImages','右键保存评论图片','在评论图片上右键，选择保存位置'):''}`+
     `<div class="section-label">评论屏蔽</div>${toggle('commentBlock','屏蔽评论','名单里的人发的评论，或者带屏蔽词的评论，都不显示。楼中楼的回复也算')}`+
     `<div class="row block-list"><label for="block-users">屏蔽用户名<span class="hint">一行一个，昵称完全一样才屏蔽</span></label><textarea id="block-users" data-block-list="commentBlockUsers" rows="4" spellcheck="false" placeholder="一行一个用户名">${escapeHtml((PREFS.commentBlockUsers||[]).join('\n'))}</textarea></div>`+
     `<div class="row block-list"><label for="block-words">屏蔽词<span class="hint">一行一个，评论里出现就屏蔽</span></label><textarea id="block-words" data-block-list="commentBlockWords" rows="4" spellcheck="false" placeholder="一行一个词">${escapeHtml((PREFS.commentBlockWords||[]).join('\n'))}</textarea></div>`;
-  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorCommunityLookup','跳过恰饭片段','自动跳过视频里的广告片段，跳过后可以点「撤销」看回去。数据来自 BiliSkip，只发送视频编号哈希的前 4 位')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推广自己的其他视频、店铺或粉丝群的片段。打开后要把视频编号发给原来的社区服务')}${toggle('highEnergy','前方高能提醒','根据「前方高能」「吓死」这类弹幕，找出视频里吓人的地方，在进度条上标黄，快到的时候提前 4 秒提醒，可以直接跳过。弹幕照常显示。播放器弹幕开关旁边的闪电按钮也能开关')}${toggle('dmSendStyleOn','记住发弹幕的样式','发弹幕时选过的字号、模式和颜色会记下来，换视频以后自动选回去')}${toggle('speedKeys','数字键切倍速','在视频页按 1 到 9，直接切到对应的倍速（按 2 就是 2 倍速）。在输入框里打字时不会触发')}${toggle('accessibleCc','提供易访问的字幕入口','在视频和精选里，可以用键盘选择字幕')}${toggle('fixedPlaybackSpeed','固定 2 倍速','视频和精选一直用 2 倍速播放。长按 → 键快进时，还是按「长按快进倍速」')}${toggle('soundBalance','声音平衡器','把不同视频的音量拉到差不多大')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">调到 100% 以上，声音可能会破</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样，可以在播放器里选 HDR。如果 HDR 视频在你的显示器上发白，就关掉它，只看普通画质（4K 不受影响），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键快进时的速度。B站网页版是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">用显卡把画面放大得更清楚。「自动」在 NVIDIA RTX 显卡上交给驱动的 RTX 视频超分，其他显卡用「性能」</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="auto">自动</option><option value="nvidia">NVIDIA RTX</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">选「自动」时，番剧、国创和动画区用动画模型，其他视频用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">画面补帧（Lossless Scaling 式）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">最高不会超过屏幕的刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
+  if(tab==='play')return withoutVideoAi(`<h2>播放</h2>${toggle('sponsorCommunityLookup','跳过恰饭片段','自动跳过视频里的广告片段，跳过后可以点「撤销」看回去。数据来自 BiliSkip，只发送视频编号哈希的前 4 位')}${toggle('sponsorSelfPromo','也跳过自我推广','UP 主推广自己的其他视频、店铺或粉丝群的片段。打开后要把视频编号发给原来的社区服务')}${toggle('highEnergy','前方高能提醒','根据「前方高能」「吓死」这类弹幕，找出视频里吓人的地方，在进度条上标黄，快到的时候提前 4 秒提醒，可以直接跳过。弹幕照常显示。播放器弹幕开关旁边的闪电按钮也能开关')}${toggle('dmSendStyleOn','记住发弹幕的样式','发弹幕时选过的字号、模式和颜色会记下来，换视频以后自动选回去')}${toggle('speedKeys','数字键切倍速','在视频页按 1 到 9，直接切到对应的倍速（按 2 就是 2 倍速）。在输入框里打字时不会触发')}${toggle('accessibleCc','提供易访问的字幕入口','在视频和精选里，可以用键盘选择字幕')}${toggle('fixedPlaybackSpeed','固定 2 倍速','视频和精选一直用 2 倍速播放。长按 → 键快进时，还是按「长按快进倍速」')}${toggle('soundBalance','声音平衡器','把不同视频的音量拉到差不多大')}<p id="sound-balance-status" class="hint"></p><div class="row"><label for="pref-volumeBoost">音量增益<span class="hint">调到 100% 以上，声音可能会破</span></label><input id="pref-volumeBoost" data-pref="volumeBoost" type="range" min="100" max="200" step="5" value="${PREFS.volumeBoost}"><output>${PREFS.volumeBoost}%</output></div>${toggle('homePreload','首页预加载','鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量')}${toggle('hdrVideo','HDR 画质','和网页版一样，可以在播放器里选 HDR。如果 HDR 视频在你的显示器上发白，就关掉它，只看普通画质（4K 不受影响），重新打开视频后生效')}<div class="row"><label for="pref-holdSpeed">长按快进倍速<span class="hint">按住 → 键快进时的速度。B站网页版是 3 倍</span></label><select id="pref-holdSpeed" data-pref="holdSpeed">${[150,200,250,300,400].map(n=>`<option value="${n}">${n/100} 倍</option>`).join('')}</select></div><div class="note" role="note"><strong>⚠ 测试功能</strong><br>超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。</div><div class="row"><label for="pref-srMode">超分辨率<span class="hint">用显卡把画面放大得更清楚。「自动」在 NVIDIA RTX 显卡上交给驱动的 RTX 视频超分，其他显卡用「性能」</span></label><select id="pref-srMode" data-pref="srMode"><option value="off">关闭</option><option value="auto">自动</option><option value="nvidia">NVIDIA RTX</option><option value="performance">性能</option><option value="quality">质量</option></select></div><div class="row"><label for="pref-srModel">超分模型<span class="hint">选「自动」时，番剧、国创和动画区用动画模型，其他视频用通用模型</span></label><select id="pref-srModel" data-pref="srModel"><option value="auto">自动识别</option><option value="anime">动画（Anime4K）</option><option value="general">通用</option></select></div><div class="row"><label for="pref-srScale">目标倍率</label><select id="pref-srScale" data-pref="srScale"><option value="1">1× · 原生（不推理）</option><option value="2">2×</option><option value="3">3×</option></select></div><div class="row"><label for="pref-fiMode">补帧模式</label><select id="pref-fiMode" data-pref="fiMode"><option value="off">关闭</option><option value="rife">自动（AI 优先，跑不动换光流）</option><option value="flow">光流（最省显卡）</option></select></div><div class="row"><label for="pref-fiFps">补帧上限<span class="hint">最高不会超过屏幕的刷新率</span></label><select id="pref-fiFps" data-pref="fiFps"><option value="60">60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option><option value="240">240 fps</option></select></div><p id="fi-status">${interpolator?.status||'补帧未开启'}</p><div class="row"><div class="label">当前处理状态<span class="hint" id="gpu-status"></span></div><button class="link" id="pip-action">进入画中画 ↗</button></div>`);
   return `<div class="compact-tab"><h2>扩展</h2>${toggle('clickGui','悬浮设置面板','把设置换成能拖动的悬浮面板。左键开关，右键展开详情，按右 Shift 也能打开')}<div class="row"><label for="pref-btr">Bilibili 线程撕裂者<span class="hint">同时从多条线路下载视频，缓冲更快。一直开着</span></label><input id="pref-btr" type="checkbox" checked disabled aria-describedby="btr-locked"></div><div class="actions"><button id="btr-settings" class="link">线程撕裂者设置 ↗</button><button id="reload" class="link">刷新页面</button></div>${cdnRows()}<div class="row"><div class="label">一键拉黑 UP主<span class="hint">只在首页显示，拉黑会同步到 B站黑名单</span></div><span class="status">首页限定</span></div><div class="section-label">内置下载器</div>${toggle('downloader','视频页显示下载按钮','可以下载单个视频（AVC / AAC），还不支持批量、多 P 和番剧')}<div class="section-label">浏览器扩展</div><div class="note">直接导入 Chrome / Edge 扩展（.crx、.zip 或解压后的文件夹），在客户端的所有页面里运行，不会弹出浏览器窗口。扩展的选项页在客户端里打开。</div><div class="actions"><button class="link" data-ext-action="import-file">导入扩展文件…</button><button class="link" data-ext-action="import-folder">导入扩展文件夹…</button></div><div id="extensions-list" data-setting-keywords="浏览器扩展 扩展 插件 chrome edge crx 广告 去广告 脚本"></div><div class="section-label">插件</div><div id="plugins44-panel" data-setting-keywords="插件 plugin 扩展 本地脚本 主题"></div></div>`;
 }
 const settingsGroupsOpen=new Map();
@@ -4194,7 +4214,7 @@ const SETTING_LAYOUT={
  header:[['顶栏按钮',['headerHome','headerSwipe','headerDynamic','headerHistory','headerBrand','headerSearch','headerFavorites','headerWatchlater','headerMessages','headerUpload','headerAccount','headerBack','headerReset']],['显示',['showChannels','logoAutoHide','showClock','avatarFollowList','videoLinkButton','videoLinkCompact']]],
  home:[['布局',['feedColumns','feedFixedColumns','feedMargin','homeBanner','cornerAutoHide','blacklistButtons']],['壁纸',['wallpaper','wallpaperDim']],['动态',['dynamicCards']],['精选',['swipeBorderless','swipeQualityControls','swipeDataSaver']]],
  play:[['播放',['holdSpeed','speedKeys','fixedPlaybackSpeed','homePreload','hdrVideo','accessibleCc']],['声音',['volumeBoost','soundBalance','sound-balance-status']],['跳过恰饭',['sponsorCommunityLookup','sponsorSelfPromo']],['弹幕',['highEnergy','dmSendStyleOn']],['画质增强',['note','srMode','srModel','srScale','fiMode','fiFps','fi-status','gpu-status']]],
- video:[['视频坞',['videoDock','videoLoadingMode','watchlaterOpen','memorySaver']],['评论区',['commentTree','videoCommentsTabs','saveCommentImages']],['评论屏蔽',['commentBlock','commentBlockUsers','commentBlockWords']],['画中画',['nativePip','pipDanmaku','pipDanmakuMinWidth']]],
+ video:[['视频坞',['videoDock','videoLoadingMode','watchlaterOpen','memorySaver']],['评论区',['commentTree','commentTreeDepth','videoCommentsTabs','saveCommentImages']],['评论屏蔽',['commentBlock','commentBlockUsers','commentBlockWords']],['画中画',['nativePip','pipDanmaku','pipDanmakuMinWidth']]],
  clean:[['广告',['hideAds','slimPages']],['推荐过滤',['feedOnlyFollow','feedHideWatched','watchedBadge','feedMinPlay','feedMinFans','feedMinDuration','feedBlockUps','feedBlockWords']],['卡片类型',['feedHideLive','feedHideBangumi','feedHideCourse','feedHideManga','rescan']]],
  window:[['窗口',['trafficLights','closeAction','bossHotkey','taskGroup']],['缩放',['zoom','autoZoom','autoZoomTarget']]],
  general:[['语言',['language']],['剪贴板与通知',['clipboardAutoOpen','upNotify']],['其他',[]]]};
@@ -4342,7 +4362,7 @@ function mountShell(){
   root.dataset.mode=CHROME_VIEW?'chrome':CHROME_HOST?'content':'page';
   root.dataset.platform=NATIVE_PLATFORM;
   shadow.innerHTML=`<style>${shellCss}
-:host([data-platform=macos]) .header-left{padding-left:78px}:host([data-platform=macos]) .video-home-top{left:78px}:host([data-platform=macos]) .lights,:host([data-platform=macos]) .window-actions,:host([data-platform=linux]) .lights,:host([data-platform=linux]) .window-actions{display:none!important}:host([data-platform=macos]) .row:has([data-pref=trafficLights]),:host([data-platform=linux]) .row:has([data-pref=trafficLights]),:host([data-platform=macos]) .row:has([data-pref=srMode]),:host([data-platform=linux]) .row:has([data-pref=srMode]),:host([data-platform=macos]) .row:has([data-pref=fiMode]),:host([data-platform=linux]) .row:has([data-pref=fiMode]){display:none}
+:host([data-platform=macos]) .header-left{padding-left:78px}:host([data-platform=macos]) .video-home-top{left:78px}:host([data-platform=macos]) .lights,:host([data-platform=macos]) .window-actions,:host([data-platform=linux]) .window-actions{display:none!important}:host([data-platform=macos]) .row:has([data-pref=trafficLights]),:host([data-platform=linux]) .row:has([data-pref=trafficLights]),:host([data-platform=macos]) .row:has([data-pref=srMode]),:host([data-platform=linux]) .row:has([data-pref=srMode]),:host([data-platform=macos]) .row:has([data-pref=fiMode]),:host([data-platform=linux]) .row:has([data-pref=fiMode]){display:none}
 
 /* Still clipped for its own show/hide, but with room around it so a hovered button's bounce and tint are not cut off. */.history-controls{display:flex;align-items:center;gap:2px;flex:0 0 auto;height:32px;overflow:clip;overflow-clip-margin:10px}.history-controls[hidden],.history-back[hidden],.history-forward[hidden]{display:none!important}.history-controls button:disabled{opacity:.35;cursor:default}.history-controls button:disabled:hover{background:transparent;color:var(--muted)}.history-back,.history-forward{display:grid;place-items:center;transition:background 120ms cubic-bezier(.2,.8,.2,1),color 120ms cubic-bezier(.2,.8,.2,1)}.history-back:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--bg))}.history-back:active{transform:scale(.95)}
 .favorites-wrap{position:relative;flex:0 0 auto}/* 稍后再看, favourites and messages sit a little closer to each other than to the search box and the avatar. */.header-right>:is(.watchlater,.favorites-wrap,.messages):not([hidden])~:is(.favorites-wrap,.messages){margin-left:-5px}/* Header controls stay on their own compositing layer: a layer that came and went with each hover bounce made the
@@ -4455,7 +4475,7 @@ button[data-tab=developer][hidden]{display:none!important}
     // The experimental fullscreen motion asks first; the switch stays off unless the warning is accepted.
     if(key==='experimentalFullscreenMotion'&&el.checked&&!PREFS.experimentalFullscreenMotion){el.checked=false;confirmFullscreenMotion(el);return;}
     if(key==='taskGroup'&&el.checked&&!PREFS.taskGroup){tryTaskGroup(el);return;}
-    let v=el.type==='checkbox'?el.checked:['range','number'].includes(el.type)||['srScale','srFps','fiFps','fiFlowScale','autoZoomTarget','downloadConnections','feedColumns','feedFixedColumns','wallpaperDim','feedMinPlay','feedMinDuration','feedMinFans','settingsZoom','holdSpeed'].includes(key)?Number(el.value):el.value;
+    let v=el.type==='checkbox'?el.checked:['range','number'].includes(el.type)||['srScale','srFps','fiFps','fiFlowScale','autoZoomTarget','downloadConnections','feedColumns','feedFixedColumns','wallpaperDim','feedMinPlay','feedMinDuration','feedMinFans','settingsZoom','holdSpeed','commentTreeDepth'].includes(key)?Number(el.value):el.value;
     update({[key]:v});
     if(key==='btr')toast('刷新页面后生效');
     if(key==='proxyAll')toast('重启后生效');
@@ -4551,9 +4571,33 @@ function requestPip(){
 }
 // Presentation-only controls. Leave Bilibili in charge of the selected stream and the player layout.
 let originalView=null,originalPending=false,playbackInfo=null;
+// 超分「左右对比」：左边是原视频，右边是超分后的画面，中间的线可以拖。超分画面本来就是盖在视频上的画布，
+// 对比时把画布左边那一截裁掉、让底下的原视频露出来，不多算一张图
+let srCompare=null;
+function applySrCompare(){const c=srCompare;if(!c)return;const g=c.gpu;
+  g.canvas.style.clipPath=`inset(0 0 0 ${c.pct}%)`;g.video.style.opacity=originalVideoOpacity.get(g.video)||'';
+  if(!c.bar.isConnected)g.parent.append(c.bar);c.bar.style.left=c.pct+'%';}
+function endSrCompare(){const c=srCompare;if(!c)return;srCompare=null;c.bar.remove();const g=c.gpu;g.canvas.style.clipPath='';if(g.shown&&!g.stopped)g.video.style.opacity='0';syncViewActions();}
+function toggleSrCompare(){
+  if(srCompare){endSrCompare();return;}
+  const g=gpu;if(!g||g.stopped||!g.sr||!g.shown||!g.plan_?.upscale){toast(srActual()==='nvidia'?'NVIDIA 超分是显卡驱动在做，客户端拿不到放大前后的两张画面，没法对比':'超分正在工作时才能对比（画面比片源大时才会放大）');return;}
+  const bar=document.createElement('div');bar.className='bs-sr-compare';bar.innerHTML='<span>原画</span><i></i><span>超分</span>';
+  srCompare={gpu:g,pct:50,bar};
+  // B 站在外层的捕获阶段就处理点击（暂停、双击全屏），所以在窗口最外层先拦下分割线上的鼠标事件；拖动时跟着整个窗口的鼠标走
+  const move=e=>{if(!srCompare)return;const r=g.parent.getBoundingClientRect();srCompare.pct=Math.max(2,Math.min(98,(e.clientX-r.left)/r.width*100));applySrCompare();};
+  let dragging=false;const up=()=>{dragging=false;removeEventListener('pointermove',move,true);removeEventListener('pointerup',up,true);};
+  const guard=e=>{if(!srCompare||srCompare.bar!==bar){for(const t of GUARD)removeEventListener(t,guard,true);return;}
+    if(!dragging&&!e.composedPath().includes(bar))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
+    if(e.type==='pointerdown'&&e.button===0){dragging=true;addEventListener('pointermove',move,true);addEventListener('pointerup',up,true);move(e);}};
+  const GUARD=['pointerdown','mousedown','mouseup','click','dblclick'];for(const t of GUARD)addEventListener(t,guard,true);
+  if(!document.getElementById('bs-sr-compare-style')){const st=document.createElement('style');st.id='bs-sr-compare-style';
+    st.textContent='.bs-sr-compare{position:absolute;top:0;bottom:0;z-index:3;width:24px;margin-left:-12px;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center}.bs-sr-compare>i{position:absolute;top:0;bottom:0;left:11px;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6)}.bs-sr-compare>span{position:absolute;top:12px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}.bs-sr-compare>span:first-child{right:20px}.bs-sr-compare>span:last-child{left:20px}';
+    document.head.append(st);}
+  applySrCompare();syncViewActions();
+  toast(g.aiActive?'左右对比：拖中间的线。补帧开着，右边比左边晚 0.35 秒':'左右对比：拖中间的线，左边原画、右边超分');}
 function syncViewActions(){
   for(const button of $$('.bs-sr-ctrl [data-bs-view]')){
-    const on=button.dataset.bsView==='original'?!!originalView:!!playbackInfo;
+    const on=button.dataset.bsView==='original'?!!originalView:button.dataset.bsView==='compare'?!!srCompare:!!playbackInfo;
     setData(button,'on',String(on));button.setAttribute('aria-pressed',String(on));
   }
 }
@@ -5089,14 +5133,14 @@ function mountSrButton(){
     btn.innerHTML='<div class="bs-fi-ctrl-text">超分</div><div class="bs-fi-menu"><div class="bs-fi-menu-box"><div class="bs-fi-menu-item" data-sr="toggle"><span>超分</span><i class="bs-fi-switch"></i></div>'
       +'<div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">模式</div>'+item('data-sr-mode','auto','自动')+item('data-sr-mode','nvidia','NVIDIA RTX')+item('data-sr-mode','performance','性能')+item('data-sr-mode','quality','质量')
       +'<div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">模型</div>'+item('data-sr-model','auto','自动识别')+item('data-sr-model','anime','动画（Anime4K）')+item('data-sr-model','general','通用')
-      +'<div class="bs-fi-menu-sep"></div><button type="button" class="bs-fi-menu-item" data-bs-view="original">原尺寸观影</button><button type="button" class="bs-fi-menu-item" data-bs-view="stats">播放信息</button></div></div>';
+      +'<div class="bs-fi-menu-sep"></div><button type="button" class="bs-fi-menu-item" data-bs-view="compare">左右对比</button><button type="button" class="bs-fi-menu-item" data-bs-view="original">原尺寸观影</button><button type="button" class="bs-fi-menu-item" data-bs-view="stats">播放信息</button></div></div>';
     const toggle=()=>{const on=PREFS.srMode==='off';if(!on)lastSrMode=PREFS.srMode;update({srMode:on?lastSrMode:'off'});if(!on)toast('超分已关闭');setTimeout(syncSrButton,50);};
     btn.addEventListener('click',e=>{e.stopPropagation();
       // 鼠标点完不把焦点留在按钮里：否则菜单一直开着，之后按空格还会再按一次刚点的项。键盘按下（detail 为 0）保留焦点，好继续用 Tab。
       if(e.detail>0&&btn.contains(document.activeElement))document.activeElement.blur();
       const mode=e.target.closest('[data-sr-mode]')?.dataset.srMode,model=e.target.closest('[data-sr-model]')?.dataset.srModel;
       const action=e.target.closest('[data-bs-view]')?.dataset.bsView;
-      if(action){if(action==='stats')togglePlaybackInfo();else toggleOriginal();return;}
+      if(action){if(action==='stats')togglePlaybackInfo();else if(action==='compare')toggleSrCompare();else toggleOriginal();return;}
       if(mode){lastSrMode=mode;update({srMode:mode});setTimeout(syncSrButton,50);return;}
       if(model){update({srModel:model});toast('超分模型：'+e.target.closest('[data-sr-model]').textContent.trim());setTimeout(syncSrButton,50);return;}
       if(e.target.closest('.bs-fi-menu')&&!e.target.closest('[data-sr=toggle]'))return;toggle();});
@@ -5117,7 +5161,7 @@ function mountFiButton(){
   const quality=document.querySelector('.bpx-player-control-bottom-right .bpx-player-ctrl-quality');if(!quality)return;
   let btn=quality.parentElement.querySelector('.bs-fi-ctrl:not(.bs-sr-ctrl)');
   if(!btn){btn=document.createElement('div');btn.className='bpx-player-ctrl-btn bs-fi-ctrl';btn.setAttribute('role','button');btn.tabIndex=0;
-    btn.innerHTML='<div class="bs-fi-ctrl-text">补帧</div><div class="bs-fi-menu"><div class="bs-fi-menu-box"><div class="bs-fi-menu-item" data-fi="toggle"><span>补帧</span><i class="bs-fi-switch"></i></div><div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">最高帧率（不超过屏幕刷新率）</div>'+[60,120,144,240].map(n=>'<div class="bs-fi-menu-item" data-fi-fps="'+n+'"><span>'+n+' 帧</span></div>').join('')+'</div></div>';
+    btn.innerHTML='<div class="bs-fi-ctrl-text">补帧</div><div class="bs-fi-menu"><div class="bs-fi-menu-box"><div class="bs-fi-menu-item" data-fi="toggle"><span>补帧</span><i class="bs-fi-switch"></i></div><div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">补帧方式</div><div class="bs-fi-menu-item" data-fi-engine="rife"><span>自动（AI 优先）</span></div><div class="bs-fi-menu-item" data-fi-engine="flow"><span>光流（省显卡）</span></div><div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">最高帧率（不超过屏幕刷新率）</div>'+[60,120,144,240].map(n=>'<div class="bs-fi-menu-item" data-fi-fps="'+n+'"><span>'+n+' 帧</span></div>').join('')+'</div></div>';
     if(!document.getElementById('bs-fi-ctrl-style')){const st=document.createElement('style');st.id='bs-fi-ctrl-style';
       st.textContent='.bs-fi-ctrl{position:relative;display:flex;align-items:center;justify-content:center;width:auto!important;padding:0 6px;margin-right:0;cursor:pointer}.bs-fi-ctrl:not(.bs-sr-ctrl){margin-right:12px!important}.bs-sr-ctrl{margin-right:2px!important}.bs-fi-menu{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:14px;display:none;z-index:100;cursor:default}.bs-fi-ctrl:hover .bs-fi-menu{display:block}.bs-fi-menu-box{min-width:132px;padding:6px 0;border-radius:6px;background:rgba(21,21,21,.9);box-shadow:0 2px 12px rgba(0,0,0,.25)}.bs-fi-menu-title{padding:4px 14px 6px;font-size:12px;color:rgba(255,255,255,.5);white-space:nowrap}.bs-fi-menu-item{display:flex;align-items:center;justify-content:space-between;gap:14px;height:32px;padding:0 14px;font-size:13px;color:rgba(255,255,255,.9);white-space:nowrap;cursor:pointer}.bs-fi-menu-item:hover{background:rgba(255,255,255,.1)}.bs-fi-menu-item[data-on=true]{color:var(--bpx-primary-color,#00aeec)}.bs-fi-menu-sep{height:1px;margin:4px 10px;background:rgba(255,255,255,.12)}.bs-fi-switch{width:28px;height:16px;border-radius:8px;background:rgba(255,255,255,.3);position:relative;transition:background .15s}.bs-fi-switch:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}.bs-fi-menu-item[data-on=true] .bs-fi-switch{background:var(--bpx-primary-color,#00aeec)}.bs-fi-menu-item[data-on=true] .bs-fi-switch:after{transform:translateX(12px)}.bs-fi-ctrl-text{font-size:14px;font-weight:600;line-height:22px;color:rgba(255,255,255,.8);white-space:nowrap;transition:color .15s}.bs-fi-ctrl:hover .bs-fi-ctrl-text{color:#fff}.bs-fi-ctrl[data-on=true] .bs-fi-ctrl-text{color:var(--bpx-primary-color,#00aeec)}';
       st.textContent+=`
@@ -5134,22 +5178,23 @@ function mountFiButton(){
 video[data-bs-original=true]{box-sizing:border-box!important;object-fit:contain!important}
 `;
       document.head.append(st);}
-    const toggle=()=>{const on=PREFS.fiMode==='off';update({fiMode:on?'rife':'off'});toast(on?'补帧已开启（最高 '+(PREFS.fiFps||60)+' 帧）':'补帧已关闭');setTimeout(syncFiButton,50);};
+    const engine=()=>PREFS.fiEngine==='flow'?'flow':'rife',toggle=()=>{const on=PREFS.fiMode==='off';update({fiMode:on?engine():'off'});toast(on?'补帧已开启（最高 '+(PREFS.fiFps||60)+' 帧）':'补帧已关闭');setTimeout(syncFiButton,50);};
     btn.addEventListener('click',e=>{e.stopPropagation();
       // 和「超分」一样：鼠标点完不把焦点留在按钮上，否则之后按空格会再开关一次补帧，而不是暂停。键盘按下（detail 为 0）保留焦点。
       if(e.detail>0&&btn.contains(document.activeElement))document.activeElement.blur();
-      const fps=e.target.closest('[data-fi-fps]')?.dataset.fiFps;if(fps){update({fiFps:Number(fps)});if(PREFS.fiMode==='off')update({fiMode:'rife'});toast('补帧上限 '+fps+' 帧');setTimeout(syncFiButton,50);return;}if(e.target.closest('.bs-fi-menu')&&!e.target.closest('[data-fi=toggle]'))return;toggle();});
+      const pickEngine=e.target.closest('[data-fi-engine]')?.dataset.fiEngine;if(pickEngine){update({fiEngine:pickEngine,fiMode:pickEngine});toast(pickEngine==='flow'?'补帧改用光流：最省显卡，快速运动时边缘可能有拖影':'补帧改为自动：显卡跑得动用 AI，跑不动换光流');setTimeout(syncFiButton,50);return;}
+      const fps=e.target.closest('[data-fi-fps]')?.dataset.fiFps;if(fps){update({fiFps:Number(fps)});if(PREFS.fiMode==='off')update({fiMode:engine()});toast('补帧上限 '+fps+' 帧');setTimeout(syncFiButton,50);return;}if(e.target.closest('.bs-fi-menu')&&!e.target.closest('[data-fi=toggle]'))return;toggle();});
     btn.addEventListener('keydown',e=>{if(e.target===btn&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle();}});
     quality.before(btn);}
   syncFiButton();
 }
-function syncFiButton(){const btn=document.querySelector('.bs-fi-ctrl:not(.bs-sr-ctrl)');if(!btn)return;const on=PREFS.fiMode!=='off';btn.dataset.on=String(on);btn.querySelector('[data-fi=toggle]')?.setAttribute('data-on',String(on));btn.querySelectorAll('[data-fi-fps]').forEach(el=>el.dataset.on=String(on&&Number(el.dataset.fiFps)===Number(PREFS.fiFps||60)));btn.setAttribute('aria-pressed',String(on));btn.setAttribute('aria-label',on?'关闭补帧':'开启补帧');}
+function syncFiButton(){const btn=document.querySelector('.bs-fi-ctrl:not(.bs-sr-ctrl)');if(!btn)return;const on=PREFS.fiMode!=='off';btn.dataset.on=String(on);btn.querySelector('[data-fi=toggle]')?.setAttribute('data-on',String(on));btn.querySelectorAll('[data-fi-fps]').forEach(el=>el.dataset.on=String(on&&Number(el.dataset.fiFps)===Number(PREFS.fiFps||60)));btn.querySelectorAll('[data-fi-engine]').forEach(el=>el.dataset.on=String(on&&el.dataset.fiEngine===(PREFS.fiMode==='flow'?'flow':'rife')));btn.setAttribute('aria-pressed',String(on));btn.setAttribute('aria-label',on?'关闭补帧':'开启补帧');}
 
 const originalVideoOpacity=new WeakMap(),originalHostPosition=new WeakMap();
 function rememberVideo(video){if(!originalVideoOpacity.has(video))originalVideoOpacity.set(video,video.style.opacity);const host=video.parentElement;if(!originalHostPosition.has(host))originalHostPosition.set(host,host.style.position);return originalVideoOpacity.get(video);}
 function restoreVideo(video,exclude){
   const active=[gpu,interpolator].filter(p=>p&&p!==exclude&&p.video===video&&!p.stopped);
-  video.style.opacity=active.some(p=>p.frames>0&&p.canvas.width>0&&p.canvas.style.visibility!=='hidden')?'0':originalVideoOpacity.get(video)||'';
+  video.style.opacity=srCompare?.gpu?.video!==video&&active.some(p=>p.frames>0&&p.canvas.width>0&&p.canvas.style.visibility!=='hidden')?'0':originalVideoOpacity.get(video)||''; // 左右对比时原视频要露出来
   if(!active.length&&video.parentElement)video.parentElement.style.position=originalHostPosition.get(video.parentElement)||'';
 }
 /* Video enhancement runs as one WebGPU pipeline on one canvas, so super-resolution and frame generation can never
@@ -5364,10 +5409,10 @@ class VideoEnhancer {
     this.shrinkUniform=d.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});this.blitUniform=d.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});d.queue.writeBuffer(this.blitUniform,0,new Float32Array([1,1,0,0]));
     if(this.fi)this.blitPipeline=await render(ENHANCE_SHADERS.present,'rgba16float');
     [this.presentPipeline,this.generalPipeline,this.coarsePipeline,this.finePipeline,this.shrinkPipeline]=await Promise.all([render(ENHANCE_SHADERS.present,this.format),
-      this.sr&&!this.anime?render(ENHANCE_SHADERS.general,'rgba16float'):null,null,null,this.sr?render(ENHANCE_SHADERS.shrink,'rgba16float'):null]);
+      this.sr&&!this.anime?render(ENHANCE_SHADERS.general,'rgba16float'):null,this.fi?compute('coarse'):null,this.fi?compute('fine'):null,this.sr?render(ENHANCE_SHADERS.shrink,'rgba16float'):null]);
     if(this.stopped)return;
-    // RIFE 在后台加载；加载好之前和加载失败时，补帧用原来的块匹配
-    if(this.fi)loadRife(d).then(r=>{if(!this.stopped&&this.device===d)this.rife=r;}).catch(e=>{this.rifeError=e.message;diagnostic('RIFE 补帧不可用，改用普通补帧：'+e.message);});
+    // RIFE 在后台加载；加载好之前、加载失败、或者显卡算不过来时，补帧用光流（块匹配）。选了「光流」就不加载 RIFE
+    if(this.fi&&PREFS.fiMode!=='flow')loadRife(d).then(r=>{if(!this.stopped&&this.device===d)this.rife=r;}).catch(e=>{this.rifeError=e.message;diagnostic('RIFE 补帧不可用，改用普通补帧：'+e.message);});
     this.frameHandle=this.video.requestVideoFrameCallback(this.onFrame);
     if(this.fi)this.raf=requestAnimationFrame(this.onDisplay);
     this.setStatus(this.sr?(this.anime?'超分：动画模型（Anime4K）':'超分：通用模型')+' · 等待视频帧':'补帧已就绪，等待视频帧');
@@ -5468,14 +5513,16 @@ class VideoEnhancer {
         else if(plan.upscale){if(slot.anime)slot.anime.pass(encoder);else{const pass=encoder.beginRenderPass({colorAttachments:[{view:slot.up.createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});pass.setPipeline(this.generalPipeline);pass.setBindGroup(0,slot.general);pass.draw(3);pass.end();}}
         // Frames are generated only when the screen really shows more outputs than the source has frames: a 120 cap on a
         // 60 Hz display shows 60 fps content as it is.
-        // 补帧只用 AI（RIFE）：不再用块匹配的光流补帧。AI 还没加载好、或者用不了时，原样显示每一张真画面
-        const interpolate=false;
+        // AI（RIFE）在跑就用 AI；没加载好、选了「光流」、或者这个视频算不过来时，用块匹配的光流补帧。
+        // 只在屏幕上的输出确实比片源多（间隔长出一成以上）时才补：120 上限的 60 Hz 屏上，60 帧视频原样显示
+        const ai=this.aiOn(plan);
+        const interpolate=this.fi&&!ai&&!this.aiActive&&!!this.coarsePipeline&&this.history>0&&gap>0&&gap<maxGap&&gap*1000/this.outputInterval()>(this.video.playbackRate||1)*1.1;
         if(interpolate){const groups=this.motionGroups[next];
           const c=encoder.beginComputePass();c.setPipeline(this.coarsePipeline);c.setBindGroup(0,groups.coarse);c.dispatchWorkgroups(Math.ceil(this.coarse.width/8),Math.ceil(this.coarse.height/8));
           c.setPipeline(this.finePipeline);c.setBindGroup(0,groups.fine);c.dispatchWorkgroups(Math.ceil(this.field.width/8),Math.ceil(this.field.height/8));c.end();}
         d.queue.submit([encoder.finish()]);
         // AI 补帧接在超分后面：超分开着时，拿超分后的画面来补
-        const ai=this.aiOn(plan);if(ai)this.aiFrame(slot,media,gap);
+        if(ai)this.aiFrame(slot,media,gap);
         // Display times are snapped to the screen's refresh; media times are exact. Map one to the other with a slowly
         // corrected offset so generated frames advance evenly.
         const offset=media-shown*(this.video.playbackRate||1)/1000;this.clockOffset=this.history===0||this.clockOffset==null?offset:this.clockOffset+(offset-this.clockOffset)*.08;
@@ -5558,7 +5605,14 @@ class VideoEnhancer {
       if(this.detailVote.n>=3&&e!==(this.detail||1))this.detail=e;
     }catch{this.noDetail=true;}
   }
-  aiOn(plan){return !!this.rife&&!!plan&&this.aiW(plan)*this.aiH(plan)<=3840*2160&&this.aiAffordable(plan);}
+  aiOn(plan){
+    if(!this.rife||this.aiOff||!plan||PREFS.fiMode==='flow'||this.aiW(plan)*this.aiH(plan)>3840*2160)return false;
+    const ok=this.aiAffordable(plan);if(ok!=='slow'){this.aiSlowSince=null;return ok;}
+    // 最小的计算尺寸也算不过来，连续 2 秒：这个视频改用光流，不再来回切（AI 补帧的声音推迟了 0.35 秒，切一次声音要跳一下）
+    const now=performance.now();this.aiSlowSince??=now;
+    if(now-this.aiSlowSince<2000)return this.aiActive;
+    this.aiOff=true;if(this.aiActive){this.aiDrop();setAudioDelay(this.video,0);audioGate(this.video,true);}
+    diagnostic(`AI 补帧算不过来（${this.aiW(plan)}×${this.aiH(plan)}），这个视频改用光流补帧`);return false;}
   // AI 补帧在哪个尺寸上合成：超分开着就是超分后的尺寸
   aiW(plan){return plan.upscale?plan.outW:plan.w;}aiH(plan){return plan.upscale?plan.outH:plan.h;}
   // 全部用 AI 补帧：网络在缩小的画面上算运动（内部尺寸），补出来的帧用原图按这个运动合成，清晰度不变。
@@ -5570,8 +5624,13 @@ class VideoEnhancer {
     // 每档内部尺寸各用自己的实测耗时；没量过的按量过的那档的每像素耗时折算，都没量过按像素数估
     const cur=this.aiInternal,curMs=cur?this.rife.gpuMsAt(cur.w,cur.h):0,perPx=curMs?curMs/(cur.w*cur.h):1.1e-5;
     const W=this.aiW(plan),H=this.aiH(plan),sizes=[H,720,540,432,360,288,216].filter((h,i,a)=>h<=H&&a.indexOf(h)===i).map(h=>{const w=Math.round(W*h/H/2)*2;return {w,h};});
-    // 从大到小挑第一档算得过来的；都算不过来就用最小那档，少补几张（不再退回光流补帧）
-    let pick=sizes[sizes.length-1];for(const z of sizes){const own=this.rife.gpuMsAt(z.w,z.h),cost=own||z.w*z.h*perPx,gens=Math.min(per,Math.max(1,Math.floor(gap*1000*.6/cost)));if(srcFps*(gens+.25)*cost/1000<=.6){pick=z;break;}}
+    // 从大到小挑第一档算得过来的；360P 以下画面太糊，都算不过来就告诉 aiOn 改用光流
+    // 还要补得够多：输出至少到上限（最多按 120 帧算）。30 帧片源只补得出 1 张就是 60 帧，在高刷屏上不如光流顺（实测）
+    // 网络本身的耗时之外，还有拷贝、合成和排队（别的程序也在用显卡）：按实测的总耗时和网络耗时之比放大
+    const slow=curMs&&this.aiCost?Math.max(1,Math.min(4,this.aiCost/curMs)):1;
+    const need=Math.max(1,Math.min(per,Math.ceil(Math.min(outFps,120)/srcFps-.05)-1));
+    let pick=null;for(const z of sizes.filter(z=>z.h>=Math.min(360,H))){const own=this.rife.gpuMsAt(z.w,z.h),cost=(own||z.w*z.h*perPx)*slow,gens=Math.min(per,Math.floor(gap*1000*.6/cost));if(gens>=need&&srcFps*(gens+.25)*cost/1000<=.6){pick=z;break;}}
+    if(!pick)return 'slow';
     // 计算尺寸至少稳定 5 秒才换（每档实测耗时不同，判断会来回翻）；换的时候不清空已经算好的队列，只让下一对重新配对
     if(cur&&(cur.w!==pick.w||cur.h!==pick.h)){const now=performance.now();if(now-(this.aiInternalAt||0)<5000)return true;this.aiPrev?.h?.release();this.aiPrev=null;this.aiInternalAt=now;}
     else if(!cur)this.aiInternalAt=performance.now();
@@ -5667,7 +5726,7 @@ class VideoEnhancer {
     const e=d.createCommandEncoder(),pass=e.beginRenderPass({colorAttachments:[{view:this.context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});
     pass.setPipeline(this.presentPipeline);pass.setBindGroup(0,g);pass.draw(3);pass.end();d.queue.submit([e.finish()]);
     if(entry.drawn!==true){entry.drawn=true;this.frames++;if(!entry.real)this.generated++;}
-    if(!this.shown){if(!this.scopes||this.confirmed===this.builds)this.reveal();}else if(this.video.style.opacity!=='0')this.video.style.opacity='0';
+    if(!this.shown){if(!this.scopes||this.confirmed===this.builds)this.reveal();}else if(this.video.style.opacity!=='0'&&srCompare?.gpu!==this)this.video.style.opacity='0';
     if(this.frames%30===1){const src=VideoEnhancer.steady(this.aiGaps?.length?this.aiGaps:this.sourceGaps);this.setStatus(`AI 补帧（RIFE 4.25${this.aiInternal&&this.aiInternal.h<P.h?` · 内部 ${this.aiInternal.h}P`:''}）· 预生成 ${this.aiMade||0} 帧 · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.rife.gpuMs||this.aiCost?` · 每帧 ${(this.rife.gpuMs||this.aiCost).toFixed(1)}ms`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}
   }
   resync(){this.history=0;this.anchor=null;this.clockOffset=null;this.thumb=null;this.rawTimes=[];}
@@ -5707,8 +5766,8 @@ class VideoEnhancer {
     // canvas; until then the native video stays on screen.
     if(!this.shown){if(!this.scopes||this.confirmed===this.builds)this.reveal();}
     // The player resets the element's inline style now and then; keep the raw video from compositing under the canvas.
-    else if(this.video.style.opacity!=='0')this.video.style.opacity='0';
-    if(this.frames%30===1){const parts=[];if(plan.upscale)parts.push((this.anime?(plan.restore?'动画模型 Anime4K 修复+放大':'动画模型 Anime4K'):this.ravu?'通用模型 RAVU':'通用模型')+(plan.inW&&plan.inW!==plan.w?` 片源实际约 ${plan.inW}×${plan.inH}（文件 ${plan.w}×${plan.h}）→ ${plan.outW}×${plan.outH}`:` ${plan.w}×${plan.h} → ${plan.outW}×${plan.outH}`));else if(this.sr)parts.push('超分待机（画面不比源大）');if(this.fi){const src=VideoEnhancer.steady(this.sourceGaps);parts.push((this.rifeError?'AI 补帧不可用：'+this.rifeError:'AI 补帧加载中')+` · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}this.setStatus(parts.join(' · '));}
+    else if(this.video.style.opacity!=='0'&&srCompare?.gpu!==this)this.video.style.opacity='0';
+    if(this.frames%30===1){const parts=[];if(plan.upscale)parts.push((this.anime?(plan.restore?'动画模型 Anime4K 修复+放大':'动画模型 Anime4K'):this.ravu?'通用模型 RAVU':'通用模型')+(plan.inW&&plan.inW!==plan.w?` 片源实际约 ${plan.inW}×${plan.inH}（文件 ${plan.w}×${plan.h}）→ ${plan.outW}×${plan.outH}`:` ${plan.w}×${plan.h} → ${plan.outW}×${plan.outH}`));else if(this.sr)parts.push('超分待机（画面不比源大）');if(this.fi){const src=VideoEnhancer.steady(this.sourceGaps);parts.push((this.interpolating?'光流补帧'+(PREFS.fiMode==='flow'?'':this.aiOff?'（AI 算不过来）':this.rifeError?'（AI 不可用：'+this.rifeError+'）':'（AI 加载中）'):PREFS.fiMode==='flow'?'光流补帧待机':this.rifeError?'AI 补帧不可用：'+this.rifeError:'AI 补帧加载中')+` · 上限 ${PREFS.fiFps}fps`+(src?` · 片源 ${Math.round(1/src)} 帧`:'')+(this.repeats?`（跳过重复帧 ${this.repeats}）`:''));}this.setStatus(parts.join(' · '));}
   }
   // Pops the two scopes pushed for one source frame: an error ends enhancement; a clean result lets the next draw cover the
   // video (at once when no other draw is coming: paused, or one draw per source frame).
@@ -5721,13 +5780,13 @@ class VideoEnhancer {
       if(!this.shown&&this.presented===build&&(this.video.paused||!this.interpolating)){try{this.present(1);}catch(e){this.fail(e?.message||String(e));}}
     },error=>{this.revealing=false;if(!this.stopped)this.fail(error?.message||String(error));});
   }
-  reveal(){if(this.stopped||this.shown)return;this.shown=true;this.canvas.style.visibility='visible';this.video.style.opacity='0';}
+  reveal(){if(this.stopped||this.shown)return;this.shown=true;this.canvas.style.visibility='visible';this.video.style.opacity='0';if(srCompare?.gpu===this)applySrCompare();}
   // The canvas steps aside and the native video shows: nothing needs enhancing, or a new source size is being built.
   conceal(){if(!this.shown)return;this.shown=false;this.canvas.style.visibility='hidden';this.video.style.opacity=originalVideoOpacity.get(this.video)||'';}
   setStatus(text){status=text;updateStatus();this.status=text;const el=shadow&&$('#fi-status',shadow);if(el)el.textContent=text;}
   fail(message){if(this.stopped)return;this.stop();this.setStatus('画面增强已关闭：'+message+'；已恢复原生播放');toast('画面增强不可用，已恢复原生播放：'+message);diagnostic(status);}
   stop(){
-    if(this.stopped)return;this.stopped=true;this.shown=false;
+    if(this.stopped)return;if(srCompare?.gpu===this)endSrCompare();this.stopped=true;this.shown=false;
     // The picture goes back to the native video first; the GPU clean-up below may throw on a lost device.
     this.canvas.remove();restoreVideo(this.video,this);
     this.video.removeEventListener('emptied',this.onReset);this.video.removeEventListener('pause',this.onPause);
@@ -6372,7 +6431,28 @@ let resumeMedia=[];
 function tabShown(){if(swipe){swipe.tabAway=false;swipeAway();}reportTabInfo();refreshMessageUnread?.(true);const media=[...resumeMedia,...(window.__bsEarlyPaused||[])].filter(m=>m.isConnected);resumeMedia=[];window.__bsEarlyPaused=[];for(const m of new Set(media))m.play?.().catch(()=>{});}
 function tabHidden(){closeCommentImageMenu?.();if(swipe){swipe.tabAway=true;swipeAway();}resumeMedia=[...document.querySelectorAll('video,audio')].filter(m=>m!==nativePipVideo&&!m.paused&&!m.ended);for(const m of resumeMedia)m.pause();closeSearchPanel?.();favoritesController?.close();hideMessageMenu?.(true);}
 window.addEventListener('load',()=>{reportTabInfo();const title=document.querySelector('title');if(title)new MutationObserver(reportTabInfo).observe(title,{childList:true,characterData:true,subtree:true});},{once:true});
-function prepareShell(){if(root||!document.documentElement)return;applyUiScale();style=document.createElement('style');style.id='bili-space-style';style.textContent=pageCss;document.documentElement.append(style);applyPageFlags();mountShell();applyHeaderPreferences();const dark=PREFS.theme==='dark'||(PREFS.theme==='system'&&mediaTheme.matches);root.dataset.theme=dark?'dark':'light';document.documentElement.dataset.bsTheme=dark?'dark':'light';root.style.setProperty('--accent',PREFS.accent);if(pageKind()==='search')setLoading(true);startPagePending();surfaceRevealed();}
+// macOS 那种连续圆角：转角是超椭圆，弧线从更远处开始弯，比一段圆弧顺。同样的半径下超椭圆会显得方，所以半径放大 1.5 倍
+// 再配 superellipse(1.5)（测试窗口里对过几组，这组最像 macOS 的窗口角）。只改我们自己的样式表：像素圆角才改，
+// 百分比（头像这类正圆）和 100 像素以上（胶囊形）保持正圆；B 站自己的样式、评论树的拐弯线不动。
+const MAC_CORNER_SCALE=1.5,MAC_CORNER_SHAPE='superellipse(1.5)',macCornerSheets=new WeakSet();
+const MAC_CORNER_LONGHANDS=['border-top-left-radius','border-top-right-radius','border-bottom-right-radius','border-bottom-left-radius'];
+function macCornerRules(rules){for(const r of rules){if(r.cssRules)macCornerRules(r.cssRules);const st=r.style;if(!st||st.getPropertyValue('corner-shape'))continue;let changed=false;
+  for(const k of MAC_CORNER_LONGHANDS){const v=st.getPropertyValue(k).trim();if(!v)continue;const parts=v.split(/\s+/);
+    if(!parts.every(x=>/^\d+(\.\d+)?px$/.test(x)&&parseFloat(x)<100))continue;
+    st.setProperty(k,parts.map(x=>+(parseFloat(x)*MAC_CORNER_SCALE).toFixed(2)+'px').join(' '),st.getPropertyPriority(k));changed=true;}
+  if(changed)st.setProperty('corner-shape',MAC_CORNER_SHAPE);}}
+function macCornerSheet(sheet){if(!sheet||macCornerSheets.has(sheet))return;macCornerSheets.add(sheet);try{macCornerRules(sheet.cssRules);}catch{}}
+function sweepMacCorners(){if(!macCornersSupported())return;
+  for(const el of document.querySelectorAll('style[id^="bs-"],style#bili-space-style'))macCornerSheet(el.sheet);
+  if(shadow){for(const el of shadow.querySelectorAll('style'))macCornerSheet(el.sheet);for(const sh of shadow.adoptedStyleSheets||[])macCornerSheet(sh);}}
+let macCornerQueued=false;
+const macCornersSupported=()=>typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&CSS.supports('corner-shape',MAC_CORNER_SHAPE);
+function installMacCorners(){if(!macCornersSupported())return;sweepMacCorners();
+  // 后来插进来或者整段换掉的样式（菜单、弹窗、设置页）：下一帧再过一遍，处理过的样式表不会重复放大
+  const queue=()=>{if(macCornerQueued)return;macCornerQueued=true;requestAnimationFrame(()=>{macCornerQueued=false;sweepMacCorners();});};
+  const watch=node=>node&&new MutationObserver(queue).observe(node,{childList:true,subtree:true,characterData:true});
+  watch(document.head||document.documentElement);if(shadow)watch(shadow);if(document.documentElement!==document.head)new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.localName==='style')))queue();}).observe(document.documentElement,{childList:true});}
+function prepareShell(){if(root||!document.documentElement)return;applyUiScale();style=document.createElement('style');style.id='bili-space-style';style.textContent=pageCss;document.documentElement.append(style);applyPageFlags();mountShell();applyHeaderPreferences();const dark=PREFS.theme==='dark'||(PREFS.theme==='system'&&mediaTheme.matches);root.dataset.theme=dark?'dark':'light';document.documentElement.dataset.bsTheme=dark?'dark':'light';root.style.setProperty('--accent',PREFS.accent);if(pageKind()==='search')setLoading(true);startPagePending();surfaceRevealed();installMacCorners();}
 function boot(){
   prepareShell();native('app-visibility');installMobile();installTV();installFloatingChannels();installHomePrewarm();installVideoLinkFit();installForeignLayerWatch();installCornerReveal();installFullscreenTopBar();installPlayerInteractions();
   if(PAGE_VIEW)installCommentImageMenu(document);

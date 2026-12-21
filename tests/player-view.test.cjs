@@ -380,7 +380,7 @@ test('the enhancer waits for the start of playback and compiles its pipelines as
   env.flushIdle();await later();
   assert.equal(gpu.adapters,1);
   assert.equal(gpu.sync,0);
-  assert.equal(gpu.async,2); // 补帧：显示 + 拷贝到纹理池（AI 补帧用），不再编译光流的两个管线
+  assert.equal(gpu.async,4); // 补帧：显示、拷贝到纹理池（AI 补帧用）、光流的粗搜和细搜
 });
 
 test('the native video stays on screen until a confirmed frame is drawn on the canvas',async t=>{
@@ -388,7 +388,7 @@ test('the native video stays on screen until a confirmed frame is drawn on the c
   const gpu=installGpu(w),video=env.video();
   video.style.opacity='0.9';
   await startEnhancer(env);
-  assert.equal(gpu.async,2);
+  assert.equal(gpu.async,4);
   assert.equal(canvas(env).style.visibility,'hidden');
   assert.equal(video.style.opacity,'0.9');
   gpu.hold=true;
@@ -498,9 +498,9 @@ test('a frame-generation cap above the refresh rate shows a source at the refres
   await later(250);
   frame(30);frame(30+1/60);frame(30+2/60);
   assert.equal(w.BiliSpace.enhancer().interpolating,false);
-  // 补帧只用 AI（RIFE）：这里没有 AI 模型，24 帧的片源也不再用光流补，原样显示每一张
+  // 这里没有 AI 模型：24 帧的片源用光流补（AI 没加载好、选了「光流」、或者算不过来时都用光流）
   frame(30+2/60+1/24);
-  assert.equal(w.BiliSpace.enhancer().interpolating,false);
+  assert.equal(w.BiliSpace.enhancer().interpolating,true);
 });
 
 test('frame generation takes the player\'s new clock after a pause, a stall or a speed change',async t=>{

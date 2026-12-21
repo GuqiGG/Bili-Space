@@ -10,6 +10,7 @@ struct Tab{ICoreWebView2Controller* controller{};ICoreWebView2* view{};Tab* open
     bool prewarmReady=false;
 };
 std::vector<Tab*> tabs;Tab* homeTab{};Tab* activeTab{};unsigned long long tabClock=0;bool viewScopeActive=true;
+Tab* homeReturnTab{};std::wstring homeReturnUrl; // 从哪个视频点进首页标签里的站内页面（后退时回去）
 constexpr size_t maxVideoTabs=9;
 void fit();void applyZoom();extern double zoomApplied;std::string script();void wireView(ICoreWebView2Controller*,ICoreWebView2*,ICoreWebView2Environment*,bool pageCache);
 void dockSync();void dockLayout();
@@ -135,7 +136,7 @@ void clearNativePip(Tab* t,bool pauseBackground){
 void closeNativePipForTray(){
     for(auto t:tabs)if(t!=activeTab&&t->nativePip&&t->view)t->view->ExecuteScript(L"window.BiliSpace?.pauseForTray?.()",nullptr);
 }
-void closeTab(Tab* t){
+void closeTab(Tab* t){if(t==homeReturnTab){homeReturnTab=nullptr;homeReturnUrl.clear();}
     if(!t||!t->video||t->closed)return;t->closed=true;
     // Closing the visible video returns to the video watched before it; home only when no other video is open.
     if(t==activeTab){Tab* next=nullptr;for(auto o:videoTabs())if(o!=t&&o->controller&&(!next||o->used>next->used))next=o;activateTab(next?next:homeTab);}
@@ -434,7 +435,16 @@ bool sameHistoryPage(const std::wstring& a,const std::wstring& b){
 }
 // Back and forward skip history entries of the same page: Bilibili adds a /zh-Hans copy of the page it opens, and a
 // plain GoBack lands on the original address, which forwards to the copy again and the button seems to do nothing.
+void toggleFull(bool on);
+// 视频页里点出去的站内页面（评论区的装扮、UP 主主页……）放在首页标签里打开。在这个页面上后退，回到点出来的那个视频，
+// 而不是首页自己上一页。首页之后又去了别的页面，就照常后退。
+bool returnToVideo(ICoreWebView2* view){
+    Tab* back=homeReturnTab;homeReturnTab=nullptr;const auto url=homeReturnUrl;homeReturnUrl.clear();
+    if(!back||!homeTab||view!=homeTab->view||back->closed||std::find(tabs.begin(),tabs.end(),back)==tabs.end())return false;
+    if(!samePage(currentSource(homeTab),url))return false;
+    activateTab(back);return true;}
 void historyStep(ICoreWebView2* view,int direction){
+    if(direction<0&&returnToVideo(view))return;
     if(!view)return;view->AddRef();
     auto done=callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler,HRESULT,LPCWSTR>([view,direction](HRESULT hr,LPCWSTR result){
         int steps=0;std::wstring target;
@@ -452,7 +462,9 @@ void historyStep(ICoreWebView2* view,int direction){
         // A video tab starts with no page of its own to go back to (it was opened from home or from another video):
         // back then returns to the tab it came from instead of doing nothing or jumping to home.
         else if(direction<0){Tab* t=tabForView(view);if(t&&t->video&&!t->closed){Tab* to=t->opener;
-            if(!to||to->closed||std::find(tabs.begin(),tabs.end(),to)==tabs.end())to=homeTab;if(to&&to!=t)activateTab(to);}}
+            if(!to||to->closed||std::find(tabs.begin(),tabs.end(),to)==tabs.end())to=homeTab;
+            // 全屏时按侧键返回：先退出全屏再换页，跟「关闭视频」一样。不退的话回到首页还是全屏状态，顶栏、侧栏都藏着，快捷键也被全屏拦下
+            if(to&&to!=t){if(full)toggleFull(false);activateTab(to);}}}
         view->Release();return S_OK;});
     if(FAILED(view->CallDevToolsProtocolMethod(L"Page.getNavigationHistory",L"{}",done))){view->Release();if(direction<0)view->GoBack();else view->GoForward();}
     done->Release();
@@ -484,7 +496,7 @@ bool routeTabNavigation(ICoreWebView2* sender,const std::wstring& requested){
         // 首页预加载已打开同一分 P 时，直接显示。
         if(!prewarmedFor(uri,key))sender->ExecuteScript(wide("window.BiliSpace?.beginVideoLoading?.("+json(utf8(uri)).dump()+")").c_str(),nullptr);openVideoTab(uri,key,from);return true;
     }
-    if(from->video&&homeDestination(uri)){cancelNavigationFeedback(sender);if(!samePage(uri,currentSource(homeTab)))homeTab->view->Navigate(uri.c_str());activateTab(homeTab);return true;}
+    if(from->video&&homeDestination(uri)){cancelNavigationFeedback(sender);if(!samePage(uri,currentSource(homeTab)))homeTab->view->Navigate(uri.c_str());homeReturnTab=from;homeReturnUrl=uri;activateTab(homeTab);return true;}
     return false;
 }
 void chromeStep(int direction);
