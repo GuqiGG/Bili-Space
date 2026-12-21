@@ -187,7 +187,7 @@ class App(Gtk.Application):
         self.js('window.BiliSpace?.surfaceRevealed?.();window.BiliSpace?.setLoading(false)')
         if self.window.is_active():self.clipboard_focus()
         if self.testing:
-            code="(()=>{const s=document.querySelector('#bili-space-root')?.shadowRoot;return window.__biliCachedScriptLoaded&&getComputedStyle(document.documentElement).getPropertyValue('--bili-cached-style-loaded').trim()==='yes'&&location.origin==='https://www.bilibili.com'&&!!window.BiliSpace&&!!s?.querySelector('.account-switch')&&s.querySelector('.lights').hidden&&!s.querySelector('.window-actions').hidden})()"
+            code="(()=>{const s=document.querySelector('#bili-space-root')?.shadowRoot;return window.__biliCachedScriptLoaded&&getComputedStyle(document.documentElement).getPropertyValue('--bili-cached-style-loaded').trim()==='yes'&&location.origin==='https://www.bilibili.com'&&!!window.BiliSpace&&!!s?.querySelector('.account-switch')&&!s.querySelector('.lights').hidden&&getComputedStyle(s.querySelector('.lights')).display!=='none'&&s.querySelector('.window-actions').hidden})()"
             def complete(view,result,*_):
                 try:ok=view.run_javascript_finish(result).get_js_value().to_boolean()
                 except GLib.Error:ok=False
