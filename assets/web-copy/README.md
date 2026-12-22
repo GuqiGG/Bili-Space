@@ -7,3 +7,5 @@ These are unmodified HTTP response bodies captured from public Bilibili pages an
 Bundled guest HTML is retained as source provenance. It is not substituted for an authenticated user's first visit. The native hosts cache that user's actual official HTML in the private account/browser profile for up to 24 hours. API responses, account cookies and video streams are not included here. Unknown or updated resources continue to load from the official network.
 
 On macOS, cached scripts and styles use supported data URLs because WKWebView blocks HTTPS pages from loading active resources over the custom app scheme. CSS portable variants resolve relative URLs to their original CDN. Script delivery retains the original `import.meta.url` and `document.currentScript.src` source URL so lazy asset resolution continues to work. Original response files remain unchanged.
+
+Page bundles with a content hash in their name (home, dynamic, space, search, messages, history, sign-in) are no longer kept: the site replaces them every few weeks and the old address is never requested again. Only stable addresses remain.

@@ -8,22 +8,6 @@
       "bytes": 133877,
       "type": "Document"
     },
-    "https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4d416e23.css": {
-      "file": "s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4d416e23.css",
-      "mime": "text/css",
-      "sha256": "4d416e23b775f6de703d334c94b74a9f1d7e9be8869733b0408dd324bcf1a05f",
-      "bytes": 386983,
-      "type": "Stylesheet",
-      "webkitFile": "s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4d416e23.css.webkit.css",
-      "portableFile": "s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4d416e23.css.portable.css"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-84fb5632.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-84fb5632.js",
-      "mime": "application/javascript",
-      "sha256": "271ecaca131b61e909601b56c5a652ec8014ad0409bfefb863b832a2c14c0465",
-      "bytes": 1669609,
-      "type": "Script"
-    },
     "https://s1.hdslb.com/bfs/seed/jinkela/short/bmg/register/fallback.js": {
       "file": "s1.hdslb.com/bfs/seed/jinkela/short/bmg/register/fallback.js",
       "mime": "application/javascript",
@@ -409,20 +393,6 @@
       "bytes": 121497,
       "type": "Script"
     },
-    "https://s1.hdslb.com/bfs/seed/log/report/950.3cf17.function.chunk.js": {
-      "file": "s1.hdslb.com/bfs/seed/log/report/950.3cf17.function.chunk.js",
-      "mime": "application/javascript",
-      "sha256": "8fe5dea69808a05d0dac759c481719e9175e2b0e22d56fc22bc2cb4468839cb9",
-      "bytes": 986,
-      "type": "Script"
-    },
-    "https://s1.hdslb.com/bfs/seed/log/report/86.e192d.function.chunk.js": {
-      "file": "s1.hdslb.com/bfs/seed/log/report/86.e192d.function.chunk.js",
-      "mime": "application/javascript",
-      "sha256": "c792949d1f22971dc43c0530064016bb148fd7769c5716734bf11e40a791d581",
-      "bytes": 3219,
-      "type": "Script"
-    },
     "https://s1.hdslb.com/bfs/seed/jinkela/short/minntaki-wasm-sdk/bili-sc-sdk.umd.js": {
       "file": "s1.hdslb.com/bfs/seed/jinkela/short/minntaki-wasm-sdk/bili-sc-sdk.umd.js",
       "mime": "application/javascript",
@@ -443,22 +413,6 @@
       "sha256": "39f116023c640357e767b6ba5b0ebb3786c457bcc1e5671e9b2b90db58bee829",
       "bytes": 1839424,
       "type": "Script"
-    },
-    "https://s1.hdslb.com/bfs/static/2233-monorepo/dyn-home/static/js/index.ae117a6a.js": {
-      "file": "s1.hdslb.com/bfs/static/2233-monorepo/dyn-home/static/js/index.ae117a6a.js",
-      "mime": "application/javascript",
-      "sha256": "46e00a6cfd7794356ac95e819469fe1fb3ed71034138e83ab956cedad453ed59",
-      "bytes": 3042295,
-      "type": "Script"
-    },
-    "https://s1.hdslb.com/bfs/static/2233-monorepo/dyn-home/static/css/index.d1676860.css": {
-      "file": "s1.hdslb.com/bfs/static/2233-monorepo/dyn-home/static/css/index.d1676860.css",
-      "mime": "text/css",
-      "sha256": "0343de4f8d91ba450d887d6a06845723fdfe644245743b08ea09add13eee7fba",
-      "bytes": 514324,
-      "type": "Stylesheet",
-      "webkitFile": "s1.hdslb.com/bfs/static/2233-monorepo/dyn-home/static/css/index.d1676860.css.webkit.css",
-      "portableFile": "s1.hdslb.com/bfs/static/2233-monorepo/dyn-home/static/css/index.d1676860.css.portable.css"
     },
     "https://s1.hdslb.com/bfs/static/jinkela/long/font/medium.css": {
       "file": "s1.hdslb.com/bfs/static/jinkela/long/font/medium.css",
@@ -549,13 +503,6 @@
       "webkitFile": "s1.hdslb.com/bfs/svg-next/font/2025-02-18/historyrecord-bw7nfmj9eo.css.webkit.css",
       "portableFile": "s1.hdslb.com/bfs/svg-next/font/2025-02-18/historyrecord-bw7nfmj9eo.css.portable.css"
     },
-    "https://s1.hdslb.com/bfs/static/shanks/history-record/assets/index-d270e984.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/history-record/assets/index-d270e984.js",
-      "mime": "application/javascript",
-      "sha256": "32cd7298b007b92f5610afa121bb87d330df2b9e59994cc8f44127b1b296cd91",
-      "bytes": 725044,
-      "type": "Script"
-    },
     "https://s1.hdslb.com/bfs/static/shanks/history-record/assets/index-eb133f4e.css": {
       "file": "s1.hdslb.com/bfs/static/shanks/history-record/assets/index-eb133f4e.css",
       "mime": "text/css",
@@ -571,34 +518,6 @@
       "sha256": "671bc9db6aa6a1e65dd65d56ac053a3c0cff3400b2918ad4c26d23facf196e30",
       "bytes": 241793,
       "type": "Script"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/polyfills-legacy-8a67a3a6.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/laputa-home/assets/polyfills-legacy-8a67a3a6.js",
-      "mime": "application/javascript",
-      "type": "Script",
-      "bytes": 113677,
-      "sha256": "f36e8bc5bd147b7d757ec8a95f531811f6edaec4ff08e5e4d19b151ac147b404"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-legacy-d8ee4d4b.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-legacy-d8ee4d4b.js",
-      "mime": "application/javascript",
-      "type": "Script",
-      "bytes": 1993667,
-      "sha256": "4e11377fea76d469a05aedb5d254265e3c957bf5d7e4798b3bce30b9ca92257b"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/history-record/assets/index-legacy-5c0726dd.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/history-record/assets/index-legacy-5c0726dd.js",
-      "mime": "application/javascript",
-      "type": "Script",
-      "bytes": 807990,
-      "sha256": "3523e2dd83b9d81c267382b2a35e91b5722d447f5b5a27f4df4a607ca4e22d7e"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/history-record/assets/polyfills-legacy-03f3a79e.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/history-record/assets/polyfills-legacy-03f3a79e.js",
-      "mime": "application/javascript",
-      "type": "Script",
-      "bytes": 96029,
-      "sha256": "267b3670871860153f381f88025d16eefa38807ab42a5c943dae4d8a4689bbaa"
     },
     "https://space.bilibili.com/zh-Hans/2": {
       "file": "space.bilibili.com/zh-Hans/2/index.html",
@@ -622,22 +541,6 @@
       "type": "Stylesheet",
       "portableFile": "s1.hdslb.com/bfs/svg-next/font/2025-10-27/freshspace-zpjpp3aqht.css.portable.css",
       "webkitFile": "s1.hdslb.com/bfs/svg-next/font/2025-10-27/freshspace-zpjpp3aqht.css.webkit.css"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/fresh-space/assets/index-c5b07bd7.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/fresh-space/assets/index-c5b07bd7.js",
-      "mime": "application/javascript",
-      "sha256": "2953307ae459bf065e4cb1b8fe16f04950a08c3e0ca279afd7ebb76beef057a4",
-      "bytes": 1935628,
-      "type": "Script"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/fresh-space/assets/index-7f7ca3ba.css": {
-      "file": "s1.hdslb.com/bfs/static/shanks/fresh-space/assets/index-7f7ca3ba.css",
-      "mime": "text/css",
-      "sha256": "7f7ca3ba62931848035c20309494feebba63287f24de98a4d32360e30494c024",
-      "bytes": 227526,
-      "type": "Stylesheet",
-      "portableFile": "s1.hdslb.com/bfs/static/shanks/fresh-space/assets/index-7f7ca3ba.css.portable.css",
-      "webkitFile": "s1.hdslb.com/bfs/static/shanks/fresh-space/assets/index-7f7ca3ba.css.webkit.css"
     },
     "https://s1.hdslb.com/bfs/seed/jinkela/short/auto-append-spmid.js": {
       "file": "s1.hdslb.com/bfs/seed/jinkela/short/auto-append-spmid.js",
@@ -680,13 +583,6 @@
       "bytes": 20208,
       "type": "Font"
     },
-    "https://s1.hdslb.com/bfs/static/2233-monorepo/passport/static/js/index.dffca18c.js": {
-      "file": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/js/index.dffca18c.js",
-      "mime": "application/javascript",
-      "sha256": "d0c2ac49628c729c0561050e1ebcc4272b84d50b54fa54f963c92d3036f8ae36",
-      "bytes": 1136120,
-      "type": "Script"
-    },
     "https://s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/index.0a8f35ed.css": {
       "file": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/index.0a8f35ed.css",
       "mime": "text/css",
@@ -696,51 +592,12 @@
       "portableFile": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/index.0a8f35ed.css.portable.css",
       "webkitFile": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/index.0a8f35ed.css.webkit.css"
     },
-    "https://s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/async/942.2bae398d.css": {
-      "file": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/async/942.2bae398d.css",
-      "mime": "text/css",
-      "sha256": "46dfe016c3685a0ab1d2b9ddf7eab33b5fd7dc1fcf89c5c90b661d7bf7fb3631",
-      "bytes": 20194,
-      "type": "Stylesheet",
-      "portableFile": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/async/942.2bae398d.css.portable.css",
-      "webkitFile": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/css/async/942.2bae398d.css.webkit.css"
-    },
-    "https://s1.hdslb.com/bfs/static/2233-monorepo/passport/static/js/async/942.4a120455.js": {
-      "file": "s1.hdslb.com/bfs/static/2233-monorepo/passport/static/js/async/942.4a120455.js",
-      "mime": "application/javascript",
-      "sha256": "6ef5ec9a9211bba98f01b87fc73c87cf30dc6b95393cba97db21768cc1d2dd97",
-      "bytes": 250260,
-      "type": "Script"
-    },
-    "https://s1.hdslb.com/bfs/static/fingerprint/shm/lib/du_web_sdk_2.1.2.js": {
-      "file": "s1.hdslb.com/bfs/static/fingerprint/shm/lib/du_web_sdk_2.1.2.js",
-      "mime": "application/javascript",
-      "sha256": "a2a10d8601180effdea5a46f8d2b4faabfa2f126deb069870eba8d08a0e6e7ad",
-      "bytes": 158517,
-      "type": "Script"
-    },
     "https://search.bilibili.com/zh-Hans/all?keyword=bilibili": {
       "file": "search.bilibili.com/zh-Hans/all/index.html.__a98342977ed6",
       "mime": "text/html",
       "sha256": "d786391b0b20702fa82e7d23d148ae8ebaec23ffc6a50fc49747bb1a56664d7f",
       "bytes": 300112,
       "type": "Document"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/laputa-search/assets/index-7b4c9b2c.css": {
-      "file": "s1.hdslb.com/bfs/static/shanks/laputa-search/assets/index-7b4c9b2c.css",
-      "mime": "text/css",
-      "sha256": "7b4c9b2c668aa148206216347a56144c3c515b2ac42d7b086b1cef7a1644ea77",
-      "bytes": 222145,
-      "type": "Stylesheet",
-      "portableFile": "s1.hdslb.com/bfs/static/shanks/laputa-search/assets/index-7b4c9b2c.css.portable.css",
-      "webkitFile": "s1.hdslb.com/bfs/static/shanks/laputa-search/assets/index-7b4c9b2c.css.webkit.css"
-    },
-    "https://s1.hdslb.com/bfs/static/shanks/laputa-search/assets/index-ac4b081b.js": {
-      "file": "s1.hdslb.com/bfs/static/shanks/laputa-search/assets/index-ac4b081b.js",
-      "mime": "application/javascript",
-      "sha256": "3a9750dd5d199de2ee78552f9e053ad7691a266fc00818959fa88ba2d4e8ecb3",
-      "bytes": 1571120,
-      "type": "Script"
     },
     "https://s1.hdslb.com/bfs/svg-next/font/2024-08-21/BDC-erj847ivanq.css": {
       "file": "s1.hdslb.com/bfs/svg-next/font/2024-08-21/BDC-erj847ivanq.css",
@@ -751,27 +608,11 @@
       "portableFile": "s1.hdslb.com/bfs/svg-next/font/2024-08-21/BDC-erj847ivanq.css.portable.css",
       "webkitFile": "s1.hdslb.com/bfs/svg-next/font/2024-08-21/BDC-erj847ivanq.css.webkit.css"
     },
-    "https://s1.hdslb.com/bfs/static/2233-monorepo/message-pc/static/css/index.bbda9289.css": {
-      "file": "s1.hdslb.com/bfs/static/2233-monorepo/message-pc/static/css/index.bbda9289.css",
-      "mime": "text/css",
-      "sha256": "825320c53eb2162eb033488d391989bad8e345774c7fd8ab492fea7cdf7b94c1",
-      "bytes": 141779,
-      "type": "Stylesheet",
-      "portableFile": "s1.hdslb.com/bfs/static/2233-monorepo/message-pc/static/css/index.bbda9289.css.portable.css",
-      "webkitFile": "s1.hdslb.com/bfs/static/2233-monorepo/message-pc/static/css/index.bbda9289.css.webkit.css"
-    },
     "https://s1.hdslb.com/bfs/seed/jinkela/short/unios/web.min.js": {
       "file": "s1.hdslb.com/bfs/seed/jinkela/short/unios/web.min.js",
       "mime": "application/javascript",
       "sha256": "341d107d671b1770d96c77f1fd94050ceb5f02efdedb32a4874a646c1f425974",
       "bytes": 86251,
-      "type": "Script"
-    },
-    "https://s1.hdslb.com/bfs/static/2233-monorepo/message-pc/static/js/index.f9c057f6.js": {
-      "file": "s1.hdslb.com/bfs/static/2233-monorepo/message-pc/static/js/index.f9c057f6.js",
-      "mime": "application/javascript",
-      "sha256": "7f485400ea2ed4e24b01c0f172c60d53ca2f8ca5dd3c48d1f027b8d1b29b6645",
-      "bytes": 1639473,
       "type": "Script"
     }
   },

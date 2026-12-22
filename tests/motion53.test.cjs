@@ -27,7 +27,8 @@ test('native hosts keep the previous header route and only cache private space a
  assert.match(cpp,/\{"route",headerRoute\}/);assert.match(mac,/@"route":self\.headerRoute/);assert.match(linux,/'route':self\.header_route/);
  assert.match(shell,/bool spacePage/);assert.doesNotMatch(shell,/search\.bilibili\.com/);
  const manifest=JSON.parse(fs.readFileSync('assets/web-copy/manifest.json','utf8'));
- for(const bundle of ['fresh-space','message-pc','laputa-search'])assert(Object.keys(manifest.resources).some(u=>u.includes(bundle)),bundle);
+ // 只留地址固定、还会命中的（顶栏、字体、公共脚本）；各页面带哈希的主脚本换版本后就再也不会命中，不再打包
+ for(const bundle of ['laputa-header/bili-header','HarmonyOS_Regular','bili-theme'])assert(Object.keys(manifest.resources).some(u=>u.includes(bundle)),bundle);
 });
 
 test('pages open from the local copy for 30 days and are refetched quietly after each visit',()=>{

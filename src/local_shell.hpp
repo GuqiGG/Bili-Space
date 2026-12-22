@@ -50,12 +50,26 @@ bool unwanted(const std::string& uri){
  const auto slash=uri.find('/',8);if(slash==std::string::npos)return false;const auto host=uri.substr(8,slash-8);
  if(host=="data.bilibili.com")return true;
  if(host=="cm.bilibili.com")return config.value("hideAds",true);
+ // 官方顶栏里看不见的消息同步框架；客户端有自己的消息角标，不靠它
+ if(host=="message.bilibili.com")return uri.compare(slash,22,"/pages/nav/header_sync")==0;
  if(host!="s1.hdslb.com")return false;
+ // 繁简转换和海外文案（约 400 KB）：界面是简体中文时用不上，没有别的脚本依赖它
+ if(uri.compare(slash,29,"/bfs/seed/overseas-transform/")==0){const auto language=config.value("language",std::string{});return language.empty()||language=="zh-CN";}
+ // 笔记编辑器 bilinote 不拦：页面加载失败后不会好好重试，「记笔记」会打不开（试过按需放行，面板不弹出）
  for(const char* path:{"/bfs/seed/log/report/","/bfs/cm/cm-sdk/","/bfs/seed/jinkela/short/watchlater-pip/","/bfs/seed/jinkela/short/leader-election/"})if(uri.compare(slash,strlen(path),path)==0)return true;
  return false;
 }
+// 性能监控脚本 b-mirror（错误、白屏、接口耗时的采集和上报，每个页面都装）：播放页和评论区会直接调用它的方法，拦掉会报错，
+// 所以换成空壳：方法都在，什么也不做。
+bool quietMirror(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env,const std::string& uri){
+ if(!config.value("slimPages",true)||uri.rfind("https://s1.hdslb.com/bfs/seed/jinkela/short/b-mirror/biliMirror.umd",0)!=0)return false;
+ static const std::string shell="(()=>{const none=()=>{},api=new Proxy({},{get:(t,k)=>k in t?t[k]:typeof k==='string'&&k!=='then'?none:undefined});api.default=api;api.createInstance=api.getInstance=()=>api;api.getAllInstances=()=>[];api.canBatchTechReport=()=>false;window.__MIRROR_REPORT__=window.biliMirror=api;})();";
+ IStream* stream{};if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&stream)))return false;ULONG written{};stream->Write(shell.data(),ULONG(shell.size()),&written);LARGE_INTEGER zero{};stream->Seek(zero,STREAM_SEEK_SET,nullptr);
+ ICoreWebView2WebResourceResponse* response{};const auto hr=env->CreateWebResourceResponse(stream,200,L"OK",L"Content-Type: text/javascript; charset=utf-8\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache\r\n",&response);stream->Release();
+ if(FAILED(hr)||!response)return false;args->put_Response(response);response->Release();return true;
+}
 bool refuse(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env){
- ICoreWebView2WebResourceRequest* request{};args->get_Request(&request);if(!request)return false;LPWSTR raw{};request->get_Uri(&raw);const std::string uri=raw?utf8(raw):"";CoTaskMemFree(raw);request->Release();if(!unwanted(uri))return false;
+ ICoreWebView2WebResourceRequest* request{};args->get_Request(&request);if(!request)return false;LPWSTR raw{};request->get_Uri(&raw);const std::string uri=raw?utf8(raw):"";CoTaskMemFree(raw);request->Release();if(quietMirror(args,env,uri))return true;if(!unwanted(uri))return false;
  ICoreWebView2WebResourceResponse* response{};if(FAILED(env->CreateWebResourceResponse(nullptr,403,L"Not needed",L"Access-Control-Allow-Origin: *\r\nCache-Control: no-store",&response))||!response)return false;args->put_Response(response);response->Release();return true;
 }
 void handle(ICoreWebView2WebResourceRequestedEventArgs* args,ICoreWebView2Environment* env){

@@ -223,3 +223,60 @@ test('Linux (frameless window) shows the traffic lights and they send the window
     assert.deepEqual(sent.filter(m=>m?.type==='window').map(m=>m.action),['close','minimize','maximize']);
   }finally{a.close();}
 });
+
+test('window frame: rounded transparent corners on Windows 11, square when maximized, full or snapped; header fullscreen acts on the page',()=>{
+  const fs=require('fs'),read=p=>fs.readFileSync(p,'utf8').replace(/\r\n/g,'\n'),frame=read('src/window_frame.hpp'),main=read('src/main.cpp'),start=read('src/home_start.hpp'),chrome=read('src/chrome56.hpp');
+  assert.match(frame,/dwBuildNumber>=22000/);assert.match(frame,/if\(!on\|\|full\|\|IsZoomed\(hwnd\)\|\|w<=0\|\|h<=0\)return 0;/);assert.match(frame,/if\(arranged&&arranged\(hwnd\)\)return 0;/);
+  assert.match(frame,/const MARGINS top\{0,0,1,0\};DwmExtendFrameIntoClientArea/,'去掉圆角旁边露出来的系统细线');
+  assert.match(main,/case WM_ERASEBKGND:frame::fill\(/);assert.match(main,/WM_WINDOWPOSCHANGED:frame::update\(hwnd\);/);
+  // 窗口底面是透明的：普通 GDI 画的东西都要补成不透明
+  assert.match(main,/frame::seal\(canvas,frame::radius\(/);assert.match(start,/frame::seal\(canvas,frame::radius\(/);
+  assert.match(chrome,/action=="fullscreen"\|\|action=="pip"\|\|action=="close-video"\)\)\{ViewScope scope\(activeTab->view\);receive\(args\);return;\}/);
+});
+
+test('slim pages: reports are swallowed inside the page, everything else passes through',async()=>{
+  const fs=require('fs'),vm=require('node:vm'),js=fs.readFileSync('assets/bridge.js','utf8').replace(/\r\n/g,'\n'),source=js.slice(0,js.indexOf('// HDR：'));
+  const run=(slim,hideAds=true)=>{const sent=[];class XHR extends EventTarget{open(m,u){this.u=u;}setRequestHeader(){}send(){sent.push('xhr '+this.u);}}class Navigator{sendBeacon(u){sent.push('beacon '+u);return true;}}
+    const w={Navigator,XMLHttpRequest:XHR,fetch:async u=>{sent.push('fetch '+(u.url||u));return 'real';}};
+    vm.runInNewContext(source,{window:w,INITIAL:{slimPages:slim,hideAds},RUNTIME:{platform:'windows'},Response,Event,WeakSet,Promise,Object,String,setTimeout});return {w,sent,XHR,nav:new Navigator()};};
+  const a=run(true);
+  assert.equal(a.nav.sendBeacon('//data.bilibili.com/log/web?x'),true);
+  assert.equal((await a.w.fetch('https://data.bilibili.com/v2/log/web')).status,200);
+  assert.equal((await a.w.fetch({url:'https://cm.bilibili.com/cm/api/fees/pc'})).status,200);
+  const x=new a.XHR(),events=[];for(const t of ['readystatechange','load','loadend'])x.addEventListener(t,()=>events.push(t));x.open('POST','https://data.bilibili.com/log/web');x.setRequestHeader('a','b');x.send('{}');await new Promise(r=>setTimeout(r,5));
+  assert.deepEqual(events,['readystatechange','load','loadend']);assert.equal(x.status,200);assert.deepEqual(a.sent,[]);
+  // 播放进度、别的接口和「长得像」的地址照常发
+  assert.equal(await a.w.fetch('https://api.bilibili.com/x/click-interface/web/heartbeat'),'real');await a.w.fetch('https://evil.test/?u=https://data.bilibili.com/');a.nav.sendBeacon('https://api.bilibili.com/x');const y=new a.XHR();y.open('GET','https://api.bilibili.com/y');y.send();
+  assert.equal(a.sent.length,4);
+  const ads=run(true,false);assert.equal(await ads.w.fetch('https://cm.bilibili.com/x'),'real');
+  const off=run(false);await off.w.fetch('https://data.bilibili.com/v2/log/web');assert.equal(off.sent.length,1);
+});
+
+test('slim pages: the monitoring script is an empty shell whose methods exist; captcha, login and notes are never refused',()=>{
+  const fs=require('fs'),vm=require('node:vm'),shell=fs.readFileSync('src/local_shell.hpp','utf8');
+  const code=shell.match(/static const std::string shell="([^"]+)";/)[1],window={};vm.runInNewContext(code,{window,Proxy});
+  for(const o of [window.biliMirror,window.__MIRROR_REPORT__]){o.customReportPb({});o.techReportPb('a');o.getInstance().anything();assert.equal(o.then,undefined);}
+  const body=shell.slice(shell.indexOf('bool unwanted('),shell.indexOf('bool quietMirror('));
+  assert.match(body,/"\/bfs\/seed\/overseas-transform\/"/);assert.match(body,/"\/pages\/nav\/header_sync"/);
+  for(const [text,n] of [['/pages/nav/header_sync',22],['/bfs/seed/overseas-transform/',29]]){assert.equal(text.length,n);assert(body.includes(`uri.compare(slash,${n},"${text}")`));}
+  const rules=body.replace(/\/\/.*$/gm,'');for(const keep of ['token-iframe','nc-loader','message-notify','reporter-pb','bilinote','du_web_sdk','bili-header'])assert(!rules.includes(keep),keep);
+});
+
+test('NVIDIA super resolution can be compared side by side, and turning ours off says the driver may still upscale',()=>{
+  const js=require('fs').readFileSync('assets/enhance.js','utf8').replace(/\r\n/g,'\n');
+  // 左半边是没经过驱动的画布，右半边露出视频本身；原视频的透明度不动
+  assert.match(js,/if\(g\.native\)g\.canvas\.style\.clipPath=`inset\(0 \$\{100-c\.pct\}% 0 0\)`;/);
+  assert.match(js,/if\(g\.native\)\{g\.stopped=true;g\.canvas\.remove\(\);syncViewActions\(\);return;\}/);
+  assert.match(js,/\('srMode' in patch\|\|'fiMode' in patch\)&&srCompare\?\.gpu\.native\)endSrCompare\(\);/);
+  assert.match(js,/NVIDIA App 里开着的话，显卡还是会放大视频/);assert.doesNotMatch(js,/客户端拿不到放大前后的两张画面，没法对比/);
+});
+
+test('nothing drawn over the video uses backdrop-filter (it takes the video away from the GPU driver, so NVIDIA super resolution stops)',()=>{
+  const js=require('fs').readFileSync('assets/enhance.js','utf8').replace(/\r\n/g,'\n');
+  const bar=js.slice(js.indexOf('function installFullscreenTopBar(){'),js.indexOf('function installImmersive(){'));
+  assert.doesNotMatch(bar,/backdrop-filter:/);assert.match(bar,/opacity:0;visibility:hidden;/);assert.match(bar,/#bs-fs-top\[data-on\]\{[^}]*visibility:visible/);
+  assert.doesNotMatch(js.match(/\n\.bs-sponsor-pill\{[^}]*\}/)[0],/backdrop-filter/);
+  assert.match(js,/html\[data-bs-frost=true\] :is\(\.bpx-player-container,#bilibili-player\) :is\(button,\.bs-player-tool\)\{backdrop-filter:none!important/);
+  // 网页全屏的播放器外层不能被当成「正在看大图」
+  assert.match(js,/&&!e\.querySelector\?\.\('\.bpx-player-container'\)&&\(e\.querySelector\?\.\('img,canvas'\)/);
+});

@@ -285,9 +285,7 @@ Rgba under(const Order& order,POINT point,Rgba page){
     return c;
 }
 void draw(HDC target,int w,int h){
-    HDC dc=CreateCompatibleDC(target);HBITMAP bitmap=dc?CreateCompatibleBitmap(target,w,h):nullptr;HGDIOBJ previous=nullptr;
-    if(dc&&bitmap)previous=SelectObject(dc,bitmap);
-    else{if(bitmap)DeleteObject(bitmap);if(dc)DeleteDC(dc);dc=target;bitmap=nullptr;}
+    frame::Dib canvas(target,w,h);const HDC dc=canvas?canvas.dc:target;
     const Rgba page=shown[1].page;
     {HBRUSH b=CreateSolidBrush(RGB(page.r,page.g,page.b));RECT all{0,0,w,h};FillRect(dc,&all,b);DeleteObject(b);}
     Order order;for(int p=0;p<2;++p){if(p==0&&headerFaded)continue;for(size_t i=0;i<shown[p].items.size();++i)order.push_back({p,i});}
@@ -312,7 +310,7 @@ void draw(HDC target,int w,int h){
         const HGDIOBJ old=SelectObject(dc,f);SetTextColor(dc,RGB(ink.r,ink.g,ink.b));
         ExtTextOutW(dc,it.tx,it.ty,0,nullptr,it.text.c_str(),UINT(it.text.size()),nullptr);SelectObject(dc,old);
     }
-    if(dc!=target){BitBlt(target,0,0,w,h,dc,0,0,SRCCOPY);SelectObject(dc,previous);DeleteObject(bitmap);DeleteDC(dc);}
+    if(canvas){frame::seal(canvas,frame::radius(windowHandle,w,h));BitBlt(target,0,0,w,h,dc,0,0,SRCCOPY);}
 }
 // WM_PAINT；返回 false 表示本地导航已经撤掉，窗口照常绘制
 bool paint(HWND hwnd){

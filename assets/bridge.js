@@ -1,3 +1,16 @@
+// 精简页面：B 站的埋点（data.bilibili.com）和广告采集在页面里就接住，当作已经发出去了。以前是放它去请求、再由客户端拒绝：
+// 视频页十几秒要组六十来个包，每个都绕到客户端的界面线程，页面收到失败还会当错误处理。
+if(typeof INITIAL!=='undefined'&&INITIAL?.slimPages===true&&typeof RUNTIME!=='undefined'&&RUNTIME.platform==='windows')(()=>{
+  const report=url=>{const u=String(url?.url??url??'');return /^(?:https?:)?\/\/data\.bilibili\.com\//i.test(u)||INITIAL.hideAds!==false&&/^(?:https?:)?\/\/cm\.bilibili\.com\//i.test(u);};
+  const nav=window.Navigator?.prototype,beacon=nav?.sendBeacon;if(beacon)nav.sendBeacon=function(url,...rest){return report(url)||beacon.call(this,url,...rest);};
+  const realFetch=window.fetch;if(typeof realFetch==='function'&&typeof Response==='function')window.fetch=function(input,...rest){return report(input)?Promise.resolve(new Response('{"code":0}',{status:200,headers:{'content-type':'application/json'}})):realFetch.call(this,input,...rest);};
+  const xhr=window.XMLHttpRequest?.prototype;if(!xhr)return;const open=xhr.open,send=xhr.send,header=xhr.setRequestHeader,quiet=new WeakSet();
+  xhr.open=function(method,url,...rest){if(report(url))quiet.add(this);else quiet.delete(this);return open.call(this,method,url,...rest);};
+  xhr.setRequestHeader=function(...a){if(!quiet.has(this))return header.apply(this,a);};
+  xhr.send=function(...a){if(!quiet.has(this))return send.apply(this,a);
+    const done={readyState:4,status:200,statusText:'OK',responseText:'{"code":0}',response:'{"code":0}'};for(const [k,value] of Object.entries(done))Object.defineProperty(this,k,{configurable:true,value});
+    setTimeout(()=>{for(const type of ['readystatechange','load','loadend'])this.dispatchEvent(new Event(type));},0);};
+})();
 // HDR：客户端的画面合成在一些 HDR 显示器上会把 HDR 视频显示得发白（浏览器里正常）。用户关掉「HDR 画质」时，告诉 B 站屏幕不支持 HDR，它就不给 HDR/杜比视界，放普通画质。
 if(typeof INITIAL!=='undefined'&&INITIAL&&INITIAL.hdrVideo===false&&typeof window.matchMedia==='function'){const realMatch=window.matchMedia.bind(window);
   window.matchMedia=q=>{const m=realMatch(q);if(!/dynamic-range\s*:\s*high/i.test(String(q)))return m;return new Proxy(m,{get(t,k){if(k==='matches')return false;const v=Reflect.get(t,k);return typeof v==='function'?v.bind(t):v;}});};}

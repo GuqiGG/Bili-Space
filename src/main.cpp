@@ -53,6 +53,7 @@ ICoreWebView2Controller* controller{};
 ICoreWebView2* webview{};
 fs::path root, dataPath;
 bool fullWasZoomed=false; // 进全屏前窗口是不是最大化的（全屏时的缩放照它算）
+bool testBackground=false; // 测试版 --background：窗口开在最底层、不抢焦点，不打扰正在用电脑的人（拍窗口照样能拍到）
 bool testing=false, pip=false, full=false,immersiveView=false,sizeFitPending=false,sizeHeld=false,lifecyclePreview=false,firstRun=true;
 // While the user drags a window edge the page is re-laid out at most every 50 ms (each relayout of a long feed is costly);
 // the header follows every step and the page catches up to the final size when the drag ends.
@@ -821,7 +822,7 @@ void enterFullWindow(){
     MONITORINFO mi{sizeof(mi)};GetMonitorInfoW(MonitorFromWindow(windowHandle,MONITOR_DEFAULTTONEAREST),&mi);
     if(fullWasZoomed)SetWindowLongPtrW(windowHandle,GWL_STYLE,GetWindowLongPtrW(windowHandle,GWL_STYLE)&~LONG_PTR(WS_MAXIMIZE));
     full=true;
-    SetWindowPos(windowHandle,HWND_TOP,mi.rcMonitor.left,mi.rcMonitor.top,mi.rcMonitor.right-mi.rcMonitor.left,mi.rcMonitor.bottom-mi.rcMonitor.top,SWP_NOCOPYBITS|(fullWasZoomed?SWP_FRAMECHANGED:0));markFullscreen(true);SetForegroundWindow(windowHandle);
+    SetWindowPos(windowHandle,testBackground?HWND_BOTTOM:HWND_TOP,mi.rcMonitor.left,mi.rcMonitor.top,mi.rcMonitor.right-mi.rcMonitor.left,mi.rcMonitor.bottom-mi.rcMonitor.top,SWP_NOCOPYBITS|(fullWasZoomed?SWP_FRAMECHANGED:0)|(testBackground?SWP_NOACTIVATE:0));if(!testBackground){markFullscreen(true);SetForegroundWindow(windowHandle);}
 }
 void restoreFromFull(UINT flags){markFullscreen(false);
     if(fullWasZoomed){WINDOWPLACEMENT back=fullPlacement;back.showCmd=SW_SHOWMAXIMIZED;SetWindowPlacement(windowHandle,&back);fullWasZoomed=false;}
@@ -1267,6 +1268,7 @@ void noteFirstHomeNavigation(ICoreWebView2* view){
     CoTaskMemFree(source);
     if(browserPage){completed=true;markCrashMilestone("first home navigation completed");}
 }
+#include "window_frame.hpp"
 #include "home_start.hpp"
 void wireView(ICoreWebView2Controller* c,ICoreWebView2* view,ICoreWebView2Environment* env,bool pageCache){
             if(homeTab&&homeTab->view==view)watchWebViewProcessFailure(view,"home");
@@ -1343,7 +1345,7 @@ void wireView(ICoreWebView2Controller* c,ICoreWebView2* view,ICoreWebView2Enviro
             // Audio/video ranges and unrelated API traffic must not take a synchronous trip to the UI thread.
             view->AddWebResourceRequestedFilter(L"https://s1.hdslb.com/*",COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
             // 精简页面拦下的埋点上报和广告采集（localShell::unwanted）也只登记这两个域名，不再让每个请求都绕到界面线程。
-            for(const auto* pattern:{L"https://data.bilibili.com/*",L"https://cm.bilibili.com/*"})view->AddWebResourceRequestedFilter(pattern,COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+            for(const auto* pattern:{L"https://data.bilibili.com/*",L"https://cm.bilibili.com/*",L"https://message.bilibili.com/pages/nav/*"})view->AddWebResourceRequestedFilter(pattern,COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
             // Only the home view shows the pages kept in the per-account document cache. A video view never does (its site
             // pages return to home), so its document requests and responses skip the trip through this UI thread.
             if(pageCache)for(const auto* pattern:{L"https://www.bilibili.com/*",L"https://t.bilibili.com/*",L"https://space.bilibili.com/*",L"https://message.bilibili.com/*"})
@@ -1439,7 +1441,7 @@ LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         break;
     case WM_SETFOCUS:PostMessageW(hwnd,restoreWebFocusMessage,0,0);return 0;
     case restoreWebFocusMessage:restoreWebFocus();return 0;
-    case WM_PAINT:if(surfaceWaiting){PAINTSTRUCT ps{};HDC dc=BeginPaint(hwnd,&ps);RECT r{};GetClientRect(hwnd,&r);auto bg=CreateSolidBrush(surfaceDark?RGB(22,22,24):RGB(250,250,250));FillRect(dc,&r,bg);DeleteObject(bg);SetGraphicsMode(dc,GM_ADVANCED);double a=(GetTickCount64()-surfaceStart)*6.283185307/700.;XFORM transform{FLOAT(cos(a)),FLOAT(sin(a)),FLOAT(-sin(a)),FLOAT(cos(a)),FLOAT((r.right-r.left)/2),FLOAT((r.bottom-r.top)/2)};SetWorldTransform(dc,&transform);auto brush=CreateSolidBrush(RGB(251,114,153));auto pen=CreatePen(PS_SOLID,3,RGB(251,114,153));auto oldBrush=SelectObject(dc,brush),oldPen=SelectObject(dc,pen);RoundRect(dc,-23,-16,23,18,8,8);MoveToEx(dc,-12,-28,nullptr);LineTo(dc,0,-18);LineTo(dc,12,-28);auto white=CreateSolidBrush(RGB(255,255,255));RECT eye1{-12,-4,-8,6},eye2{8,-4,12,6};FillRect(dc,&eye1,white);FillRect(dc,&eye2,white);DeleteObject(white);SelectObject(dc,oldBrush);SelectObject(dc,oldPen);DeleteObject(brush);DeleteObject(pen);ModifyWorldTransform(dc,nullptr,MWT_IDENTITY);EndPaint(hwnd,&ps);return 0;}break;
+    case WM_PAINT:if(surfaceWaiting){PAINTSTRUCT ps{};HDC screen=BeginPaint(hwnd,&ps);RECT r{};GetClientRect(hwnd,&r);frame::Dib canvas(screen,r.right,r.bottom);HDC dc=canvas?canvas.dc:screen;auto bg=CreateSolidBrush(surfaceDark?RGB(22,22,24):RGB(250,250,250));FillRect(dc,&r,bg);DeleteObject(bg);SetGraphicsMode(dc,GM_ADVANCED);double a=(GetTickCount64()-surfaceStart)*6.283185307/700.;XFORM transform{FLOAT(cos(a)),FLOAT(sin(a)),FLOAT(-sin(a)),FLOAT(cos(a)),FLOAT((r.right-r.left)/2),FLOAT((r.bottom-r.top)/2)};SetWorldTransform(dc,&transform);auto brush=CreateSolidBrush(RGB(251,114,153));auto pen=CreatePen(PS_SOLID,3,RGB(251,114,153));auto oldBrush=SelectObject(dc,brush),oldPen=SelectObject(dc,pen);RoundRect(dc,-23,-16,23,18,8,8);MoveToEx(dc,-12,-28,nullptr);LineTo(dc,0,-18);LineTo(dc,12,-28);auto white=CreateSolidBrush(RGB(255,255,255));RECT eye1{-12,-4,-8,6},eye2{8,-4,12,6};FillRect(dc,&eye1,white);FillRect(dc,&eye2,white);DeleteObject(white);SelectObject(dc,oldBrush);SelectObject(dc,oldPen);DeleteObject(brush);DeleteObject(pen);ModifyWorldTransform(dc,nullptr,MWT_IDENTITY);if(canvas){frame::seal(canvas,frame::radius(hwnd,r.right,r.bottom));BitBlt(screen,0,0,r.right,r.bottom,dc,0,0,SRCCOPY);}EndPaint(hwnd,&ps);return 0;}break;
     case WM_CLIPBOARDUPDATE:if(!testing)checkClipboardVideo();return 0;
     case WM_NCCALCSIZE:
         if(full&&wp)return 0;
@@ -1475,10 +1477,10 @@ LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         if(sizeMoving&&!sizeHeld&&!full&&!pip&&controller&&wp==SIZE_RESTORED){MONITORINFO mi{sizeof(mi)};if(GetMonitorInfoW(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST),&mi)){RECT rc;GetClientRect(hwnd,&rc);
             RECT big{0,0,std::max<LONG>(rc.right,mi.rcWork.right-mi.rcWork.left),std::max<LONG>(rc.bottom,mi.rcWork.bottom-mi.rcWork.top)};controller->put_Bounds(big);sizeHeld=true;}}
         if(sizeMoving&&sizeHeld&&!full){chromePlace();}else if(sizeMoving&&!full&&GetTickCount64()-lastSizeFit<16){chromePlace();if(!sizeFitPending){sizeFitPending=true;SetTimer(hwnd,7773,16,nullptr);}}else{KillTimer(hwnd,7773);sizeFitPending=false;lastSizeFit=GetTickCount64();fit();if(sizeMoving){const double d=perfMs()-sizeAt;dragStats.fits++;dragStats.fitTotal+=d;dragStats.fitMax=std::max(dragStats.fitMax,d);}}dockLayout();if(wp!=lastKind&&wp!=SIZE_MINIMIZED&&!full&&fullPhase==FullPhase::idle){SetTimer(hwnd,7756,140,nullptr);SetTimer(hwnd,7758,600,nullptr);}if(wp!=SIZE_MINIMIZED)lastKind=wp;return 0;}
-    case WM_ERASEBKGND:{RECT r{};GetClientRect(hwnd,&r);auto bg=CreateSolidBrush(full?RGB(0,0,0):surfaceDark?RGB(22,22,24):RGB(250,250,250));FillRect(reinterpret_cast<HDC>(wp),&r,bg);DeleteObject(bg);return 1;}
+    case WM_ERASEBKGND:frame::fill(hwnd,reinterpret_cast<HDC>(wp),full?RGB(0,0,0):surfaceDark?RGB(22,22,24):RGB(250,250,250));return 1;
     // Every view learns that the window moved, so its popups (select lists, IME candidates, tooltips) open in the right place.
     case WM_MOVE:{taskGroup::moved();fullFollow();for(auto t:tabs)if(t->controller&&!t->closed)t->controller->NotifyParentWindowPositionChanged();if(chromeHost::ctl)chromeHost::ctl->NotifyParentWindowPositionChanged();dockLayout();break;}
-    case WM_SHOWWINDOW:case WM_WINDOWPOSCHANGED:dockLayout();break;
+    case WM_SHOWWINDOW:case WM_WINDOWPOSCHANGED:frame::update(hwnd);dockLayout();break;
     case WM_SETTINGCHANGE:{static double text=comp::textScaleFactor();const double now=comp::textScaleFactor();if(now!=text){text=now;comp::applyScaleToAll();fit();}break;}
     case WM_DPICHANGED:{comp::applyScaleToAll();auto r=reinterpret_cast<RECT*>(lp);SetWindowPos(hwnd,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);fit();return 0;}
     case WM_ENTERSIZEMOVE:sizeMoving=true;dragStats=DragStats{};break;
@@ -1493,7 +1495,7 @@ LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     case WM_QUERYENDSESSION:savePendingConfig();homeStart::saveNow();account50::snapshot();return TRUE;
     case WM_ENDSESSION:if(wp){savePendingConfig();log("session ending: closing views");DestroyWindow(windowHandle);}return 0;
     case WM_DESTROY:log("window closed"); // 日志里没有这一行就说明是异常退出
-        if(bossHotkeyRegistered){UnregisterHotKey(hwnd,bossHotkeyId);bossHotkeyRegistered=false;}savePendingConfig();homeStart::saveNow();stopMemoryPressureMonitor();installUpdateAfterExit();upNotify::destroy();if(!windowRemembered)rememberWindow();{auto popups=authPopups50;for(auto h:popups)if(IsWindow(h))DestroyWindow(h);}dock::shutdown();chromeClose();closeAllTabs();comp::shutdown();windowsMediaShutdown();shutdownDownloader();RemoveClipboardFormatListener(hwnd);if(trayReady){Shell_NotifyIconW(NIM_DELETE,&trayIcon);trayReady=false;}stopProxy();if(controller){controller->Close();controller->Release();controller=nullptr;}if(webview){webview->Release();webview=nullptr;}if(authEnvironment50){authEnvironment50->Release();authEnvironment50=nullptr;}PostQuitMessage(0);return 0;
+        if(bossHotkeyRegistered){UnregisterHotKey(hwnd,bossHotkeyId);bossHotkeyRegistered=false;}savePendingConfig();homeStart::saveNow();stopMemoryPressureMonitor();installUpdateAfterExit();upNotify::destroy();if(!windowRemembered)rememberWindow();{auto popups=authPopups50;for(auto h:popups)if(IsWindow(h))DestroyWindow(h);}dock::shutdown();chromeClose();closeAllTabs();frame::shutdown();comp::shutdown();windowsMediaShutdown();shutdownDownloader();RemoveClipboardFormatListener(hwnd);if(trayReady){Shell_NotifyIconW(NIM_DELETE,&trayIcon);trayReady=false;}stopProxy();if(controller){controller->Close();controller->Release();controller=nullptr;}if(webview){webview->Release();webview=nullptr;}if(authEnvironment50){authEnvironment50->Release();authEnvironment50=nullptr;}PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
@@ -1595,6 +1597,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int){
     SetWindowPos(windowHandle,nullptr,0,0,0,0,SWP_FRAMECHANGED|SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE);
     DWORD borderColor=0xFFFFFFFE;DwmSetWindowAttribute(windowHandle,34,&borderColor,sizeof(borderColor));
     BOOL dark=TRUE;DwmSetWindowAttribute(windowHandle,20,&dark,sizeof(dark));int corner=2;DwmSetWindowAttribute(windowHandle,33,&corner,sizeof(corner));
+    frame::enable(windowHandle);
     if(!testing||(testing&&args.find(L"--tray-preview")!=std::wstring::npos))installTray();
     log("startup: window created");
     if(!testing&&!syncBossHotkey())log("boss hotkey registration failed: Alt+Q");
@@ -1604,7 +1607,10 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int){
     log("startup: media initialized");
     markCrashMilestone("create browser environment");
     homeStart::begin(resumeUrl.empty());
-    ShowWindow(windowHandle,restoreWindow()?SW_SHOWMAXIMIZED:SW_SHOW);UpdateWindow(windowHandle);
+    testBackground=testing&&args.find(L"--background")!=std::wstring::npos;
+    if(testBackground)SetWindowPos(windowHandle,HWND_BOTTOM,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_SHOWWINDOW);
+    else ShowWindow(windowHandle,restoreWindow()?SW_SHOWMAXIMIZED:SW_SHOW);
+    UpdateWindow(windowHandle);
     auto dll=LoadLibraryW((root/L"WebView2Loader.dll").c_str());
     using Create=HRESULT(STDAPICALLTYPE*)(PCWSTR,PCWSTR,ICoreWebView2EnvironmentOptions*,ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler*);
     auto create=dll?reinterpret_cast<Create>(GetProcAddress(dll,"CreateCoreWebView2EnvironmentWithOptions")):nullptr;
@@ -1636,7 +1642,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int){
             }else if(testing&&!lifecyclePreview)webview->Navigate(target.c_str());else{startupTarget=target;auto splash=read(root/L"assets/startup.html");if(config.value("theme",std::string("dark"))!="system")splash+=config.value("theme",std::string("dark"))=="light"?"<style>body{background:#fafafa}p{color:#202024}</style>":"<style>body{background:#161618}p{color:#eeeef0}</style>";webview->NavigateToString(wide(splash).c_str());SetTimer(windowHandle,73,2500,nullptr);}if(!testing)AddClipboardFormatListener(windowHandle);}else{log("initial injection failed");DestroyWindow(windowHandle);}return S_OK;});
             markCrashMilestone("register home injection");
             {const auto built=script();if(testing)log("startup: injection built ("+std::to_string(built.size()/1024)+" KB)");webview->AddScriptToExecuteOnDocumentCreated(wide(built).c_str(),injected);}injected->Release();return S_OK;
-        });comp::createController(env,h);h->Release();homeStart::hold();return S_OK;
+        });comp::createController(env,h);frame::update(windowHandle);h->Release();homeStart::hold();return S_OK;
     });
     std::wstring fixedBrowser;
 #ifdef BILI_LEGACY_WIN7

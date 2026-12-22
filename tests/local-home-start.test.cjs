@@ -264,7 +264,7 @@ test('replay only when the window matches the recording, otherwise the old start
 
 test('hand-over waits for the web layers to show the same thing and never leaves a blank frame',()=>{
   // 两层网页一建好就由 DirectComposition 隐藏（不透明度 0），网页本身照常加载
-  assert.match(main,/comp::createController\(env,h\);h->Release\(\);homeStart::hold\(\);return S_OK;/);
+  assert.match(main,/comp::createController\(env,h\);frame::update\(windowHandle\);h->Release\(\);homeStart::hold\(\);return S_OK;/);
   // 不画本地导航时，顶栏层照旧等首页视图建好以后再建（和以前一样）；画本地导航时等首页的脚本注册完再建，两个视图一起建首页视图要多等约 0.1 秒
   assert.match(main,/const bool headerFirst=homeStart::showing;/);assert.match(main,/wireView\(controller,webview,env(?:,[a-z]+)?\);if\(!headerFirst\)chromeHost::create\(env\);/);
   assert.match(main,/\[resumeUrl,env,headerFirst\]\(HRESULT hr,LPCWSTR id\)\{[^\n]*injectionId=id;\r?\n(?:[^\n]*\r?\n){2}\s*if\(headerFirst\)chromeHost::create\(env\);/);
@@ -379,7 +379,7 @@ test('GDI resources, private font and GDI+ are released when the local navigatio
   assert.match(startup,/for\(const auto& f:fonts\)DeleteObject\(f\.handle\);/);
   assert.match(startup,/AddFontResourceExW\(privateFontPath\.c_str\(\),FR_PRIVATE,nullptr\)/);assert.match(startup,/RemoveFontResourceExW\(privateFontPath\.c_str\(\),FR_PRIVATE,nullptr\)/);
   assert.match(startup,/Gdiplus::GdiplusShutdown\(gdiplusToken\)/);
-  assert.match(startup,/BitBlt\(target,0,0,w,h,dc,0,0,SRCCOPY\);SelectObject\(dc,previous\);DeleteObject\(bitmap\);DeleteDC\(dc\);/);
+  assert.match(startup,/frame::Dib canvas\(target,w,h\);[\s\S]*BitBlt\(target,0,0,w,h,dc,0,0,SRCCOPY\);/);
   // 绘制里的异常不能逃出窗口过程
   assert.match(startup,/\}catch\(\.\.\.\)\{dismiss\("paint failed"\);return false;\}/);
   // 文字按记录的基线和左端写，字号 = CSS 字号 × 记录时的 devicePixelRatio

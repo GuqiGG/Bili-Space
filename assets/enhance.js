@@ -1721,7 +1721,7 @@ function applyPreferences() {root?.style.setProperty('--bs-settings-zoom',String
   const launcher=$('#__bilibili_thread_ripper_launcher__');if(launcher)launcher.style.setProperty('display','none','important');
   scheduleScan();
 }
-function update(patch) {if(patch&&(patch.fiMode==='rife'||patch.fiMode==='flow')&&!('fiEngine' in patch))patch={...patch,fiEngine:patch.fiMode}; // 下次打开补帧还用这次选的方式
+function update(patch) {if(patch&&('srMode' in patch||'fiMode' in patch)&&srCompare?.gpu.native)endSrCompare();if(patch&&(patch.fiMode==='rife'||patch.fiMode==='flow')&&!('fiEngine' in patch))patch={...patch,fiEngine:patch.fiMode}; // 下次打开补帧还用这次选的方式
   if(patch&&'avatarFollowList' in patch)setTimeout(()=>refreshAccount(true),0);if(patch&&typeof patch.updateChannel==='string'&&patch.updateChannel!==PREFS.updateChannel)setTimeout(()=>native('updates',{action:'check'}),300);
 
   // Turning super-resolution or frame generation on leaves the original-size view (the enhancer restarts below with the
@@ -1740,7 +1740,7 @@ function update(patch) {if(patch&&(patch.fiMode==='rife'||patch.fiMode==='flow')
   const driverAtStart=['nvidia','auto'].includes(INITIAL.srMode);
   if((patch.srMode||patch.fiMode)&&PREFS.srMode==='nvidia'&&PREFS.fiMode!=='off')toast('补帧开着时 NVIDIA 超分不生效：补帧的画面是 Bili-Space 自己画的，驱动接不到。想同时用，超分选「自动」');
   else if(patch.srMode&&srActual()==='nvidia'&&hasNvidiaRtx()&&!driverAtStart)toast('NVIDIA 超分要重启 Bili-Space 以后才生效');
-  else if(patch.srMode&&srActual()==='nvidia')toast(hasNvidiaRtx()?'NVIDIA 超分由显卡驱动来做：在 NVIDIA 控制面板「调整视频图像设置 → RTX 视频增强」里勾选「超级分辨率」':'没有检测到 NVIDIA RTX 显卡，NVIDIA 超分不会生效，可以改用「自动」');
+  else if(patch.srMode&&srActual()==='nvidia')toast(hasNvidiaRtx()?'NVIDIA 超分由显卡驱动来做：在 NVIDIA App 里打开「RTX 视频增强 → 超级分辨率」。想看效果，用「左右对比」':'没有检测到 NVIDIA RTX 显卡，NVIDIA 超分不会生效，可以改用「自动」');
   else if(patch.srMode&&ownSr())toast('警告：超分是测试功能，可能卡顿、闪烁或抖动；不保证画质提升，异常时请关闭。');if('fiMode' in patch||'fiFps' in patch)syncFiButton();if('srMode' in patch||'srModel' in patch||'fiMode' in patch)syncSrButton();
 }
 
@@ -2316,6 +2316,7 @@ html[data-bs-frost=true] :is(.bili-header__channel,.channel-container,.channel-f
 html[data-bs-frost=true] :is(.bili-header__channel,.channel-container,.channel-floor,.channel-fixed,.channel-fixed-container,.channel-header) :is(a,button):hover{background:#ffffff0d!important}
 html[data-bs-frost=true] :is(.bili-feed4-layout,.recommended-container_floor-aside) .feed-card .bili-video-card{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}html[data-bs-frost=true] :is(.bili-feed4-layout,.recommended-container_floor-aside) :is(.feed-card,.floor-single-card,.bili-video-card:not(.feed-card .bili-video-card)){padding:6px!important;box-sizing:border-box!important}html[data-bs-frost=true] :is(.bili-feed4-layout,.recommended-container_floor-aside) :is(.bili-video-card__image,.bili-video-card__cover,.bili-video-card__image--wrap){border-radius:10px!important;overflow:hidden!important}html[data-bs-frost=true] :is(.bili-feed4-layout,.recommended-container_floor-aside) .bili-video-card__info{padding:2px 4px 4px!important}
 html[data-bs-frost=true] :is(button,.bs-player-tool){border-color:transparent!important;background:var(--bs-glass)!important;box-shadow:var(--bs-glass-shadow);backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%)}
+html[data-bs-frost=true] :is(.bpx-player-container,#bilibili-player) :is(button,.bs-player-tool){backdrop-filter:none!important;-webkit-backdrop-filter:none!important} /* 视频上面不用毛玻璃，见 installFullscreenTopBar */
 @media(prefers-reduced-transparency:reduce){html[data-bs-frost=true] :is(button,.bs-player-tool,.feed-card,.bili-video-card,.floor-single-card){backdrop-filter:none;-webkit-backdrop-filter:none}}
 
 @font-face{font-family:BiliDouyin;src:url("https://bili-space.local/fonts/DouyinSansBold.ttf") format("truetype"),local("DouyinSans Bold"),local("DOUYINSANSBOLD-GB"),local("抖音美好体 Bold");font-display:swap}
@@ -2335,7 +2336,7 @@ html[data-bs-page=home] .bili-video-card__image{position:relative}
 @keyframes bs-pw-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bs-pw-badge[data-state=loading]::after{animation:none}}
 /* 跳过恰饭片段的提示：跟客户端的播放器工具一个样子，全屏时也在 */
-.bs-sponsor-pill{position:absolute;right:16px;bottom:84px;z-index:120;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:8px;background:rgba(22,22,24,.78);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.35);color:#f5f5f7;font-size:13px;font-weight:600;line-height:1;animation:bs-sponsor-in .28s cubic-bezier(.23,1,.32,1);transition:opacity .3s,transform .3s}
+.bs-sponsor-pill{position:absolute;right:16px;bottom:84px;z-index:120;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:8px;background:rgba(22,22,24,.92);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.35);color:#f5f5f7;font-size:13px;font-weight:600;line-height:1;animation:bs-sponsor-in .28s cubic-bezier(.23,1,.32,1);transition:opacity .3s,transform .3s}
 .bs-sponsor-pill.out{opacity:0;transform:translateY(6px)}
 .bs-sponsor-pill button{font:inherit;border:0;border-radius:5px;padding:6px 12px;background:var(--bs-accent,#fb7299);color:#fff;cursor:pointer}
 .bs-sponsor-pill button:hover{filter:brightness(1.08)}
@@ -4574,13 +4575,32 @@ let originalView=null,originalPending=false,playbackInfo=null;
 // 超分「左右对比」：左边是原视频，右边是超分后的画面，中间的线可以拖。超分画面本来就是盖在视频上的画布，
 // 对比时把画布左边那一截裁掉、让底下的原视频露出来，不多算一张图
 let srCompare=null;
+// NVIDIA 超分由显卡驱动在显示视频时做，客户端拿不到放大后的画面，但可以反过来：把视频原样画到一张画布上（不经过驱动），
+// 盖住左半边当「原画」，右半边就是驱动放大后的视频
+function plainCopy(video){
+  const canvas=document.createElement('canvas'),parent=video.parentElement,ctx=canvas.getContext('2d',{alpha:false});if(!ctx||!parent)return null;
+  canvas.className='bs-compare-canvas';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2;background:#000';
+  const g={native:true,video,parent,canvas,shown:true,stopped:false},draw=()=>{if(g.stopped)return;
+    if(!video.isConnected||video.parentElement!==parent){endSrCompare();return;}
+    if(video.videoWidth){if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight;}ctx.drawImage(video,0,0);}
+    video.requestVideoFrameCallback(draw);};
+  if(getComputedStyle(parent).position==='static')parent.style.position='relative';parent.append(canvas);draw();return g;}
 function applySrCompare(){const c=srCompare;if(!c)return;const g=c.gpu;
-  g.canvas.style.clipPath=`inset(0 0 0 ${c.pct}%)`;g.video.style.opacity=originalVideoOpacity.get(g.video)||'';
+  if(g.native)g.canvas.style.clipPath=`inset(0 ${100-c.pct}% 0 0)`;
+  else{g.canvas.style.clipPath=`inset(0 0 0 ${c.pct}%)`;g.video.style.opacity=originalVideoOpacity.get(g.video)||'';}
   if(!c.bar.isConnected)g.parent.append(c.bar);c.bar.style.left=c.pct+'%';}
-function endSrCompare(){const c=srCompare;if(!c)return;srCompare=null;c.bar.remove();const g=c.gpu;g.canvas.style.clipPath='';if(g.shown&&!g.stopped)g.video.style.opacity='0';syncViewActions();}
+function endSrCompare(){const c=srCompare;if(!c)return;srCompare=null;c.bar.remove();const g=c.gpu;if(g.native){g.stopped=true;g.canvas.remove();syncViewActions();return;}g.canvas.style.clipPath='';if(g.shown&&!g.stopped)g.video.style.opacity='0';syncViewActions();}
 function toggleSrCompare(){
   if(srCompare){endSrCompare();return;}
-  const g=gpu;if(!g||g.stopped||!g.sr||!g.shown||!g.plan_?.upscale){toast(srActual()==='nvidia'?'NVIDIA 超分是显卡驱动在做，客户端拿不到放大前后的两张画面，没法对比':'超分正在工作时才能对比（画面比片源大时才会放大）');return;}
+  let g=gpu;
+  if(!g||g.stopped||!g.sr||!g.shown||!g.plan_?.upscale){
+    // 客户端没有接管画面时（没开补帧和自己的超分），视频由浏览器直接交给显卡：可以对比驱动的超分
+    const video=enhanceTarget(),dpr=devicePixelRatio||1;
+    if(hasNvidiaRtx()&&(!g||g.stopped)&&!ownSr()&&PREFS.fiMode==='off'&&video?.videoWidth&&typeof video.requestVideoFrameCallback==='function'){
+      if(video.getBoundingClientRect().width*dpr<video.videoWidth*1.05){toast('画面没有比片源大，显卡不会放大，没有东西可对比。换低一点的清晰度，或者放大窗口');return;}
+      g=plainCopy(video);}
+    else g=null;
+    if(!g){toast(PREFS.fiMode!=='off'&&srActual()==='nvidia'?'补帧开着时 NVIDIA 超分不生效，先关掉补帧再对比':'超分正在工作时才能对比（画面比片源大时才会放大）');return;}}
   const bar=document.createElement('div');bar.className='bs-sr-compare';bar.innerHTML='<span>原画</span><i></i><span>超分</span>';
   srCompare={gpu:g,pct:50,bar};
   // B 站在外层的捕获阶段就处理点击（暂停、双击全屏），所以在窗口最外层先拦下分割线上的鼠标事件；拖动时跟着整个窗口的鼠标走
@@ -4594,7 +4614,7 @@ function toggleSrCompare(){
     st.textContent='.bs-sr-compare{position:absolute;top:0;bottom:0;z-index:3;width:24px;margin-left:-12px;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center}.bs-sr-compare>i{position:absolute;top:0;bottom:0;left:11px;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6)}.bs-sr-compare>span{position:absolute;top:12px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}.bs-sr-compare>span:first-child{right:20px}.bs-sr-compare>span:last-child{left:20px}';
     document.head.append(st);}
   applySrCompare();syncViewActions();
-  toast(g.aiActive?'左右对比：拖中间的线。补帧开着，右边比左边晚 0.35 秒':'左右对比：拖中间的线，左边原画、右边超分');}
+  toast(g.native?'左右对比：左边原画、右边 NVIDIA 超分。两边一样的话，去 NVIDIA App 打开「RTX 视频增强 → 超级分辨率」':g.aiActive?'左右对比：拖中间的线。补帧开着，右边比左边晚 0.35 秒':'左右对比：拖中间的线，左边原画、右边超分');}
 function syncViewActions(){
   for(const button of $$('.bs-sr-ctrl [data-bs-view]')){
     const on=button.dataset.bsView==='original'?!!originalView:button.dataset.bsView==='compare'?!!srCompare:!!playbackInfo;
@@ -5134,7 +5154,7 @@ function mountSrButton(){
       +'<div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">模式</div>'+item('data-sr-mode','auto','自动')+item('data-sr-mode','nvidia','NVIDIA RTX')+item('data-sr-mode','performance','性能')+item('data-sr-mode','quality','质量')
       +'<div class="bs-fi-menu-sep"></div><div class="bs-fi-menu-title">模型</div>'+item('data-sr-model','auto','自动识别')+item('data-sr-model','anime','动画（Anime4K）')+item('data-sr-model','general','通用')
       +'<div class="bs-fi-menu-sep"></div><button type="button" class="bs-fi-menu-item" data-bs-view="compare">左右对比</button><button type="button" class="bs-fi-menu-item" data-bs-view="original">原尺寸观影</button><button type="button" class="bs-fi-menu-item" data-bs-view="stats">播放信息</button></div></div>';
-    const toggle=()=>{const on=PREFS.srMode==='off';if(!on)lastSrMode=PREFS.srMode;update({srMode:on?lastSrMode:'off'});if(!on)toast('超分已关闭');setTimeout(syncSrButton,50);};
+    const toggle=()=>{const on=PREFS.srMode==='off';if(!on)lastSrMode=PREFS.srMode;update({srMode:on?lastSrMode:'off'});if(!on)toast(hasNvidiaRtx()&&PREFS.fiMode==='off'?'Bili-Space 的超分已关闭。NVIDIA App 里开着的话，显卡还是会放大视频，画面和「NVIDIA RTX」一样':'超分已关闭');setTimeout(syncSrButton,50);};
     btn.addEventListener('click',e=>{e.stopPropagation();
       // 鼠标点完不把焦点留在按钮里：否则菜单一直开着，之后按空格还会再按一次刚点的项。键盘按下（detail 为 0）保留焦点，好继续用 Tab。
       if(e.detail>0&&btn.contains(document.activeElement))document.activeElement.blur();
@@ -6049,10 +6069,12 @@ function chromeActive(state){
 let chromeLayoutKey='',chromeLayoutFrame,webFullscreen=false,immersive=false;
 // The player's web fullscreen fills the page; the floating buttons of the header would cover its controls.
 // 全屏看视频时，鼠标移到屏幕最上面出现一个小条：退出全屏、关闭视频（像 B 站网页版全屏时顶上那样顺手）
+// 盖在视频上的东西不能用毛玻璃（backdrop-filter）：浏览器要读视频画面来模糊，就不再把视频单独交给显卡，NVIDIA 超分随之失效；
+// 变透明、挪出屏幕都不算数，只要元素还在就一样
 function installFullscreenTopBar(){if(CHROME_VIEW)return;let bar=null,hideTimer=0;
   const build=()=>{bar=document.createElement('div');bar.id='bs-fs-top';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','全屏操作');
     bar.innerHTML='<button type="button" data-act="exit">退出全屏</button><button type="button" data-act="close">关闭视频</button>';
-    const st=document.createElement('style');st.textContent='#bs-fs-top{position:fixed;top:14px;left:50%;z-index:2147483647;display:flex;gap:6px;padding:5px;border-radius:12px;background:rgba(20,20,22,.72);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);box-shadow:0 8px 28px #0006;transform:translate(-50%,-140%);opacity:0;transition:transform 240ms cubic-bezier(.23,1,.32,1),opacity 180ms ease;pointer-events:none;font:500 13px/1 system-ui,"Microsoft YaHei UI",sans-serif}#bs-fs-top[data-on]{transform:translate(-50%,0);opacity:1;pointer-events:auto}#bs-fs-top button{all:unset;cursor:pointer;color:#f2f2f4;padding:8px 14px;border-radius:8px}#bs-fs-top button:hover{background:#ffffff1f}#bs-fs-top button[data-act=close]{color:#ff8fb0}#bs-fs-top button:focus-visible{outline:2px solid #fb7299}';
+    const st=document.createElement('style');st.textContent='#bs-fs-top{position:fixed;top:14px;left:50%;z-index:2147483647;display:flex;gap:6px;padding:5px;border-radius:12px;background:rgba(20,20,22,.9);box-shadow:0 8px 28px #0006;transform:translate(-50%,-140%);opacity:0;visibility:hidden;transition:transform 240ms cubic-bezier(.23,1,.32,1),opacity 180ms ease,visibility 0s 240ms;pointer-events:none;font:500 13px/1 system-ui,"Microsoft YaHei UI",sans-serif}#bs-fs-top[data-on]{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s;pointer-events:auto}#bs-fs-top button{all:unset;cursor:pointer;color:#f2f2f4;padding:8px 14px;border-radius:8px}#bs-fs-top button:hover{background:#ffffff1f}#bs-fs-top button[data-act=close]{color:#ff8fb0}#bs-fs-top button:focus-visible{outline:2px solid #fb7299}';
     bar.append(st);
     bar.addEventListener('click',e=>{const act=e.target.closest('button')?.dataset.act;if(!act)return;bar.removeAttribute('data-on');
       if(act==='exit'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else native('window',{action:'fullscreen'});}
@@ -6071,7 +6093,7 @@ function installFullscreenTopBar(){if(CHROME_VIEW)return;let bar=null,hideTimer=
 function installImmersive(){if(!CONTENT_VIEW)return;let on=false,timer=0;
   const deep=(x,y)=>{let root=document,e=null;for(let i=0;i<8;i++){const n=root.elementFromPoint(x,y);if(!n||n===e)break;e=n;if(n.shadowRoot)root=n.shadowRoot;else break;}return e;};
   const viewer=()=>{let e=deep(innerWidth/2,innerHeight/2);for(let i=0;e&&i<40;i++){if(e.nodeType===1){const cs=getComputedStyle(e);if(cs.position==='fixed'){const r=e.getBoundingClientRect();
-        if(r.width>=innerWidth*.95&&r.height>=innerHeight*.95&&cs.visibility!=='hidden'&&Number(cs.opacity)>0&&!e.closest?.('.bpx-player-container,#fullscreen-container,#bs-swipe')&&(e.querySelector?.('img,canvas')||e.shadowRoot?.querySelector('img,canvas')))return true;}}
+        if(r.width>=innerWidth*.95&&r.height>=innerHeight*.95&&cs.visibility!=='hidden'&&Number(cs.opacity)>0&&!e.closest?.('.bpx-player-container,#fullscreen-container,#bs-swipe')&&!e.querySelector?.('.bpx-player-container')&&(e.querySelector?.('img,canvas')||e.shadowRoot?.querySelector('img,canvas')))return true;}}
       e=e.parentNode||e.host;if(e===document)break;}return false;};
   // B 站的笔记大图没有关闭按钮，只能点空白处；补一个
   let closer=null;const showCloser=v=>{if(v&&!closer){closer=document.createElement('button');closer.type='button';closer.id='bs-viewer-close';closer.setAttribute('aria-label','关闭图片');

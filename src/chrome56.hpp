@@ -78,6 +78,9 @@ void receiveFromHeaderUnchecked(ICoreWebView2WebMessageReceivedEventArgs* args){
     if(type=="window"&&activeTab&&activeTab->view&&(action=="back"||action=="forward"||action=="reload")){
         if(action=="back")stepActive(-1);else if(action=="forward")stepActive(1);else activeTab->view->Reload();return;
     }
+    // 全屏、小窗、关视频会改窗口大小，并让「当前页面」跟着变。下面的通用路径把当前页面临时换成顶栏，改大小就改到了顶栏头上，
+    // 页面还是原来那么大，全屏里剩一大块黑。这几个动作要在真正的页面上执行。
+    if(type=="window"&&activeTab&&activeTab->view&&(action=="fullscreen"||action=="pip"||action=="close-video")){ViewScope scope(activeTab->view);receive(args);return;}
     if(type=="surface-ready"||type=="surface"||type=="tab-info"||type=="app-visibility"||type=="load-ai")return;
     // Everything else is the ordinary header protocol, answered in the header view.
     ICoreWebView2* previousView=webview;ICoreWebView2Controller* previousController=controller;bool previousActive=viewScopeActive;

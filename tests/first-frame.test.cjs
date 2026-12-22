@@ -114,8 +114,8 @@ test('narrow resource filters still cover every host the slim-page blocker refus
   const main=fs.readFileSync('src/main.cpp','utf8'),shell=fs.readFileSync('src/local_shell.hpp','utf8');
   const body=shell.slice(shell.indexOf('bool unwanted('),shell.indexOf('bool refuse('));
   const hosts=[...body.matchAll(/host=="([a-z0-9.-]+)"|host!="([a-z0-9.-]+)"/g)].map(m=>m[1]||m[2]);
-  assert.deepEqual([...new Set(hosts)].sort(),['cm.bilibili.com','data.bilibili.com','s1.hdslb.com']);
-  for(const host of hosts)assert.ok(main.includes('L"https://'+host+'/*"'),host+' has a resource filter');
+  assert.deepEqual([...new Set(hosts)].sort(),['cm.bilibili.com','data.bilibili.com','message.bilibili.com','s1.hdslb.com']);
+  for(const host of hosts)assert.ok(main.includes('L"https://'+host+(host==='message.bilibili.com'?'/pages/nav/*"':'/*"')),host+' has a resource filter');
   assert.doesNotMatch(main,/AddWebResourceRequestedFilter\(L"\*"/);
 });
 test('a routed video click survives its page losing focus, and background views never autoplay unseen',()=>{
