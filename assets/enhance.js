@@ -5626,6 +5626,8 @@ class VideoEnhancer {
     }catch{this.noDetail=true;}
   }
   aiOn(plan){
+    // AI 补帧的画面推迟 0.35 秒，声音要跟着推迟。声音被别的程序占着、推迟不了时，用不推迟画面的光流，免得音画对不上
+    if(audioBlocked.has(this.video)&&!this.aiOff){this.aiOff=true;if(this.aiActive)this.aiDrop();audioDelays.set(this.video,0);diagnostic('这个视频的声音不能推迟，AI 补帧改用光流');}
     if(!this.rife||this.aiOff||!plan||PREFS.fiMode==='flow'||this.aiW(plan)*this.aiH(plan)>3840*2160)return false;
     const ok=this.aiAffordable(plan);if(ok!=='slow'){this.aiSlowSince=null;return ok;}
     // 最小的计算尺寸也算不过来，连续 2 秒：这个视频改用光流，不再来回切（AI 补帧的声音推迟了 0.35 秒，切一次声音要跳一下）
@@ -5875,6 +5877,18 @@ function installPlayerInteractions(){
 let audioContext,audioVideo,soundBalanceTimer,soundBalanceOwner;const audioGraphs=new WeakMap(),audioStarting=new WeakSet(),audioDelays=new WeakMap();
 // AI 补帧把画面晚 RIFE_DELAY 秒显示，声音在处理链最前面晚同样的时间，口型对得上
 // 暂停时关闸，切掉延迟线里还没放完的那段；继续播放时等延迟线里旧的声音过完（RIFE_DELAY）再开，短暂停顿不会把同一段放两遍
+// 一个视频的声音只能被接管一次。B 站播放器的「音量均衡」「音效增强」也会接管，它先接管时我们就再也接不上：音量放大无效，
+// AI 补帧的声音推迟不了、音画对不上。所以在浏览器的接口上留个插口：别人接管时照常把同一个对象交给它，只是它接出去的线
+// 先经过一个直通节点（tap），我们需要时把自己的处理插在原声和 tap 之间，它那套在后面照常工作。
+// 反过来，我们先接管时也不能让它报错：它那边只建了一半，换视频时关旧的音量均衡就会崩，换视频的流程中断，页面退回原来的视频
+//（反馈：点推荐、合集下一集、分 P 总是跳回原视频）。这时给它一个没有声音的空节点，它的方法都能照常调用，声音仍由我们处理。
+const audioTaps=new WeakMap(),audioBlocked=new WeakSet(),audioOwned=new WeakSet();let ownAudioSource=false;
+(()=>{const proto=(window.AudioContext||window.webkitAudioContext)?.prototype,real=proto?.createMediaElementSource;if(CHROME_VIEW||typeof real!=='function')return;
+  proto.createMediaElementSource=function(media){if(!ownAudioSource&&audioOwned.has(media)){const empty=this.createGain();try{Object.defineProperty(empty,'mediaElement',{value:media});}catch{}return empty;}
+    const source=real.call(this,media);if(ownAudioSource){audioOwned.add(media);return source;}
+    try{const tap=this.createGain(),connect=source.connect.bind(source),disconnect=source.disconnect.bind(source);connect(tap);
+      source.connect=(...a)=>tap.connect(...a);source.disconnect=(...a)=>tap.disconnect(...a);audioTaps.set(media,{source,tap,connect,disconnect,context:this});}catch{}
+    return source;};})();
 function audioGate(video,open){const g=audioGraphs.get(video)?.gate;if(!g)return;clearTimeout(g.bsTimer);if(!open){audioParamValue(g.gain,0,.01);return;}
   const d=audioDelays.get(video)||0;g.bsTimer=setTimeout(()=>audioParamValue(g.gain,1,.01),d>0?d*1000:0);}
 function setAudioDelay(video,seconds){audioDelays.set(video,seconds);const graph=audioGraphs.get(video);if(graph?.delay)audioParamValue(graph.delay.delayTime,seconds,.05);else if(seconds>0)applyAudioBoost();}
@@ -5896,7 +5910,7 @@ function soundBalanceLoudness(graph,square,seconds){
 }
 function audioParamValue(param,value,time=.12){if(param.setTargetAtTime){param.cancelScheduledValues(audioContext.currentTime);param.setTargetAtTime(value,audioContext.currentTime,time);}else param.value=value;}
 function configureSoundBalance(video,graph){
-  const enabled=!!PREFS.soundBalance&&!!graph.level;
+  const enabled=!!PREFS.soundBalance&&!!graph.level&&!graph.shared; // B 站自己在调音量时不叠加
   if(!graph.level){video.dataset.bsBalance=PREFS.soundBalance?'unavailable':'off';return;}
   if(!enabled){stopSoundBalance();audioParamValue(graph.level.gain,1);audioParamValue(graph.compressor.ratio,1);audioParamValue(graph.compressor.threshold,0);graph.balanceEnabled=false;video.dataset.bsBalance='off';return;}
   if(!graph.balanceEnabled){audioParamValue(graph.compressor.threshold,-16);audioParamValue(graph.compressor.knee,8);audioParamValue(graph.compressor.ratio,4);audioParamValue(graph.compressor.attack,.003);audioParamValue(graph.compressor.release,.25);graph.balanceEnabled=true;}
@@ -5934,6 +5948,10 @@ function applyAudioBoost(){
   const amount=Math.max(1,Math.min(2,Number(PREFS.volumeBoost||100)/100));
   if(audioVideo&&audioVideo!==video){const old=audioGraphs.get(audioVideo);if(old){old.gain.gain.value=1;if(old.level)audioParamValue(old.level.gain,1);}stopSoundBalance();}audioVideo=video;
   let graph=audioGraphs.get(video);if(!graph&&amount<=1&&!PREFS.soundBalance&&!(audioDelays.get(video)>0))return;
+  // 别的程序占着这个视频的声音、插不进去：这个视频不会再放开，不重试（以前每次扫描、点击、按键都试，一秒十几次）
+  const shared=audioTaps.get(video);if(!graph&&audioBlocked.has(video))return;
+  // B 站自己在调音量时不再叠一层声音平衡；只有放大音量或推迟声音才需要插进去
+  if(!graph&&shared&&amount<=1&&!(audioDelays.get(video)>0)){video.dataset.bsBalance='site';return;}
   if(!graph&&amount<=1&&!video.currentSrc&&!video.src&&!video.srcObject)return;
   // Only the default sound balance waits; a volume boost the user chose applies from the first moment.
   if(!graph&&amount<=1&&!audioGraphReady(video))return;
@@ -5942,8 +5960,8 @@ function applyAudioBoost(){
       const src=video.currentSrc||video.src;
       if(src&&!src.startsWith('blob:')&&!video.crossOrigin&&new URL(src,location.href).origin!==location.origin){video.dataset.bsAudio='unsupported-cors';video.dataset.bsBalance='unsupported-cors';return;}
       const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){video.dataset.bsBalance='unavailable';return;}
-      audioContext=audioContext||new Audio();
-      if(audioContext.state!=='running'){
+      audioContext=shared?.context||(audioContext?.state!=='closed'&&audioContext)||new Audio();
+      if(!shared&&audioContext.state!=='running'){
         video.dataset.bsAudio='pending-gesture';if(!audioStarting.has(video)){audioStarting.add(video);audioContext.resume().then(()=>{audioStarting.delete(video);if(audioContext.state==='running')applyAudioBoost();}).catch(()=>audioStarting.delete(video));}return;
       }
       /* source → analyser → level (balance) → compressor (balance) → gain (user boost) → limiter → speakers.
@@ -5951,16 +5969,18 @@ function applyAudioBoost(){
          -1 dBFS so a 200% boost does not crackle. */
       let level,analyser,compressor,limiter;
       if(audioContext.createAnalyser&&audioContext.createDynamicsCompressor){analyser=audioContext.createAnalyser();analyser.fftSize=2048;level=audioContext.createGain();level.gain.value=1;audioParamValue(level.gain,10**(-4/20),.3);compressor=audioContext.createDynamicsCompressor();limiter=audioContext.createDynamicsCompressor();limiter.threshold.value=-1;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.002;limiter.release.value=.12;}
-      const gain=audioContext.createGain(),source=audioContext.createMediaElementSource(video),delay=audioContext.createDelay?audioContext.createDelay(1):null,gate=delay?audioContext.createGain():null,head=gate||source;
-      if(delay){delay.delayTime.value=audioDelays.get(video)||0;source.connect(delay);delay.connect(gate);}
-      if(level){head.connect(analyser);analyser.connect(level);level.connect(compressor);compressor.connect(gain);gain.connect(limiter);limiter.connect(audioContext.destination);}else{head.connect(gain);gain.connect(audioContext.destination);}
-      graph={source,delay,gate,gain,level,analyser,compressor,limiter,balanceDb:-4,energy:0,heard:0,samples:new Float32Array(2048)};audioGraphs.set(video,graph);if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.__bsAudioGraph=graph;
+      ownAudioSource=true;let source;try{source=shared?.source||audioContext.createMediaElementSource(video);}finally{ownAudioSource=false;}
+      const gain=audioContext.createGain(),out=shared?.tap||audioContext.destination,from=shared?node=>shared.connect(node):node=>source.connect(node),delay=audioContext.createDelay?audioContext.createDelay(1):null,gate=delay?audioContext.createGain():null,head=gate||{connect:from};
+      if(shared)shared.disconnect();
+      if(delay){delay.delayTime.value=audioDelays.get(video)||0;from(delay);delay.connect(gate);}
+      if(level){head.connect(analyser);analyser.connect(level);level.connect(compressor);compressor.connect(gain);gain.connect(limiter);limiter.connect(out);}else{head.connect(gain);gain.connect(out);}
+      graph={source,context:audioContext,shared:!!shared,delay,gate,gain,level,analyser,compressor,limiter,balanceDb:-4,energy:0,heard:0,samples:new Float32Array(2048)};audioGraphs.set(video,graph);if(typeof RUNTIME!=='undefined'&&RUNTIME.testing)window.__bsAudioGraph=graph;
       video.addEventListener('play',()=>{audioContext?.resume().catch(()=>{});applyAudioBoost();audioGate(video,true);});
       video.addEventListener('pause',()=>{if(audioVideo===video)stopSoundBalance();});
       for(const type of ['emptied','loadstart'])video.addEventListener(type,()=>{graph.balanceDb=-4;graph.energy=0;graph.heard=0;if(graph.level)audioParamValue(graph.level.gain,PREFS.soundBalance?10**(-4/20):1,.03);});
-    }catch(e){diagnostic('音量增益不可用，保留原声：'+e.message);return;}
+    }catch(e){audioBlocked.add(video);video.dataset.bsAudio='blocked';if(shared)try{shared.disconnect();shared.connect(shared.tap);}catch{}diagnostic('音量增益不可用，这个视频保留原声：'+e.message);return;}
   }
-  graph.gain.gain.value=amount;video.dataset.bsAudio='gain-'+Math.round(amount*100);configureSoundBalance(video,graph);audioContext.resume().catch(()=>{});
+  audioContext=graph.context||audioContext;graph.gain.gain.value=amount;video.dataset.bsAudio='gain-'+Math.round(amount*100);configureSoundBalance(video,graph);audioContext.resume().catch(()=>{});
   const line=shadow&&$('#sound-balance-status',shadow);if(line)line.textContent=PREFS.soundBalance&&video.dataset.bsBalance!=='active'?'此视频暂不支持声音平衡':'';
 }
 
