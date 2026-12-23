@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   macos:
-    runs-on: macos-latest
+    runs-on: macos-15-intel # ARM 的 macos-latest 经常排不到机器；打的是通用包，在 Intel 上一样
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
