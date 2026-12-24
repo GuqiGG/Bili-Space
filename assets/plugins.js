@@ -606,6 +606,8 @@
     if (!fromHost(token)) return snapshot();
     if (def && typeof def === 'object' && def.id === id) {
       const index = defs.findIndex((item) => item.id === id);
+      // An update replaces the running copy: the old code is stopped first, or run() would leave it in place.
+      if (index >= 0 && (defs[index].code !== def.code || defs[index].native !== def.native) && instances.get(id) && instances.get(id).state === 'running') unload(id, 'disabled');
       if (index >= 0) defs[index] = def; else defs.push(def);
       if (def.data && typeof def.data === 'object') data.set(id, { ...def.data });
     }
@@ -680,10 +682,7 @@
     row.append(label, input);
     return row;
   }
-  function renderPanel(node, context) {
-    if (!node) return;
-    const ctx = context || {};
-    node.replaceChildren();
+  function installedView(node, ctx) {
     const info = snapshot();
     const actions = document.createElement('div');
     actions.className = 'actions';
@@ -760,6 +759,183 @@
       line.textContent = '跳过 ' + error.folder + '：' + error.message;
       node.append(line);
     }
+  }
+  // ---- Plugin market (Settings → 扩展插件). The native host does the requests; everything shown here comes from strangers,
+  // so it is only ever set as text. Buttons that install, upload or delete need a real click (event.isTrusted): plugins
+  // share this document and could otherwise press them.
+  const VIEWS = [['installed', '已安装'], ['market', '插件市场'], ['upload', '上传']];
+  const shop = { view: 'installed', q: '', sort: 'new', page: 0, pages: 1, total: 0, items: null, loading: false, error: '', seq: 0, busy: new Set(), list: null, drafts: new Map(), picked: '', sending: false, notice: '' };
+  let panel = null;
+  function make(tag, className, content) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (content != null) element.textContent = content;
+    return element;
+  }
+  function pressable(label, className, fn) {
+    const b = make('button', className, label);
+    b.type = 'button';
+    b.addEventListener('click', (event) => { if (event.isTrusted) fn(b); });
+    return b;
+  }
+  // First click asks, the second within 3 seconds does it.
+  function confirmable(label, ask, fn) {
+    return pressable(label, 'link danger', (b) => {
+      if (b.dataset.confirm === 'true') { fn(b); return; }
+      b.dataset.confirm = 'true'; b.textContent = ask;
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.confirm; b.textContent = label; } }, 3000);
+    });
+  }
+  function ask(op, args) {
+    return new Promise((resolve, reject) => {
+      const request = 'market:' + (++requestSeq) + ':' + Math.random().toString(36).slice(2, 8);
+      pending.set(request, { resolve, reject });
+      post({ type: 'plugins', action: 'market', op, request, args: args || {} });
+    });
+  }
+  const say = (message) => { if (panel && panel.ctx.toast) panel.ctx.toast(message); };
+  function redraw() { if (panel && panel.node.isConnected) renderPanel(panel.node, panel.ctx); }
+  function loadMarket(next) {
+    const seq = ++shop.seq, page = next ? shop.page + 1 : 1;
+    if (!next) shop.items = null;
+    shop.loading = true; shop.error = ''; paintMarket();
+    return ask('list', { q: shop.q, sort: shop.sort, mine: shop.sort === 'mine', page }).then((result) => {
+      if (seq !== shop.seq) return;
+      const items = Array.isArray(result.items) ? result.items.filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string') : [];
+      const known = new Set(next ? shop.items.map((item) => item.id) : []);
+      shop.items = (next ? shop.items : []).concat(items.filter((item) => !known.has(item.id)));
+      shop.page = page; shop.pages = Number(result.pages) || 1; shop.total = Number(result.total) || 0;
+    }, (error) => { if (seq === shop.seq) shop.error = error.message; }).then(() => { if (seq === shop.seq) { shop.loading = false; paintMarket(); } });
+  }
+  function marketCard(item) {
+    const card = make('div', 'plugin-card market-card');
+    card.setAttribute('data-market', item.id);
+    const local = defs.find((def) => def.id === item.id), busy = shop.busy.has(item.id);
+    const head = make('div', 'market-head'), title = make('div', 'market-title');
+    title.append(make('strong', '', item.name), make('span', 'hint', 'v' + text(item.version, 32)));
+    head.append(title);
+    const act = (label, op, done) => pressable(busy ? '请稍候…' : label, 'primary', () => {
+      shop.busy.add(item.id); paintMarket();
+      ask(op, { id: item.id }).then(done, (error) => say(error.message)).then(() => { shop.busy.delete(item.id); paintMarket(); });
+    });
+    const updating = !!(local && local.market && local.version !== item.version);
+    if (item.hidden) head.append(make('span', 'hint', '已被下架'));
+    else if (local && !updating) head.append(make('span', 'hint', local.market ? '已安装' : item.mine ? '本机已有' : '本机有同名 id'));
+    else {
+      const b = act(updating ? '更新' : '安装', 'install', () => { item.downloads = (Number(item.downloads) || 0) + (updating ? 0 : 1); say((updating ? '已更新：' : '已安装并启用：') + item.name); });
+      b.disabled = busy; b.setAttribute('aria-label', b.textContent + ' ' + item.name); head.append(b);
+    }
+    card.append(head, make('p', 'market-text', text(item.description, 300)));
+    const meta = [text(item.author, 60) || '匿名', (Number(item.downloads) || 0) + ' 次安装', text(item.updatedAt, 10)];
+    const foot = make('div', 'market-foot');
+    foot.append(make('span', 'hint', meta.join(' · ')));
+    if (item.mine) foot.append(confirmable('从市场删除', '再点一次确认删除', () => {
+      ask('remove', { id: item.id }).then(() => { shop.items = shop.items.filter((other) => other.id !== item.id); shop.total--; say('已从市场删除'); paintMarket(); }, (error) => say(error.message));
+    }));
+    else foot.append(pressable('举报', 'link', (b) => {
+      const form = make('div', 'market-report'), input = document.createElement('input');
+      input.type = 'text'; input.maxLength = 200; input.placeholder = '哪里有问题？'; input.setAttribute('aria-label', '举报原因');
+      form.append(input, pressable('发送', 'primary', (send) => {
+        if (input.value.trim().length < 2) { input.focus(); return; }
+        send.disabled = true;
+        ask('report', { id: item.id, reason: input.value.trim() }).then(() => { form.remove(); say('已收到举报'); }, (error) => { send.disabled = false; say(error.message); });
+      }));
+      b.remove(); card.append(form); input.focus();
+    }));
+    card.append(foot);
+    if (item.native) card.append(make('p', 'hint', '需要完整权限：能读写文件、运行程序，安装时会再问你'));
+    return card;
+  }
+  function paintMarket() {
+    const list = shop.list;
+    if (!list || !list.isConnected) return;
+    list.replaceChildren();
+    list.setAttribute('aria-busy', String(shop.loading));
+    for (const item of shop.items || []) list.append(marketCard(item));
+    if (shop.error) { list.append(make('p', 'hint', shop.error), pressable('重试', 'link', () => loadMarket(!!(shop.items && shop.items.length)))); return; }
+    if (shop.loading) { list.append(make('p', 'hint', '正在加载…')); return; }
+    if (shop.items && !shop.items.length) list.append(make('p', 'hint', shop.q ? '没有找到相关插件' : shop.sort === 'mine' ? '你还没有上传过插件' : '市场里还没有插件，来上传第一个吧'));
+    if (shop.page < shop.pages) list.append(pressable('加载更多', 'link', () => loadMarket(true)));
+  }
+  function marketView(node) {
+    const bar = make('form', 'market-bar'), search = document.createElement('input'), sort = document.createElement('select');
+    search.type = 'search'; search.maxLength = 60; search.placeholder = '搜索插件'; search.value = shop.q; search.setAttribute('aria-label', '搜索插件');
+    let timer = null;
+    const go = () => { clearTimeout(timer); const q = search.value.trim(); if (q !== shop.q) { shop.q = q; loadMarket(); } };
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(go, 350); });
+    bar.addEventListener('submit', (event) => { event.preventDefault(); go(); });
+    sort.setAttribute('aria-label', '排序');
+    for (const [value, label] of [['new', '最近更新'], ['hot', '安装最多'], ['mine', '我上传的']]) { const o = make('option', '', label); o.value = value; sort.append(o); }
+    sort.value = shop.sort;
+    sort.addEventListener('change', () => { shop.sort = sort.value; loadMarket(); });
+    bar.append(search, sort);
+    shop.list = make('div', 'market-list');
+    shop.list.setAttribute('aria-live', 'polite');
+    node.append(bar, shop.list);
+    if (!shop.items && !shop.loading) loadMarket(); else paintMarket();
+  }
+  function uploadView(node) {
+    const own = defs.filter((def) => !def.market);
+    node.append(make('p', 'hint', '上传后所有人都能搜到和安装。会自动检查恶意代码，没问题就立刻上架。'));
+    if (!own.length) {
+      node.append(make('p', 'hint', '先导入你写的插件，在自己这里试好了再上传。'));
+      const row = make('div', 'actions'), b = make('button', 'primary', '导入插件…');
+      b.type = 'button'; b.addEventListener('click', () => post({ type: 'plugins', action: 'import' }));
+      row.append(b); node.append(row); return;
+    }
+    if (!own.some((def) => def.id === shop.picked)) shop.picked = own[0].id;
+    const def = own.find((item) => item.id === shop.picked);
+    if (!shop.drafts.has(def.id)) shop.drafts.set(def.id, { name: text(def.name, 40), description: text(def.description, 100), version: def.version || '1.0.0', author: text(def.author, 20) });
+    const draft = shop.drafts.get(def.id), form = make('form', 'plugin-card plugin-form'), status = make('p', 'hint plugin-error', shop.notice);
+    status.setAttribute('role', 'alert');
+    const line = (label, input) => { const l = make('label', '', label); l.append(input); form.append(l); return input; };
+    const pick = line('插件', document.createElement('select'));
+    for (const item of own) { const o = make('option', '', item.name + '（' + item.id + '）'); o.value = item.id; pick.append(o); }
+    pick.value = def.id;
+    pick.addEventListener('change', () => { shop.picked = pick.value; shop.notice = ''; redraw(); });
+    const box = (label, key, limit, tag) => {
+      const input = line(label, document.createElement(tag || 'input'));
+      if (!tag) input.type = 'text'; else input.rows = 3;
+      input.maxLength = limit; input.value = draft[key]; input.name = key;
+      input.addEventListener('input', () => { draft[key] = input.value; });
+      return input;
+    };
+    box('名字', 'name', 26).required = true;
+    const about = box('简介', 'description', 100, 'textarea'); about.required = true; about.placeholder = '它能做什么，至少 5 个字';
+    box('版本号', 'version', 32).required = true;
+    box('作者名（选填）', 'author', 20);
+    const send = make('button', 'primary', shop.sending ? '正在上传…' : '上传到市场');
+    send.type = 'submit'; send.disabled = shop.sending;
+    const row = make('div', 'actions'); row.append(send); form.append(status, row);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!event.isTrusted || shop.sending) return;
+      shop.sending = true; shop.notice = ''; redraw();
+      ask('upload', { id: def.id, name: draft.name, description: draft.description, version: draft.version, author: draft.author }).then(() => {
+        shop.sending = false; shop.drafts.delete(def.id); shop.view = 'market'; shop.sort = 'mine'; shop.q = ''; shop.items = null; say('已上架：' + def.name);
+      }, (error) => { shop.sending = false; shop.notice = error.message; }).then(() => { redraw(); if (shop.view === 'market' && panel.node.isConnected && panel.node.scrollIntoView) panel.node.scrollIntoView({ block: 'start' }); });
+    });
+    node.append(form);
+  }
+  function renderPanel(node, context) {
+    if (!node) return;
+    const ctx = context || {}, before = panel && panel.view;
+    panel = { node, ctx, view: shop.view };
+    node.replaceChildren();
+    const tabs = make('div', 'plugin-tabs');
+    tabs.setAttribute('role', 'tablist');
+    VIEWS.forEach(([value, label], index) => {
+      const b = make('button', '', label);
+      b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(shop.view === value)); b.tabIndex = shop.view === value ? 0 : -1;
+      b.addEventListener('click', () => { if (shop.view !== value) { shop.view = value; redraw(); const now = node.querySelector('.plugin-tabs [aria-selected=true]'); if (now) now.focus({ preventScroll: true }); } });
+      b.addEventListener('keydown', (event) => { const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0; if (step) { event.preventDefault(); tabs.children[(index + step + VIEWS.length) % VIEWS.length].click(); } });
+      tabs.append(b);
+    });
+    const at = (view) => VIEWS.findIndex(([value]) => value === view), body = make('div', 'plugin-view');
+    tabs.style.setProperty('--at', at(shop.view));
+    if (before && before !== shop.view) { tabs.style.setProperty('--from', at(before)); tabs.classList.add('moving'); body.classList.add(at(shop.view) > at(before) ? 'from-right' : 'from-left'); }
+    node.append(tabs, body);
+    (shop.view === 'market' ? marketView : shop.view === 'upload' ? uploadView : installedView)(body, ctx);
   }
   // Read-only for page scripts: they cannot swap the host to catch native answers or plugin messages.
   const hostApi = Object.freeze({ start, stop, snapshot, renderPanel, emit, setEnabled, remove, acceptData, deliver, reply, get(id) { const i = instances.get(id); return i ? { id: i.id, state: i.state } : null; }, get errors() { return errors.slice(); } });

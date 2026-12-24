@@ -44,14 +44,14 @@ inline json pluginsRegistry(){
             bool disabled=false;
             if(config.contains("pluginsDisabled")&&config["pluginsDisabled"].is_array())for(const auto& entry:config["pluginsDisabled"])if(entry.is_string()&&entry.get<std::string>()==id)disabled=true;
             json values=pluginData.contains(id)&&pluginData[id].is_object()?pluginData[id]:json::object();
-            result["plugins"].push_back({{"id",id},{"name",name},{"version",version},{"description",description},{"main",main},{"enabled",!disabled},{"code",read(mainPath)},{"data",values},{"grant",grantNative?"native":""},{"native",grantNative&&nativeApproved(id)}});
+            result["plugins"].push_back({{"id",id},{"name",name},{"version",version},{"description",description},{"main",main},{"enabled",!disabled},{"code",read(mainPath)},{"data",values},{"grant",grantNative?"native":""},{"native",grantNative&&nativeApproved(id)},{"market",manifest.contains("market")&&manifest["market"]==true},{"author",pluginField(manifest,"author",60)}});
         }catch(const std::exception& e){
             result["errors"].push_back({{"folder",utf8(folder.filename().wstring())},{"message",e.what()}});
         }
     }
     return result;
 }
-inline json pluginDefinition(const std::string& id){for(auto& p:pluginsRegistry()["plugins"])if(p.value("id",std::string{})==id)return p;return nullptr;}
+inline json pluginDefinition(const std::string& id){const auto all=pluginsRegistry();for(const auto& p:all["plugins"])if(p.value("id",std::string{})==id)return p;return nullptr;} // 先存下来：直接遍历临时对象里的数组，读到的是已释放的内存
 inline void pluginsToast(const std::string& text){pluginsBroadcast("window.BiliSpace?.proxyToast?.("+json(text).dump()+")");}
 inline void pluginsSetDisabled(const std::string& id,bool off){
     json next=json::array();if(config.contains("pluginsDisabled")&&config["pluginsDisabled"].is_array())for(auto& v:config["pluginsDisabled"])if(v.is_string()&&v.get<std::string>()!=id)next.push_back(v);
@@ -90,6 +90,21 @@ inline std::string pluginsInstall(const fs::path& file){
     {std::ofstream f(target/L"main.js",std::ios::binary);f<<code;if(!f)throw std::runtime_error("写入插件失败");}
     return id;
 }
+// Switches a freshly copied plugin on in every view. ask: it is new or its code changed, so full access is asked for again.
+inline std::string pluginsActivate(const std::string& id,bool ask){
+    pluginsSetDisabled(id,false);
+    if(ask){
+        const auto asked=pluginDefinition(id);
+        if(!asked.is_null()&&asked.value("grant",std::string{})=="native"){
+            const auto text=L"插件「"+wide(asked.value("name",id))+L"」请求完全访问权限：\n\n· 访问任意网址（可以把数据发到任何地方）\n· 读写你电脑上的任意文件\n· 运行程序\n\n它的权限等同于一个普通软件。只在你完全信任插件来源时才允许。\n\n允许它获得完全访问权限吗？（选“否”仍会安装，但不能使用这些能力）";
+            nativeApprove(id,MessageBoxW(windowHandle,text.c_str(),L"Bili-Space 插件权限",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES);
+        }else nativeApprove(id,false);
+    }
+    save();const auto def=pluginDefinition(id);if(def.is_null())throw std::runtime_error("插件已复制，但清单或入口文件无效");
+    refreshInjection();pluginsBroadcast("window.BiliSpacePlugins?.setEnabled?.("+json(id).dump()+",true,"+def.dump()+","+json(pluginToken()).dump()+");window.BiliSpace?.pluginsChanged?.()");
+    return def.value("name",id);
+}
+#include "plugin_market.hpp"
 inline void pluginsAction(const json& message){
     if(message.value("token",std::string{})!=pluginToken())return;
     const auto action=message.value("action",std::string{});
@@ -98,6 +113,7 @@ inline void pluginsAction(const json& message){
         std::error_code ec;const auto root=pluginsDirectory();fs::create_directories(root,ec);
         ShellExecuteW(windowHandle,L"open",root.c_str(),nullptr,nullptr,SW_SHOWNORMAL);
     }else if(action=="native"){nativeRequest(message);
+    }else if(action=="market"){marketRequest(message);
     }else if(action=="message"){
         // A plugin's copies in the header and in pages talk through here: relayed to every view, size-checked.
         static const std::regex validId(R"([a-z0-9][a-z0-9._-]{0,39})");const auto name=message.value("name",std::string{});
@@ -110,15 +126,8 @@ inline void pluginsAction(const json& message){
         wchar_t path[MAX_PATH*4]{};OPENFILENAMEW dialog{};dialog.lStructSize=sizeof(dialog);dialog.hwndOwner=windowHandle;dialog.lpstrFilter=L"Bili-Space 插件 (plugin.json, *.js)\0plugin.json;*.js\0";dialog.lpstrFile=path;dialog.nMaxFile=MAX_PATH*4;dialog.lpstrTitle=L"导入插件";dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
         if(!GetOpenFileNameW(&dialog))return;
         try{
-            const auto installed=pluginsInstall(fs::path(path));pluginsSetDisabled(installed,false);
-            if(auto asked=pluginDefinition(installed);!asked.is_null()&&asked.value("grant",std::string{})=="native"){
-                const auto text=L"插件「"+wide(asked.value("name",installed))+L"」请求完全访问权限：\n\n· 访问任意网址（可以把数据发到任何地方）\n· 读写你电脑上的任意文件\n· 运行程序\n\n它的权限等同于一个普通软件。只在你完全信任插件来源时才允许。\n\n允许它获得完全访问权限吗？（选“否”仍会安装，但不能使用这些能力）";
-                nativeApprove(installed,MessageBoxW(windowHandle,text.c_str(),L"Bili-Space 插件权限",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES);
-            }else nativeApprove(installed,false);
-            save();
-            const auto def=pluginDefinition(installed);if(def.is_null())throw std::runtime_error("插件已复制，但清单或入口文件无效");
-            refreshInjection();pluginsBroadcast("window.BiliSpacePlugins?.setEnabled?.("+json(installed).dump()+",true,"+def.dump()+","+json(pluginToken()).dump()+");window.BiliSpace?.pluginsChanged?.()");
-            pluginsToast("已导入并启用："+def.value("name",installed));log("plugin imported: "+installed);
+            const auto installed=pluginsInstall(fs::path(path));
+            pluginsToast("已导入并启用："+pluginsActivate(installed,true));log("plugin imported: "+installed);
         }catch(const std::exception& e){pluginsToast(std::string("导入失败：")+e.what());}
     }else if(action=="toggle"&&pluginIdValid(id)){
         const bool on=message.value("enabled",false);pluginsSetDisabled(id,!on);save();refreshInjection();

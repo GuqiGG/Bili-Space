@@ -1425,6 +1425,7 @@ LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         trayMemory(true);
         return 0;
     case pluginReplyMessage:nativeReplyArrived(lp);return 0;
+    case pluginMarketMessage:marketArrived(lp);return 0;
     case feedbackReplyMessage:{std::unique_ptr<json> result(reinterpret_cast<json*>(lp));if(result)executeEverywhere("window.BiliSpace?.feedbackResult?.("+result->dump()+")");return 0;}
     case updateReplyMessage:{std::unique_ptr<json> result(reinterpret_cast<json*>(lp));if(result)acceptUpdate(*result);return 0;}
     case commentImageReplyMessage:executeEverywhere(wp?"window.BiliSpace?.commentImageSaveResult?.(true)":"window.BiliSpace?.commentImageSaveResult?.(false)");return 0;

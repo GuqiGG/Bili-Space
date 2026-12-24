@@ -1,0 +1,10 @@
+[
+  ["powershell[^\\n]{0,80}\\s-(e|en|enc|encodedcommand)\\s", "运行加密隐藏的 PowerShell 命令"],
+  ["vssadmin(\\.exe)?\\s+delete\\s+shadows|wbadmin(\\.exe)?\\s+delete\\s+(catalog|systemstatebackup|backup)|bcdedit(\\.exe)?\\s+/set\\s|cipher(\\.exe)?\\s+/w:|\\bformat(\\.com)?\\s+[a-z]:\\s*/[a-z]", "删除系统备份或破坏磁盘"],
+  ["start menu[\\\\/]{1,4}programs[\\\\/]{1,4}startup|reg(\\.exe)?\\s+add\\s[^\\n]{0,80}currentversion[\\\\/]{1,4}run|schtasks(\\.exe)?\\s+/create[^\\n]{0,160}(powershell|mshta|wscript|cscript|certutil)", "把自己加入开机自启"],
+  ["user data[^\\n]{0,40}[\\\\/](login data|local state|cookies)|key4\\.db|logins\\.json|wallet\\.dat|\\.ssh[\\\\/]{1,4}id_", "读取浏览器密码、Cookie、钱包或 SSH 密钥"],
+  ["accounts50\\.json|plugin-secrets|betterbilispace[\\\\/]{1,4}settings\\.json", "读取客户端的账号数据或其他插件的密钥"],
+  ["stratum\\+(tcp|ssl)://|new\\s+coinhive|coinhive\\.(anonymous|user)\\s*\\(|xmrig(\\.exe)?\\s+-", "挖矿"],
+  ["(eval|function)\\s*\\(\\s*(window\\.)?(atob|unescape)\\s*\\(", "执行解码后隐藏的代码"],
+  ["(rm\\s+-rf|rd\\s+/s|rmdir\\s+/s|del\\s+/[sqf])[^\\n]{0,40}(c:[\\\\/]{1,4}(\\s|\\*|\"|'|$|users|windows)|%userprofile%|%systemroot%)", "删除整个磁盘或用户文件夹"]
+]

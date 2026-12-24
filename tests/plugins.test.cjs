@@ -138,3 +138,49 @@ test('userscripts run only where their @match says and get the common GM_ functi
     assert.equal(a.w.__us2, undefined);
   } finally { a.close(); }
 });
+
+test('the market shows strangers\' text as text, ignores scripted clicks and updates a running plugin', async () => {
+  const sent = [];
+  const a = host([{ id: 'demo', name: 'Demo', version: '1.0.0', market: true, code: 'window.__v=1;api.on("destroy",()=>{window.__stopped=true;});' }]);
+  try {
+    const w = a.w; a.api.start({});
+    const node = w.document.querySelector('#panel');
+    a.api.renderPanel(node, { toast: () => {} });
+    assert.equal(node.querySelectorAll('[role=tab]').length, 3);
+    node.querySelectorAll('[role=tab]')[1].click();
+    assert.ok(node.querySelector('.plugin-view.from-right'), 'switching pages is animated');
+    assert.equal(node.querySelector('[aria-selected=true]').textContent, '插件市场');
+    node.querySelectorAll('[role=tab]')[2].click();
+    assert.match(node.textContent, /先导入你写的插件/, 'plugins from the market cannot be uploaded again');
+    a.api.setEnabled('demo', true, { id: 'demo', name: 'Demo', version: '1.1.0', market: true, code: 'window.__v=2;' });
+    assert.equal(w.__stopped, true); assert.equal(w.__v, 2);
+    assert.equal(sent.length, 0);
+  } finally { a.close(); }
+});
+
+test('market cards: list, escape, install state', async () => {
+  const dom = new JSDOM('<main id="panel"></main>', { url: 'https://www.bilibili.com/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window, sent = [];
+  w.chrome = { webview: { postMessage: (m) => sent.push(m) } };
+  w.eval(`const APP_INFO={};const INITIAL={};const PLUGIN_TOKEN='t';const PLUGINS=${JSON.stringify({ plugins: [{ id: 'old', name: 'Old', version: '1.0', market: true, code: '' }, { id: 'mine', name: '我的', version: '1.0', description: '', code: '' }] })};` + fs.readFileSync('assets/plugins.js', 'utf8'));
+  try {
+    const api = w.BiliSpacePlugins, node = w.document.querySelector('#panel');
+    api.start({}); api.renderPanel(node, { toast() {} });
+    node.querySelectorAll('[role=tab]')[1].click();
+    const ask = sent.find((m) => m.action === 'market');
+    assert.equal(ask.op, 'list'); assert.equal(ask.token, 't'); assert.ok(ask.request.length <= 40);
+    api.reply({ request: ask.request, ok: true, result: { page: 1, pages: 1, total: 2, items: [{ id: 'new', name: '<img src=x onerror=alert(1)>', description: '<b>粗</b>', version: '1.0', downloads: 3, updatedAt: '2026-12-24T00:00:00Z', native: true }, { id: 'old', name: 'Old', description: '旧的', version: '2.0' }] } }, 'wrong');
+    assert.equal(node.querySelectorAll('.market-card').length, 0, 'an answer without the secret is ignored');
+    api.reply({ request: ask.request, ok: true, result: { page: 1, pages: 1, total: 2, items: [{ id: 'new', name: '<img src=x onerror=alert(1)>', description: '<b>粗</b>', version: '1.0', downloads: 3, updatedAt: '2026-12-24T00:00:00Z', native: true }, { id: 'old', name: 'Old', description: '旧的', version: '2.0' }] } }, 't');
+    await new Promise((r) => setTimeout(r, 20));
+    const cards = node.querySelectorAll('.market-card');
+    assert.equal(cards.length, 2); assert.equal(node.querySelector('img,b'), null);
+    assert.equal(cards[0].querySelector('.primary').textContent, '安装'); assert.match(cards[0].textContent, /需要完整权限/);
+    assert.equal(cards[1].querySelector('.primary').textContent, '更新');
+    cards[0].querySelector('.primary').click();
+    assert.equal(sent.filter((m) => m.op === 'install').length, 0, 'a scripted click installs nothing');
+    node.querySelectorAll('[role=tab]')[2].click();
+    assert.deepEqual([...node.querySelectorAll('.plugin-form option')].map((o) => o.value), ['mine']);
+    assert.equal(node.querySelector('[name=description]').required, true);
+  } finally { w.close(); }
+});

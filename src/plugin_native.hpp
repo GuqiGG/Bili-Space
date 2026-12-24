@@ -9,9 +9,10 @@ inline void nativeApprove(const std::string& id,bool on){
     json next=json::array();for(const auto& v:nativeApprovals())if(v.is_string()&&v.get<std::string>()!=id)next.push_back(v);
     if(on)next.push_back(id);pluginData["__native"]=next;
 }
-// Plugins that look malicious are not run at all. This catches the common, obvious forms (it is a filter, not a proof
-// of safety): commands that wreck the system or hide themselves, credential and wallet theft, reading this client's own
-// account data, miners, and code hidden behind decoding.
+// Two rule sets. riskRules() is strict and looks at the command line a granted plugin is about to run (nativeGuard).
+// codeRules() looks at source text, where a word alone proves nothing ("local state" in a comment, coinhive in an ad
+// block list, an embedded picture), so it only matches what no ordinary plugin would contain. It is a filter, not a proof
+// of safety. The plugin market checks uploads with the same list: plugin-server/rules.json (compared by a unit test).
 struct RiskRule{const char* pattern;const char* reason;};
 inline const std::vector<std::pair<std::regex,std::string>>& riskRules(){
     static const std::vector<std::pair<std::regex,std::string>> rules=[]{
@@ -28,13 +29,27 @@ inline const std::vector<std::pair<std::regex,std::string>>& riskRules(){
         std::vector<std::pair<std::regex,std::string>> out;for(const auto& r:list)out.emplace_back(std::regex(r.pattern,std::regex::icase|std::regex::optimize),r.reason);return out;}();
     return rules;
 }
+inline const std::vector<std::pair<std::regex,std::string>>& codeRules(){
+    static const std::vector<std::pair<std::regex,std::string>> rules=[]{
+        const RiskRule list[]={
+            {R"re(powershell[^\n]{0,80}\s-(e|en|enc|encodedcommand)\s)re","运行加密隐藏的 PowerShell 命令"},
+            {R"re(vssadmin(\.exe)?\s+delete\s+shadows|wbadmin(\.exe)?\s+delete\s+(catalog|systemstatebackup|backup)|bcdedit(\.exe)?\s+/set\s|cipher(\.exe)?\s+/w:|\bformat(\.com)?\s+[a-z]:\s*/[a-z])re","删除系统备份或破坏磁盘"},
+            {R"re(start menu[\\/]{1,4}programs[\\/]{1,4}startup|reg(\.exe)?\s+add\s[^\n]{0,80}currentversion[\\/]{1,4}run|schtasks(\.exe)?\s+/create[^\n]{0,160}(powershell|mshta|wscript|cscript|certutil))re","把自己加入开机自启"},
+            {R"re(user data[^\n]{0,40}[\\/](login data|local state|cookies)|key4\.db|logins\.json|wallet\.dat|\.ssh[\\/]{1,4}id_)re","读取浏览器密码、Cookie、钱包或 SSH 密钥"},
+            {R"re(accounts50\.json|plugin-secrets|betterbilispace[\\/]{1,4}settings\.json)re","读取客户端的账号数据或其他插件的密钥"},
+            {R"re(stratum\+(tcp|ssl)://|new\s+coinhive|coinhive\.(anonymous|user)\s*\(|xmrig(\.exe)?\s+-)re","挖矿"},
+            {R"re((eval|function)\s*\(\s*(window\.)?(atob|unescape)\s*\()re","执行解码后隐藏的代码"},
+            {R"re((rm\s+-rf|rd\s+/s|rmdir\s+/s|del\s+/[sqf])[^\n]{0,40}(c:[\\/]{1,4}(\s|\*|"|'|$|users|windows)|%userprofile%|%systemroot%))re","删除整个磁盘或用户文件夹"},
+        };
+        std::vector<std::pair<std::regex,std::string>> out;for(const auto& r:list)out.emplace_back(std::regex(r.pattern,std::regex::icase|std::regex::optimize),r.reason);return out;}();
+    return rules;
+}
+// codeRules end
 inline std::string lowerAscii(std::string s){for(auto& c:s)if(c>='A'&&c<='Z')c=char(c-'A'+'a');return s;}
 // Returns why a plugin is refused, or an empty string.
 inline std::string pluginRisk(const std::string& code){
     const auto text=lowerAscii(code);
-    for(const auto& [pattern,reason]:riskRules())if(std::regex_search(text,pattern))return reason;
-    // A very long run of base64-looking text is how payloads are usually smuggled in.
-    size_t run=0;for(char c:code){if(isalnum(static_cast<unsigned char>(c))||c=='+'||c=='/'||c=='='){if(++run>40000)return "包含大段经过编码隐藏的内容";}else run=0;}
+    for(const auto& [pattern,reason]:codeRules())if(std::regex_search(text,pattern))return reason;
     return {};
 }
 // Checked again when a granted plugin actually acts, so what slipped past the code check still cannot do these.

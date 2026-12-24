@@ -1,0 +1,12 @@
+services:
+  plugin-market:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:8787:8787"]
+    volumes: ["market-data:/data"]
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?先在 .env 里写 ADMIN_TOKEN}
+      TRUST_PROXY: "1"
+      NOTIFY_URL: ${NOTIFY_URL:-}
+volumes:
+  market-data:

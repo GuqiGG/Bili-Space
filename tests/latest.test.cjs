@@ -155,7 +155,7 @@ test('feedback 12-18/19: long titles, side-button back from fullscreen, back to 
   assert.match(tabs,/if\(direction<0&&returnToVideo\(view\)\)return;/);
   assert.match(tabs,/if\(t==homeReturnTab\)\{homeReturnTab=nullptr;homeReturnUrl\.clear\(\);\}/);
   // 评论树里回复的时间不折行
-  assert.match(js,/:host\(\[data-bs-tree\]\) :is\(#pubdate,#reply\)\{white-space:nowrap!important;flex-shrink:0!important\}/);
+  assert.match(js,/#like,#dislike,#reply,#pubdate\{white-space:nowrap!important;flex-shrink:0!important;overflow-wrap:normal!important\}/);assert.match(js,/@container \(max-width:270px\)\{#pubdate\{flex:0 0 100%!important\}/);
   // 「宽松」让开左下角按钮
   assert.match(js,/\(m==='64'\?84:Number\(m\)\)\+'px'/);
   // 没有选项页的扩展打开弹出页
