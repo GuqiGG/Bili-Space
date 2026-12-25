@@ -151,6 +151,41 @@ inline void writeSecrets(const std::string& id,const json& values){
     auto text=values.dump();DATA_BLOB in{DWORD(text.size()),reinterpret_cast<BYTE*>(text.data())},out{};if(!CryptProtectData(&in,L"Bili-Space plugin",nullptr,nullptr,nullptr,0,&out))throw std::runtime_error("无法加密保存");
     std::error_code ec;fs::create_directories(secretsFile(id).parent_path(),ec);std::ofstream f(secretsFile(id),std::ios::binary);f.write(reinterpret_cast<char*>(out.pbData),out.cbData);LocalFree(out.pbData);if(!f)throw std::runtime_error("无法保存");
 }
+// api.native.mapFolder: shows a folder to the pages as https://p<random>.bili-space.local/ so a plugin can play a large
+// local video or show pictures without copying them through messages. The name is random for every run, only plugins
+// with full access can ask, and folders readFile refuses are refused here too.
+// WebView2 keeps using the folder a host name had when the page was loaded (and refuses junctions), so a folder mapped for
+// the first time only appears after a reload. Folders are therefore remembered in pluginData["__folders"] and mapped
+// before any page loads on the next start; the first time, the views are reloaded once.
+struct PluginFolder{std::string host;fs::path folder;};
+inline fs::path emptyPluginFolder(){const auto p=dataPath/L"plugin-files"/L"__empty";std::error_code ec;fs::create_directories(p,ec);return p;}
+void pluginsReloadMapped(); // main.cpp
+inline std::vector<PluginFolder>& pluginFolders(){
+    static std::vector<PluginFolder> all=[]{std::vector<PluginFolder> v;static const char hex[]="0123456789abcdef";
+        for(int i=0;i<12;i++){unsigned char bytes[12]{};if(BCryptGenRandom(nullptr,bytes,sizeof(bytes),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)break;std::string host="p";for(auto x:bytes){host+=hex[x>>4];host+=hex[x&15];}v.push_back({host+".bili-space.local",{}});}
+        std::error_code ec;size_t used=0;if(pluginData.contains("__folders")&&pluginData["__folders"].is_array())for(const auto& f:pluginData["__folders"])if(f.is_string()&&used<v.size()){const fs::path p(wide(f.get<std::string>()));if(fs::is_directory(p,ec))v[used++].folder=p;}
+        return v;}();
+    return all;
+}
+inline void mapPluginFolder(ICoreWebView2* view,const std::string& host,const fs::path& folder){
+    ICoreWebView2_3* v3{};if(view&&SUCCEEDED(view->QueryInterface(__uuidof(ICoreWebView2_3),reinterpret_cast<void**>(&v3)))&&v3){v3->SetVirtualHostNameToFolderMapping(wide(host).c_str(),folder.c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);v3->Release();}
+}
+inline void mapPluginFolders(ICoreWebView2* view){for(const auto& f:pluginFolders())mapPluginFolder(view,f.host,f.folder.empty()?emptyPluginFolder():f.folder);}
+void mapPluginFolderEverywhere(const std::string& host,const fs::path& folder); // main.cpp：所有已经打开的页面和顶栏
+inline json nativeMapFolder(const json& a){
+    std::error_code ec;const auto raw=a.value("path",std::string{});auto folder=fs::absolute(fs::path(wide(raw)),ec).lexically_normal();if(!folder.has_filename())folder=folder.parent_path();
+    if(raw.empty()||ec||!fs::is_directory(folder,ec))throw std::runtime_error("文件夹不存在");
+    nativeGuard("readFile",{{"path",utf8((folder/L"x").wstring())}});
+    size_t depth=0;for(const auto& part:folder.relative_path())if(!part.empty())depth++;
+    if(depth<2)throw std::runtime_error("不能映射整个磁盘，请选更具体的文件夹");
+    for(const auto& f:pluginFolders())if(!f.folder.empty()&&fs::equivalent(f.folder,folder,ec))return {{"url","https://"+f.host+"/"}};
+    for(auto& f:pluginFolders())if(f.folder.empty()){
+        f.folder=folder;mapPluginFolderEverywhere(f.host,folder);json kept=json::array();for(const auto& k:pluginFolders())if(!k.folder.empty())kept.push_back(utf8(k.folder.wstring()));
+        pluginData["__folders"]=kept;save();SetTimer(windowHandle,7796,700,[](HWND hwnd,UINT,UINT_PTR id,DWORD){KillTimer(hwnd,id);pluginsReloadMapped();}); // 一起映射的几个只刷新一次
+        return {{"url","https://"+f.host+"/"},{"fresh",true}};
+    }
+    throw std::runtime_error("映射的文件夹太多了，重启客户端后再试");
+}
 inline json nativeRun(const std::string& id,const std::string& op,const json& a){
     nativeGuard(op,a);
     if(op=="http")return nativeHttp(a);
@@ -171,6 +206,7 @@ inline void nativeRequest(const json& m){
     auto reply=[id,request](json result){auto p=new json(std::move(result));(*p)["request"]=request;(*p)["id"]=id;if(!PostMessageW(windowHandle,pluginReplyMessage,0,reinterpret_cast<LPARAM>(p)))delete p;};
     if(!nativeApproved(id)){reply({{"ok",false},{"error","这个插件没有获得完全访问权限"}});return;}
     const json args=m.contains("args")&&m["args"].is_object()?m["args"]:json::object();
+    if(op=="mapFolder"){try{reply({{"ok",true},{"result",nativeMapFolder(args)}});}catch(const std::exception& e){reply({{"ok",false},{"error",e.what()}});}return;} // 映射要在界面线程做
     std::thread([id,op,args,reply]{try{reply({{"ok",true},{"result",nativeRun(id,op,args)}});}catch(const std::exception& e){reply({{"ok",false},{"error",e.what()}});}}).detach();
 }
 inline void nativeReplyArrived(LPARAM lp){

@@ -1201,6 +1201,9 @@ void executeEverywhere(const std::string& js){auto w=wide(js);ICoreWebView2* pag
 void chromeRescript(){chromeHost::rescript();}
 // Plugin changes reach every open view at once: the header, home and each video.
 void pluginsBroadcast(const std::string& js){auto w=wide(js);for(auto t:tabs)if(t->view&&!t->closed)t->view->ExecuteScript(w.c_str(),nullptr);if(chromeHost::view)chromeHost::view->ExecuteScript(w.c_str(),nullptr);}
+void mapPluginFolderEverywhere(const std::string& host,const fs::path& folder){for(auto t:tabs)if(t->view&&!t->closed)mapPluginFolder(t->view,host,folder);if(chromeHost::view)mapPluginFolder(chromeHost::view,host,folder);}
+// 正在看的视频不打断，它下次打开时自然生效
+void pluginsReloadMapped(){for(auto t:tabs)if(t->view&&!t->closed&&!t->video)t->view->Reload();if(chromeHost::view)chromeHost::view->Reload();}
 void pluginsReloadViews(){if(activeTab&&activeTab->view)activeTab->view->Reload();if(chromeHost::view)chromeHost::view->Reload();}
 void chromeStep(int direction){if(chromeHost::view&&chromeHost::ready)chromeHost::view->ExecuteScript(direction<0?L"window.BiliSpace?.chromeStep?.('back')":L"window.BiliSpace?.chromeStep?.('forward')",nullptr);}
 void chromeAcceptConfig(){if(chromeHost::view&&webview!=chromeHost::view)chromeHost::view->ExecuteScript(wide("window.BiliSpace?.acceptConfig?.("+config.dump()+","+std::to_string(lastConfigRevision)+","+json(lastConfigOrigin).dump()+")").c_str(),nullptr);}
@@ -1288,7 +1291,7 @@ void wireView(ICoreWebView2Controller* c,ICoreWebView2* view,ICoreWebView2Enviro
             {ICoreWebView2_11* v11{};if(SUCCEEDED(view->QueryInterface(__uuidof(ICoreWebView2_11),reinterpret_cast<void**>(&v11)))&&v11){EventRegistrationToken t{};auto menu=callback<ICoreWebView2ContextMenuRequestedEventHandler,ICoreWebView2*,ICoreWebView2ContextMenuRequestedEventArgs*>([](ICoreWebView2*,ICoreWebView2ContextMenuRequestedEventArgs* a){return trimContextMenu(a);});v11->add_ContextMenuRequested(menu,&t);menu->Release();v11->Release();}}
             {ICoreWebView2_4* v4{};if(SUCCEEDED(view->QueryInterface(__uuidof(ICoreWebView2_4),reinterpret_cast<void**>(&v4)))&&v4){EventRegistrationToken t{};auto down=callback<ICoreWebView2DownloadStartingEventHandler,ICoreWebView2*,ICoreWebView2DownloadStartingEventArgs*>([](ICoreWebView2*,ICoreWebView2DownloadStartingEventArgs* a){return quietDownload(a);});v4->add_DownloadStarting(down,&t);down->Release();v4->Release();}}
             ICoreWebView2_3* v3{};
-            if(SUCCEEDED(view->QueryInterface(__uuidof(ICoreWebView2_3),reinterpret_cast<void**>(&v3)))){v3->SetVirtualHostNameToFolderMapping(L"bili-space.local",(root/L"assets").c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);v3->Release();}
+            if(SUCCEEDED(view->QueryInterface(__uuidof(ICoreWebView2_3),reinterpret_cast<void**>(&v3)))){v3->SetVirtualHostNameToFolderMapping(L"bili-space.local",(root/L"assets").c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);v3->Release();}mapPluginFolders(view);
             // Registered document scripts contain a snapshot. Reconcile it early on every navigation.
             ICoreWebView2_2* view2{};
             if(SUCCEEDED(view->QueryInterface(__uuidof(ICoreWebView2_2),reinterpret_cast<void**>(&view2)))){
@@ -1582,7 +1585,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int){
     browserArgs+=L" --enable-features="+enabledFeatures;
     if(!disabledFeatures.empty())browserArgs+=L" --disable-features="+disabledFeatures;
     if(testing){wchar_t extra[4096]{};if(GetEnvironmentVariableW(L"BILI_TEST_BROWSER_ARGS",extra,4096))browserArgs+=L" "+std::wstring(extra);} // 对比启动参数用，只在测试版里有
-    if(proxyEnabled)browserArgs+=L" --proxy-server=http://127.0.0.1:"+std::to_wstring(proxyPort)+L" --proxy-bypass-list=bili-space.local;127.0.0.1;localhost";
+    if(proxyEnabled)browserArgs+=L" --proxy-server=http://127.0.0.1:"+std::to_wstring(proxyPort)+L" --proxy-bypass-list=bili-space.local;*.bili-space.local;127.0.0.1;localhost";
     SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",browserArgs.c_str());
     markCrashMilestone("create window");
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);

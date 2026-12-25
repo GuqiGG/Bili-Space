@@ -128,6 +128,7 @@ Bili-Space 的插件是一段 JS，可以改主题、改客户端界面（顶栏
 | `api.native.http(url, { method, headers, body, timeout, responseType })` | 请求任意网址（不受浏览器跨域限制），返回 `{ status, headers, text }`；`responseType: 'base64'` 时返回 `base64`。`body` 可以是字符串或对象（自动转 JSON） |
 | `api.native.readFile(path, 'utf8' \| 'base64')` / `writeFile(path, data, { encoding, append })` | 读写任意文件 |
 | `api.native.list(path)` / `exists(path)` / `mkdir(path)` / `remove(path)` | 目录操作 |
+| `api.native.mapFolder(path)` | 把一个文件夹变成网址（1.0.7 起），返回 `https://….bili-space.local/`，页面里可以直接用它放本地视频、图片，也能 `fetch`。大文件边读边放，不用搬进内存。网址每次启动都会变，不要存起来。第一次映射某个文件夹时，客户端会自动刷新一次界面，之后启动就直接能用 |
 | `api.native.exec(file, args, { cwd, input, timeout })` | 运行程序（不弹黑框），返回 `{ code, stdout, stderr, timedOut }` |
 | `api.native.open(target)` | 用系统默认方式打开文件或网址 |
 | `api.native.paths()` | `{ data, downloads, home, temp }`，`data` 是这个插件专属的文件夹 |

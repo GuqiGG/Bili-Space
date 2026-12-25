@@ -184,3 +184,25 @@ test('market cards: list, escape, install state', async () => {
     assert.equal(node.querySelector('[name=description]').required, true);
   } finally { w.close(); }
 });
+
+test('the upload page is never a dead end: new files can be chosen and an update is recognised', async () => {
+  const dom = new JSDOM('<main id="panel"></main>', { url: 'https://www.bilibili.com/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window, sent = [];
+  w.chrome = { webview: { postMessage: (m) => sent.push(m) } };
+  w.eval(`const APP_INFO={};const INITIAL={};const PLUGIN_TOKEN='t';const PLUGINS=${JSON.stringify({ plugins: [{ id: 'other', name: '别的', version: '1.0', code: '' }, { id: 'glass', name: '玻璃', version: '1.0.0', description: '旧简介旧简介', code: '1' }] })};` + fs.readFileSync('assets/plugins.js', 'utf8'));
+  try {
+    const api = w.BiliSpacePlugins, node = w.document.querySelector('#panel'), wait = () => new Promise((r) => setTimeout(r, 20));
+    api.start({}); api.renderPanel(node, { toast() {} });
+    node.querySelectorAll('[role=tab]')[2].click();
+    const field = (name) => node.querySelector(`[name=${name}]`).value, button = () => node.querySelector('.plugin-form [type=submit]');
+    const pick = node.querySelector('.plugin-form select'); pick.value = 'glass'; pick.dispatchEvent(new w.Event('change'));
+    const ask = sent.find((m) => m.op === 'list'); assert.equal(ask.args.mine, true);
+    api.reply({ request: ask.request, ok: true, result: { items: [{ id: 'glass', name: 'B站玻璃', author: '作者', version: '1.0.0', mine: true }] } }, 't'); await wait();
+    assert.equal(field('name'), 'B站玻璃', 'an update keeps the name on the market'); assert.equal(field('author'), '作者');
+    assert.equal(button().disabled, true); assert.match(node.textContent, /市场上已经是 1\.0\.0 了/);
+    const choose = [...node.querySelectorAll('button')].find((b) => b.textContent === '选择新文件…'); choose.click();
+    assert.ok(sent.some((m) => m.action === 'import'), 'a new file can be chosen here');
+    api.setEnabled('glass', true, { id: 'glass', name: '玻璃', version: '1.1.0', description: '新简介新简介', code: '22' }, 't'); api.renderPanel(node, { toast() {} });
+    assert.equal(field('version'), '1.1.0'); assert.equal(field('description'), '新简介新简介'); assert.equal(button().disabled, false); assert.equal(button().textContent, '更新市场上的版本');
+  } finally { w.close(); }
+});

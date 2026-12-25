@@ -14,6 +14,14 @@ inline std::string pluginField(const json& item,const char* key,size_t limit){
     try{(void)json(value).dump();}catch(...){return {};}
     return value;
 }
+// The registry is rebuilt for every page script and plugin action, on the UI thread. Checking a 500 KB plugin takes over a
+// second, so a file is read and checked again only when it changed on disk.
+struct PluginCode{fs::file_time_type time{};std::uintmax_t size=0;std::string code,risk;};
+inline const PluginCode& pluginCode(const fs::path& file){
+    static std::map<std::wstring,PluginCode> cache;std::error_code ec;const auto time=fs::last_write_time(file,ec);const auto size=fs::file_size(file,ec);
+    auto& entry=cache[file.wstring()];if(!entry.code.empty()&&entry.time==time&&entry.size==size)return entry;
+    entry.code=read(file);entry.risk=pluginRisk(entry.code);entry.time=time;entry.size=size;return entry;
+}
 inline json pluginsRegistry(){
     json plugins=json::array(),errors=json::array();
     std::error_code ec;const auto root=pluginsDirectory();
@@ -40,11 +48,11 @@ inline json pluginsRegistry(){
             const auto mainPath=folder/wide(main);
             if(!fs::is_regular_file(mainPath,ec))throw std::runtime_error("缺少入口文件 "+main);
             if(fs::file_size(mainPath,ec)>512*1024)throw std::runtime_error("入口文件超过 512 KB");
-            if(const auto risk=pluginRisk(read(mainPath));!risk.empty())throw std::runtime_error("疑似恶意插件，已阻止运行（"+risk+"）");
+            const auto& source=pluginCode(mainPath);if(!source.risk.empty())throw std::runtime_error("疑似恶意插件，已阻止运行（"+source.risk+"）");
             bool disabled=false;
             if(config.contains("pluginsDisabled")&&config["pluginsDisabled"].is_array())for(const auto& entry:config["pluginsDisabled"])if(entry.is_string()&&entry.get<std::string>()==id)disabled=true;
             json values=pluginData.contains(id)&&pluginData[id].is_object()?pluginData[id]:json::object();
-            result["plugins"].push_back({{"id",id},{"name",name},{"version",version},{"description",description},{"main",main},{"enabled",!disabled},{"code",read(mainPath)},{"data",values},{"grant",grantNative?"native":""},{"native",grantNative&&nativeApproved(id)},{"market",manifest.contains("market")&&manifest["market"]==true},{"author",pluginField(manifest,"author",60)}});
+            result["plugins"].push_back({{"id",id},{"name",name},{"version",version},{"description",description},{"main",main},{"enabled",!disabled},{"code",source.code},{"data",values},{"grant",grantNative?"native":""},{"native",grantNative&&nativeApproved(id)},{"market",manifest.contains("market")&&manifest["market"]==true},{"author",pluginField(manifest,"author",60)}});
         }catch(const std::exception& e){
             result["errors"].push_back({{"folder",utf8(folder.filename().wstring())},{"message",e.what()}});
         }

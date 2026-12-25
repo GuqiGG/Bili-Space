@@ -352,6 +352,8 @@
         writeFile: function (path, data, options) { options = options || {}; return nativeCall('writeFile', { path: String(path), data: String(data), encoding: options.encoding || 'utf8', append: !!options.append }); },
         list: function (path) { return nativeCall('list', { path: String(path) }); },
         exists: function (path) { return nativeCall('exists', { path: String(path) }); },
+        // Shows a folder to pages as an address (resolves to 'https://….bili-space.local/'): play or show large local files.
+        mapFolder: function (path) { return nativeCall('mapFolder', { path: String(path) }).then(function (r) { return r.url; }); },
         mkdir: function (path) { return nativeCall('mkdir', { path: String(path) }); },
         remove: function (path) { return nativeCall('remove', { path: String(path) }); },
         exec: function (file, args, options) { options = options || {}; return nativeCall('exec', { file: String(file), args: (args || []).map(String), cwd: options.cwd || '', input: options.input || '', timeout: options.timeout }); },
@@ -610,6 +612,7 @@
       if (index >= 0 && (defs[index].code !== def.code || defs[index].native !== def.native) && instances.get(id) && instances.get(id).state === 'running') unload(id, 'disabled');
       if (index >= 0) defs[index] = def; else defs.push(def);
       if (def.data && typeof def.data === 'object') data.set(id, { ...def.data });
+      if (!def.market) { shop.picked = id; shop.notice = ''; }
     }
     if (enabled) {
       disabled.delete(id);
@@ -764,7 +767,7 @@
   // so it is only ever set as text. Buttons that install, upload or delete need a real click (event.isTrusted): plugins
   // share this document and could otherwise press them.
   const VIEWS = [['installed', '已安装'], ['market', '插件市场'], ['upload', '上传']];
-  const shop = { view: 'installed', q: '', sort: 'new', page: 0, pages: 1, total: 0, items: null, loading: false, error: '', seq: 0, busy: new Set(), list: null, drafts: new Map(), picked: '', sending: false, notice: '' };
+  const shop = { view: 'installed', q: '', sort: 'new', page: 0, pages: 1, total: 0, items: null, loading: false, error: '', seq: 0, busy: new Set(), list: null, drafts: new Map(), picked: '', sending: false, notice: '', mine: null };
   let panel = null;
   function make(tag, className, content) {
     const element = document.createElement(tag);
@@ -830,7 +833,7 @@
     const foot = make('div', 'market-foot');
     foot.append(make('span', 'hint', meta.join(' · ')));
     if (item.mine) foot.append(confirmable('从市场删除', '再点一次确认删除', () => {
-      ask('remove', { id: item.id }).then(() => { shop.items = shop.items.filter((other) => other.id !== item.id); shop.total--; say('已从市场删除'); paintMarket(); }, (error) => say(error.message));
+      ask('remove', { id: item.id }).then(() => { shop.items = shop.items.filter((other) => other.id !== item.id); shop.total--; shop.mine = null; say('已从市场删除'); paintMarket(); }, (error) => say(error.message));
     }));
     else foot.append(pressable('举报', 'link', (b) => {
       const form = make('div', 'market-report'), input = document.createElement('input');
@@ -874,18 +877,30 @@
     node.append(bar, shop.list);
     if (!shop.items && !shop.loading) loadMarket(); else paintMarket();
   }
+  // What is already on the market from here: the form then knows whether this is an update, and with which name.
+  function loadMine() {
+    if (shop.mine) return;
+    shop.mine = new Map();
+    ask('list', { mine: true, page: 1 }).then((result) => { for (const item of Array.isArray(result.items) ? result.items : []) if (item && typeof item.id === 'string') shop.mine.set(item.id, item); if (shop.mine.size && shop.view === 'upload' && !shop.sending) redraw(); }, () => { shop.mine = null; });
+  }
+  function newer(a, b) {
+    const x = String(a).split(/[-+]/)[0].split('.').map(Number), y = String(b).split(/[-+]/)[0].split('.').map(Number);
+    for (let i = 0; i < 4; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    return false;
+  }
   function uploadView(node) {
     const own = defs.filter((def) => !def.market);
     node.append(make('p', 'hint', '上传后所有人都能搜到和安装。会自动检查恶意代码，没问题就立刻上架。'));
-    if (!own.length) {
-      node.append(make('p', 'hint', '先导入你写的插件，在自己这里试好了再上传。'));
-      const row = make('div', 'actions'), b = make('button', 'primary', '导入插件…');
-      b.type = 'button'; b.addEventListener('click', () => post({ type: 'plugins', action: 'import' }));
-      row.append(b); node.append(row); return;
-    }
+    loadMine();
+    const files = make('div', 'actions'), choose = make('button', own.length ? 'link' : 'primary', own.length ? '选择新文件…' : '导入插件…');
+    choose.type = 'button'; choose.addEventListener('click', () => post({ type: 'plugins', action: 'import' })); files.append(choose);
+    if (!own.length) { node.append(make('p', 'hint', '先导入你写的插件，在自己这里试好了再上传。'), files); return; }
+    node.append(files);
     if (!own.some((def) => def.id === shop.picked)) shop.picked = own[0].id;
     const def = own.find((item) => item.id === shop.picked);
-    if (!shop.drafts.has(def.id)) shop.drafts.set(def.id, { name: text(def.name, 40), description: text(def.description, 100), version: def.version || '1.0.0', author: text(def.author, 20) });
+    // A draft belongs to one version of the file; a newly imported one starts over, with the name already on the market.
+    const listed = shop.mine && shop.mine.get(def.id), stamp = (def.version || '') + ':' + String(def.code || '').length + ':' + (listed ? listed.version : '');
+    if (!shop.drafts.has(def.id) || shop.drafts.get(def.id).stamp !== stamp) shop.drafts.set(def.id, { stamp, name: text((listed && listed.name) || def.name, 40), description: text(def.description || (listed && listed.description), 100), version: def.version || '1.0.0', author: text((listed && listed.author) || def.author, 20) });
     const draft = shop.drafts.get(def.id), form = make('form', 'plugin-card plugin-form'), status = make('p', 'hint plugin-error', shop.notice);
     status.setAttribute('role', 'alert');
     const line = (label, input) => { const l = make('label', '', label); l.append(input); form.append(l); return input; };
@@ -902,18 +917,26 @@
     };
     box('名字', 'name', 26).required = true;
     const about = box('简介', 'description', 100, 'textarea'); about.required = true; about.placeholder = '它能做什么，至少 5 个字';
-    box('版本号', 'version', 32).required = true;
+    const version = box('版本号', 'version', 32); version.required = true;
     box('作者名（选填）', 'author', 20);
-    const send = make('button', 'primary', shop.sending ? '正在上传…' : '上传到市场');
+    const send = make('button', 'primary', shop.sending ? '正在上传…' : listed ? '更新市场上的版本' : '上传到市场');
     send.type = 'submit'; send.disabled = shop.sending;
+    if (listed) {
+      const note = make('p', 'hint'); form.append(note);
+      const check = () => { const ok = newer(version.value, listed.version); note.textContent = ok ? '市场上现在是 ' + listed.version + '，上传后会更新' : '市场上已经是 ' + listed.version + ' 了。改好新版后点上面的「选择新文件…」，版本号要更大才能更新'; send.disabled = shop.sending || !ok; };
+      version.addEventListener('input', check); check();
+    }
     const row = make('div', 'actions'); row.append(send); form.append(status, row);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!event.isTrusted || shop.sending) return;
       shop.sending = true; shop.notice = ''; redraw();
-      ask('upload', { id: def.id, name: draft.name, description: draft.description, version: draft.version, author: draft.author }).then(() => {
+      // Whatever happens to the answer, the form never stays on 正在上传.
+      const late = new Promise((_, reject) => { setTimeout(() => reject(new Error('等了太久没有结果。到「插件市场」选「我上传的」看看有没有，没有再传一次')), 45000); });
+      Promise.race([late, ask('upload', { id: def.id, name: draft.name, description: draft.description, version: draft.version, author: draft.author })]).then(() => {
+        shop.mine = null;
         shop.sending = false; shop.drafts.delete(def.id); shop.view = 'market'; shop.sort = 'mine'; shop.q = ''; shop.items = null; say('已上架：' + def.name);
-      }, (error) => { shop.sending = false; shop.notice = error.message; }).then(() => { redraw(); if (shop.view === 'market' && panel.node.isConnected && panel.node.scrollIntoView) panel.node.scrollIntoView({ block: 'start' }); });
+      }, (error) => { shop.sending = false; shop.mine = null; shop.notice = error.message; }).then(() => { redraw(); if (shop.view === 'market' && panel.node.isConnected && panel.node.scrollIntoView) panel.node.scrollIntoView({ block: 'start' }); });
     });
     node.append(form);
   }
