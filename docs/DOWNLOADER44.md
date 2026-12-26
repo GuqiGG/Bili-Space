@@ -14,9 +14,9 @@
 
 ## 断点与并发边界
 
-`downloadConnections` 默认 4，可选 1/2/4；单任务最多 4 个 Range worker，DASH 视频与音频各分到 2 个，不额外开启不受控文件级并发。
+`downloadConnections` 默认 32，可选 1–64，DASH 视频与音频各分一半，不额外开启不受控文件级并发。
 
-- 新轨只在 HEAD 成功、有明确总长、`Accept-Ranges: bytes`、强 ETag 或 Last-Modified 时开启分段。弱 ETag 无 Last-Modified、HEAD 不支持、小于 4 MiB 时走单流。
+- 新轨用 1 字节的 Range GET 探测（不用 HEAD），回 206、有明确总长、强 ETag 或 Last-Modified 时开启分段。弱 ETag 无 Last-Modified、小于 4 MiB 时走单流，单流也带完整的 Range。
 - 请求禁止重定向，沿用原 HTTPS B站媒体域名白名单，不携带用户 cookie。
 - 保存 Range 边界/总长/资源身份 hash/validator。续传要求服务器 206 的 Content-Range、长度和 validator 全匹配；错误响应在追加前拒绝。
 - If-Range 后返回 200：从零重写私有轨，不追加错误数据；分段请求返回 200：关闭并等待所有 worker，再安全回单流。
@@ -31,7 +31,7 @@
 
 上游源码：[downloader.py](https://github.com/ScottSloan/Bili23-Downloader/blob/main/src/util/download/downloader/downloader.py)、[config.py](https://github.com/ScottSloan/Bili23-Downloader/blob/main/src/util/common/config.py)。检查日期 2026-10-31。
 
-Bili23 默认每任务 4 线程，文件并行默认 1；4 MiB chunk、8192 字节迭代读取、最多 5 次重试、连接池复用、Range/ETag 校验。旧客户端虽已有音视频两轨并行，但每轨只有一个连接，并以 64 KiB `QueryDataAvailable + ReadData` 往返读取。本次增加有界 Range 并发、会话复用及 256 KiB 直接异步读取；不声称所有 CDN 都会提升，亦未实现 Bili23 的自动 5 次重试（用户可继续/重试任务）。
+Bili23 默认每任务 4 线程，文件并行默认 1；4 MiB chunk、8192 字节迭代读取、最多 5 次重试、连接池复用、Range/ETag 校验。旧客户端虽已有音视频两轨并行，但每轨只有一个连接，并以 64 KiB `QueryDataAvailable + ReadData` 往返读取。本次增加有界 Range 并发、会话复用及 256 KiB 直接异步读取；不声称所有 CDN 都会提升，节点拒绝或断线时会自动重试并换节点（见 DESIGN.md）。
 
 ## 可复现验收
 

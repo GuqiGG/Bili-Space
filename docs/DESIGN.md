@@ -38,7 +38,7 @@
 - **客户端脚本 `assets/enhance.js`**：
   - 同一份脚本同时注入两层视图，用 `CHROME_VIEW` 和 `CONTENT_VIEW` 区分。
   - 调用原生功能：`native(type, payload)`。原生调用页面：`executeEverywhere`、`pluginsBroadcast`、`execute`。
-  - 设置 `PREFS` 的默认值在 `DEFAULTS`（JS）和 main.cpp 的默认配置里两边都要加，并在原生端做范围校验，例如 `settingsZoom` 80–160、`downloadConnections` 1–512。
+  - 设置 `PREFS` 的默认值在 `DEFAULTS`（JS）和 main.cpp 的默认配置里两边都要加，并在原生端做范围校验，例如 `settingsZoom` 80–160、`downloadConnections` 1–64。
 - **页面缩放**：用户用 Ctrl+滚轮等方式手动设置的缩放（`manualZoom`）要在调整窗口大小、最大化、全屏、保存设置之后都保留，只有改缩放设置本身才会覆盖它。
   - Ctrl+滚轮每格换一档，带过渡动画（`zoomStep`），全屏和小窗里不缩放。网页上的 Ctrl+滚轮由外壳在转发鼠标时直接处理：`comp::forwardMouse` 看滚轮消息自带的 `MK_CONTROL`，最多 90ms 一档，不再交给网页。所以网页不用挂阻塞式的滚轮监听，WebView2 自己的缩放也不会被触发。顶栏层照旧用自己的监听发 `zoom-step`，它已经关掉了 WebView2 的缩放。原生端只在顶栏的消息处理（`chromeHost::receiveFromHeaderUnchecked`）里接 `zoom-step`，网页共用的 `receive` 不接，否则 B 站页面上的脚本自己发这条消息就能把窗口缩放到 25%–500%。
   - 不要改成「网页看到 Ctrl 按下才挂滚轮监听」：焦点在顶栏或别的窗口时，或者按下 Ctrl 时页面还没加载，网页都收不到这个按键。这时滚轮会落到 WebView2 自己的缩放上：没有动画，全屏和小窗里也照样缩放，还会被记进 `manualZoom`。也不要给网页关掉 `IsZoomControlEnabled`，那样 Ctrl+加号、减号的缩放也没了。
@@ -149,6 +149,8 @@
 ## 5.9 去掉浏览器自己的界面
 
 - 右键：只有在输入框或选中文字上才弹菜单，并且只留表情、撤销/重做、剪切/复制/粘贴/全选；其它地方右键什么都不弹（网页自己的右键菜单，比如播放器的，照常）。
+- 内置下载器的请求必须写明完整范围（`Range: bytes=起-止`）。实测 B 站节点对不带 Range 的请求和 HEAD 一律回 403 / 567，Akamai 节点连 `bytes=0-` 也拒绝；小于 4 MB 的音频走单线程，原来因此必定失败。先用 1 字节的 GET 探测，再按总大小写范围。被拒时在这条轨的几个节点间轮换，等 0.5–5 秒重试；下载队列里的任务还会重新取地址，最多两次。
+- 下载连接数默认 32，最多 64：同一个 132 MB 的文件，16–64 条 2.7–4.6 秒，8 条约 11 秒，128 条 8–16 秒还会拖尾。以前默认的 256 不要再加回来。
 - 下载：网页发起的下载不弹 Edge 的下载气泡和下载记录卡片，完成或失败时顶栏提示一句。
 - 只打开浏览器界面的快捷键（Ctrl+F 查找栏、Ctrl+P 打印、Ctrl+S 另存为、Ctrl+U 源代码、Ctrl+J/H、F3、F7 光标浏览，正式版里的 F12 和 Ctrl+Shift+I/J/C）不起作用；触控板左右滑动返回的浏览器箭头关掉了，地址/表单自动填充和密码保存提示也关掉了。
 

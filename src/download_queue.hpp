@@ -53,14 +53,19 @@ void acceptQueuedDownloadPlan(const json& message){
     if(!downloadMediaUrl(url)||(!audio.empty()&&!downloadMediaUrl(audio))){(*item)["state"]="failed";(*item)["message"]="媒体地址未通过校验";saveDownloadQueue();pushDownloadQueue();kickDownloadQueue();return;}
     (*item)["representation"]=sanitizedDownloadRepresentation(message.value("representation",json::object()));const auto identity=item->at("bvid").get<std::string>()+":"+std::to_string(item->at("cid").get<long long>())+":"+(*item)["representation"].dump();(*item)["identity"]=identity;
     const fs::path target=wide(item->at("target").get<std::string>());if(fs::exists(target)){(*item)["state"]="failed";(*item)["message"]="同名文件已存在，未覆盖";saveDownloadQueue();pushDownloadQueue();kickDownloadQueue();return;}
-    activeQueueId=id;queuePauseIntent.clear();(*item)["state"]="downloading";(*item)["message"]="下载中";downloadBusy=true;downloadCancelRequested=false;downloadPeerFailed=false;saveDownloadQueue();pushDownloadQueue();launchDownloadWorker(url,audio,target,identity);
+    activeQueueId=id;queuePauseIntent.clear();(*item)["state"]="downloading";(*item)["message"]="下载中";downloadBusy=true;downloadCancelRequested=false;downloadPeerFailed=false;saveDownloadQueue();pushDownloadQueue();launchDownloadWorker(url,audio,target,identity,downloadBackups(message,"backups"),downloadBackups(message,"audioBackups"));
 }
 bool queueDownloadProgress(const json& progress){
     if(activeQueueId.empty())return false;if(auto* item=queuedDownload(activeQueueId)){for(const auto* key:{"bytes","total","percent","bytesPerSecond","etaSeconds"})if(progress.contains(key))(*item)[key]=progress[key];pushDownloadQueue();}return true;
 }
 bool queueDownloadPhase(const std::string& text){if(activeQueueId.empty())return false;if(auto* item=queuedDownload(activeQueueId)){(*item)["state"]=text=="合并中"?"merging":"downloading";(*item)["message"]=text;pushDownloadQueue();}return true;}
 bool finishQueuedDownload(bool ok,const std::string& message){
-    if(activeQueueId.empty()){kickDownloadQueue();return false;}auto id=activeQueueId;activeQueueId.clear();if(auto* item=queuedDownload(id)){(*item)["state"]=ok?"completed":queuePauseIntent=="cancel"?"cancelled":queuePauseIntent=="pause"?"paused":"failed";(*item)["message"]=message;(*item)["bytesPerSecond"]=0;(*item)["etaSeconds"]=nullptr;if(ok)(*item)["percent"]=100;}
+    if(activeQueueId.empty()){kickDownloadQueue();return false;}auto id=activeQueueId;activeQueueId.clear();
+    // Every node kept refusing: signed addresses expire, so ask for new ones and continue from the checkpoint, twice at most.
+    if(auto* item=queuedDownload(id);item&&!ok&&queuePauseIntent.empty()&&!downloadQueuePaused&&(message.rfind("下载服务器返回 HTTP",0)==0||message.rfind("下载连接失败",0)==0)&&item->value("renewals",0)<2){
+        (*item)["renewals"]=item->value("renewals",0)+1;(*item)["state"]="pending";(*item)["message"]="重新获取下载地址";(*item)["bytesPerSecond"]=0;(*item)["etaSeconds"]=nullptr;saveDownloadQueue();pushDownloadQueue();kickDownloadQueue();return true;
+    }
+    if(auto* item=queuedDownload(id)){item->erase("renewals");(*item)["state"]=ok?"completed":queuePauseIntent=="cancel"?"cancelled":queuePauseIntent=="pause"?"paused":"failed";(*item)["message"]=message;(*item)["bytesPerSecond"]=0;(*item)["etaSeconds"]=nullptr;if(ok)(*item)["percent"]=100;}
     queuePauseIntent.clear();saveDownloadQueue();pushDownloadQueue();kickDownloadQueue();return true;
 }
 void downloadQueueAction(const std::string& action,const json& payload){
