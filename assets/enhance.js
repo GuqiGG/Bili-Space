@@ -3,7 +3,7 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {fiEngine:'rife',commentTreeDepth:3,speedKeys:true,fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:32,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {fiEngine:'rife',commentTreeDepth:3,speedKeys:true,fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,marketGuideSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:32,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
@@ -2229,6 +2229,7 @@ const SETTINGS_CSS=`
 :host .ob-art svg{width:78%;height:auto;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 :host .ob-art svg .f{fill:color-mix(in srgb,var(--accent) 30%,transparent);stroke:var(--accent)}
 :host .ob-art svg .a{stroke:var(--accent)}
+.ob-market{display:grid;place-items:center}.ob-market .ob-art{width:min(100%,380px)}
 :host .ob-choice[aria-pressed=true] .ob-art svg{stroke:color-mix(in srgb,var(--accent) 70%,var(--muted))}
 
 /* 设置面板（0.99.3 重排）：侧栏分组 + 分组卡片，仿系统设置。放在最后，盖过上面历次叠加的旧样式 */
@@ -2783,7 +2784,7 @@ function showResetConfirmation(){
   layer.innerHTML='<section class="update-notice" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-description"><h2 id="reset-confirm-title">恢复默认设置？</h2><p id="reset-confirm-description">将重置主题、布局与播放偏好。</p><div class="actions"><button type="button" id="reset-confirm-cancel" class="link">取消</button><button type="button" id="reset-confirm-apply" class="update-primary">恢复默认</button></div></section>';
   const close=()=>{layer.remove();previous?.focus?.();};
   $('#reset-confirm-cancel',layer).onclick=close;
-  $('#reset-confirm-apply',layer).onclick=()=>{if(!layer.isConnected)return;close();update({...DEFAULTS,categorySelection:DEFAULTS.categorySelection.slice(),onboardingSeen:true,onboarding10Seen:true,whatsNewSeen:PREFS.whatsNewSeen});window.BiliCommunity44?.resetSettings();toast('已恢复默认设置');};
+  $('#reset-confirm-apply',layer).onclick=()=>{if(!layer.isConnected)return;close();update({...DEFAULTS,categorySelection:DEFAULTS.categorySelection.slice(),onboardingSeen:true,onboarding10Seen:true,marketGuideSeen:true,whatsNewSeen:PREFS.whatsNewSeen});window.BiliCommunity44?.resetSettings();toast('已恢复默认设置');};
   layer.addEventListener('click',event=>{if(event.target===layer)close();});
   layer.addEventListener('keydown',event=>{
     if(event.isComposing)return;
@@ -4029,6 +4030,7 @@ const OB_ART={
  slow:'<svg viewBox="0 0 96 64"><rect x="14" y="8" width="68" height="40" rx="5"/><circle cx="48" cy="28" r="9"/><path d="M48 22v6l4 3"/><path d="M26 56h44"/></svg>',
  skip:'<svg viewBox="0 0 96 64"><path d="M8 40h80"/><path d="M34 40h28" class="a"/><path d="M34 26q14-14 28 0" class="a"/><path d="m58 21 4 5-6 1" class="a"/><circle cx="20" cy="40" r="4" class="f"/></svg>',
  keep:'<svg viewBox="0 0 96 64"><path d="M8 40h80"/><path d="M34 40h28" class="a"/><circle cx="20" cy="40" r="4" class="f"/></svg>',
+ market:'<svg viewBox="0 0 96 64"><rect x="4" y="5" width="88" height="54" rx="6"/><rect x="11" y="12" width="46" height="8" rx="4"/><rect x="11" y="26" width="22" height="26" rx="4" class="f"/><rect x="37" y="26" width="22" height="26" rx="4"/><rect x="63" y="26" width="22" height="26" rx="4"/><path d="M22 32v10m-5-5 5 5 5-5M17 47h10" class="a"/></svg>',
  light:'<svg viewBox="0 0 96 64"><rect x="10" y="10" width="20" height="44" rx="3" class="f"/><rect x="38" y="10" width="20" height="44" rx="3"/><rect x="66" y="10" width="20" height="44" rx="3"/></svg>',
  many:'<svg viewBox="0 0 96 64"><rect x="8" y="10" width="14" height="44" rx="3" class="f"/><rect x="26" y="10" width="14" height="44" rx="3" class="f"/><rect x="44" y="10" width="14" height="44" rx="3" class="f"/><rect x="62" y="10" width="14" height="44" rx="3"/><rect x="80" y="10" width="8" height="44" rx="3"/></svg>'};
 const obArt=name=>`<i class="ob-art">${OB_ART[name]}</i>`;
@@ -4045,6 +4047,8 @@ function ONBOARDING_NEW_PAGES(choice,copy){
     `<div class="ob-visual ob-choices ob-two">${pick('homePreload',true,'先打开','fast')}${pick('homePreload',false,'点了再打开','slow')}</div>`);
   pages.push(copy('跳过恰饭','自动跳过广告片段','播到 UP 主的恰饭片段时自动跳过，跳过后可以点「撤销」看回去。只发送视频编号哈希的前 4 位。')+
     `<div class="ob-visual ob-choices ob-two">${pick('sponsorCommunityLookup',true,'自动跳过','skip')}${pick('sponsorCommunityLookup',false,'照常播放','keep')}</div>`);
+  if(windows)pages.push(copy('插件市场','缺什么，去市场里找','别人写好的插件，点一下就能装：换外观、加功能都有。在 设置 → 扩展 → 插件市场。')+
+    `<div class="ob-visual ob-market">${obArt('market')}</div>`);
   if(windows)pages.push(copy('省内存','内存紧的话省着用','不提前准备视频页，最多同时留下 3 个视频，所以打开视频会慢一点。')+
     `<div class="ob-visual ob-choices ob-two">${pick('memorySaver',true,'省内存','light')}${pick('memorySaver',false,'打开更快','many')}</div>`);
   return pages;
@@ -4115,7 +4119,7 @@ function showOnboarding(){
     motions.forEach(m=>m.finish());motions=[];steps.forEach(x=>{if(x!==from)x.classList.remove('ob-show');});
     // A page that left earlier may still hold its exit pose; clear the script motions (CSS ones restart on display).
     into.getAnimations({subtree:true}).forEach(m=>{if(!(m instanceof CSSAnimation))m.cancel();});
-    step=to;render();play();into.classList.add('ob-show');
+    step=to;if(steps[step].querySelector('.ob-market')&&!PREFS.marketGuideSeen)update({marketGuideSeen:true});render();play();into.classList.add('ob-show');
     if(still){from.classList.remove('ob-show');}
     else{
       const out=from.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-36*dir}px)`}],{duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
@@ -4263,7 +4267,7 @@ function renderSettings(){
   if(currentTab==='blocklist')window.BiliDesktop44?.renderBlacklist($('#blacklist44-panel',panel));
   if(currentTab==='community')window.BiliCommunity44?.render($('#community44-panel',panel));
   if(currentTab==='plugins'){renderExtensions();native('extensions',{action:'list'});}
-  if(currentTab==='plugins')window.BiliSpacePlugins?.renderPanel($('#plugins44-panel',panel),{update,prefs:PREFS,toast});
+  if(currentTab==='plugins')window.BiliSpacePlugins?.renderPanel($('#plugins44-panel',panel),{update,prefs:PREFS,toast,guide:showMarketGuide});
   const devTab=$('.tabs button[data-tab=developer]',shadow);if(devTab)devTab.hidden=!PREFS.devMode;if(currentTab==='developer'&&!PREFS.devMode)currentTab='about';
   if(currentTab==='developer'){native('dev',{action:'log'});clearInterval(devLogTimer);devLogTimer=setInterval(()=>{if(currentTab!=='developer'||$('#settings',shadow)?.hidden){clearInterval(devLogTimer);return;}if($('#dev-log-auto',shadow)?.checked)native('dev',{action:'log'});},1500);}
   $$('.tabs button',shadow).forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.tab===currentTab));b.tabIndex=b.dataset.tab===currentTab?0:-1;});
@@ -6059,6 +6063,64 @@ function maybeAskUpdateChannel(tries=0){if(!CHROME_VIEW||!shadow||PREFS.updateCh
 <button class="opt" data-channel="latest"><b>最新版</b><small>GitHub 上发布的每一个版本都会更新，新功能和修复第一时间拿到。</small></button></div></div>`;
   shadow.append(wrap);reportChromeLayout();wrap.querySelector('[data-channel=stable]').focus();
   wrap.addEventListener('click',e=>{const b=e.target.closest('[data-channel]');if(!b)return;update({updateChannel:b.dataset.channel});toast(b.dataset.channel==='stable'?'已选择稳定版：只更新大版本':'已选择最新版：每个版本都更新');wrap.remove();reportChromeLayout();});}
+// ---- 插件市场指引：首页的设置按钮旁边提示一次，点「带我去看」就打开市场，一处一处圈出来讲。市场里的「怎么用？」可以重看。
+let marketTipTimer=0,marketTipTries=0;
+function scheduleMarketTip(delay=4000){
+  if(!CHROME_VIEW||NATIVE_PLATFORM!=='windows'||PREFS.marketGuideSeen||typeof RUNTIME==='undefined')return;
+  clearTimeout(marketTipTimer);marketTipTimer=setTimeout(()=>{
+    if(PREFS.marketGuideSeen||!shadow||$('#market-tip',shadow))return;const gear=$('#settings-trigger',shadow);
+    // 排在语言、引导、更新公告后面，只在首页、设置按钮看得见的时候出现
+    const busy=!PREFS.languageChosen||!onboardingDone()||chromeModalOpen()||document.visibilityState!=='visible'||pageKind(chromeLocation||location)!=='home'||!gear||gear.hidden||!gear.offsetWidth;
+    if(busy){if(++marketTipTries<600)scheduleMarketTip(2000);return;}
+    showMarketTip(gear);
+  },delay);
+}
+function showMarketTip(gear){
+  const tip=document.createElement('div'),r=gear.getBoundingClientRect();tip.id='market-tip';tip.setAttribute('role','status');
+  tip.innerHTML=`<style>#market-tip{position:fixed;left:${Math.round(r.right+14)}px;bottom:${Math.max(12,Math.round(innerHeight-r.bottom))}px;z-index:30;width:270px;padding:16px 18px 14px;border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 18px 44px #0008;font-size:13px;line-height:1.6;transform-origin:0 100%;animation:bs-mt-in .45s cubic-bezier(.32,.72,0,1) both}
+#market-tip::before{content:'';position:absolute;left:-5px;bottom:16px;width:12px;height:12px;border-radius:3px;background:inherit;transform:rotate(45deg)}#market-tip.out{animation:bs-mt-out .22s ease-in both}
+#market-tip b{display:block;font-size:15px;margin-bottom:4px}#market-tip p{margin:0;color:var(--muted)}#market-tip .row{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
+#market-tip button{border:0;border-radius:999px;padding:7px 15px;font:600 13px inherit;cursor:pointer;background:transparent;color:var(--muted)}#market-tip button:last-child{background:var(--accent);color:#fff}
+@keyframes bs-mt-in{from{opacity:0;transform:translateX(-10px) scale(.94)}}@keyframes bs-mt-out{to{opacity:0;transform:scale(.96)}}@media (prefers-reduced-motion:reduce){#market-tip,#market-tip.out{animation:none}}</style>
+<b>插件市场上线了</b><p>别人写好的插件，点一下就能装：换外观、加功能都有。</p><div class="row"><button type="button">知道了</button><button type="button">带我去看</button></div>`;
+  shadow.append(tip);reportChromeLayout();tip.addEventListener('animationend',reportChromeLayout);const [no,yes]=tip.querySelectorAll('button');
+  const close=()=>{update({marketGuideSeen:true});tip.classList.add('out');setTimeout(()=>{tip.remove();reportChromeLayout();},230);};
+  no.onclick=close;yes.onclick=()=>{close();showMarketGuide();};
+}
+const MARKET_STEPS=[
+  ['.plugin-tabs button:nth-child(2)','从这里进插件市场','以后在 设置 → 扩展 里，点「插件市场」就能回来。'],
+  ['.market-bar','找想要的插件','直接搜名字，或者按「安装最多」排序。'],
+  ['.market-card','看好了就点安装','装完马上生效。写着「需要完整权限」的能读写文件、运行程序，只装你信得过的。'],
+  ['.plugin-tabs button:nth-child(1)','装好的在这里管','开关、调设置、删除都在「已安装」里。市场有新版本时，安装按钮会变成「更新」。'],
+  ['.plugin-tabs button:nth-child(3)','自己写的也能传上去','填好名字和简介，检查没问题就立刻上架。']];
+function showMarketGuide(){
+  if(!CHROME_VIEW||!shadow||$('#market-guide',shadow))return;update({marketGuideSeen:true});
+  if($('#settings',shadow).hidden||currentTab!=='plugins')openSettings('plugins');window.BiliSpacePlugins?.show?.('market');
+  const layer=document.createElement('div');layer.id='market-guide';
+  layer.innerHTML=`<style>#market-guide{position:fixed;inset:0;z-index:200;overflow:hidden;animation:bs-mg-fade .25s ease-out}
+#market-guide .hole{position:absolute;left:0;top:0;border-radius:14px;box-shadow:0 0 0 4px var(--accent),0 0 0 9999px #000a;pointer-events:none}#market-guide .hole.move{transition:transform .38s cubic-bezier(.32,.72,0,1),width .38s cubic-bezier(.32,.72,0,1),height .38s cubic-bezier(.32,.72,0,1)}
+#market-guide .say{position:absolute;left:0;top:0;width:300px;box-sizing:border-box;padding:18px 20px 14px;border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0009;outline:0}#market-guide .say.move{transition:transform .38s cubic-bezier(.32,.72,0,1)}
+#market-guide h3{margin:0 0 6px;font-size:16px}#market-guide p{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}#market-guide .foot{display:flex;align-items:center;gap:6px;margin-top:14px}#market-guide .count{margin-right:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#market-guide button{border:0;border-radius:999px;padding:7px 14px;font:600 13px inherit;cursor:pointer;background:transparent;color:var(--muted)}#market-guide [data-go=next]{background:var(--accent);color:#fff}#market-guide :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes bs-mg-fade{from{opacity:0}}@media (prefers-reduced-motion:reduce){#market-guide{animation:none}#market-guide .move{transition:none!important}}</style>
+<div class="hole"></div><section class="say" role="dialog" aria-modal="true" aria-labelledby="market-guide-title" tabindex="-1"><h3 id="market-guide-title"></h3><p></p><div class="foot"><span class="count"></span><button type="button" data-go="skip">跳过</button><button type="button" data-go="back">上一步</button><button type="button" data-go="next"></button></div></section>`;
+  shadow.append(layer);const hole=$('.hole',layer),say=$('.say',layer),go=name=>$(`[data-go=${name}]`,layer);let step=0,frame=0,before='',scrolled=-1,turned=-1e4;
+  const close=()=>{cancelAnimationFrame(frame);layer.remove();reportChromeLayout();$('#plugins44-panel .plugin-tabs [aria-selected=true]',shadow)?.focus({preventScroll:true});};
+  // 列表加载、窗口缩放都会挪位置，所以每帧对一次，变了才动
+  const follow=()=>{frame=requestAnimationFrame(follow);const panel=$('#plugins44-panel',shadow),target=panel&&($(MARKET_STEPS[step][0],panel)||$('.market-list',panel));if($('#settings',shadow).hidden){close();return;}if(!target)return;
+    if(scrolled!==step){scrolled=step;target.scrollIntoView({block:'nearest'});}
+    const r=target.getBoundingClientRect(),view=(target.closest('.dialog')||document.documentElement).getBoundingClientRect(),top=Math.max(r.top,view.top)-6,bottom=Math.min(r.bottom,view.bottom,innerHeight)+6,left=r.left-6,width=r.width+12,height=Math.max(24,bottom-top);
+    const w=say.offsetWidth,h=say.offsetHeight,x=Math.max(12,Math.min(innerWidth-w-12,left+width/2-w/2)),y=bottom+16+h<innerHeight?bottom+16:top-16-h>0?top-16-h:Math.max(12,innerHeight-h-12),now=[left,top,width,height,x,y].map(Math.round).join();
+    if(now===before)return;hole.style.cssText=`transform:translate(${left}px,${top}px);width:${width}px;height:${height}px`;say.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;
+    if(!before)requestAnimationFrame(()=>{hole.classList.add('move');say.classList.add('move');});before=now;};
+  const draw=()=>{const [,title,text]=MARKET_STEPS[step];$('h3',say).textContent=title;$('p',say).textContent=text;$('.count',say).textContent=`${step+1} / ${MARKET_STEPS.length}`;const last=step===MARKET_STEPS.length-1;go('back').hidden=!step;go('skip').hidden=last;go('next').textContent=last?'完成':'下一步';};
+  const turn=by=>{const to=step+by;if(to<0)return;if(to>=MARKET_STEPS.length){close();return;}step=to;turned=performance.now();draw();};
+  // 换步时卡片在移动，连点会落到滑过来的「跳过」上
+  layer.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&(e.detail===0||performance.now()-turned>400))b.dataset.go==='skip'?close():turn(b.dataset.go==='next'?1:-1);});
+  layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1);}
+    else if(e.key==='Tab'){e.preventDefault();const items=[...say.querySelectorAll('button:not([hidden])')],i=items.indexOf(shadow.activeElement);items[(i+(e.shiftKey?-1:1)+items.length)%items.length].focus();}});
+  draw();follow();reportChromeLayout();go('next').focus({preventScroll:true});
+}
 function showDockTip(){if(!CHROME_VIEW||!shadow||PREFS.dockTipSeen||$('#dock-tip',shadow))return;
   const tip=document.createElement('div');tip.id='dock-tip';tip.setAttribute('role','status');
   tip.innerHTML=`<style>#dock-tip{position:fixed;right:18px;top:78px;z-index:30;width:300px;padding:18px 18px 14px;border-radius:16px;background:var(--panel,#1e1e21);color:var(--ink,#eeeef0);box-shadow:0 0 0 1px #ffffff14,0 18px 40px #0007;font-size:13px;line-height:1.55;animation:bs-dock-tip-in .45s cubic-bezier(.32,.72,0,1) both}
@@ -6178,7 +6240,7 @@ function foreignCaptchaVisible(){
   return false;
 }
 function chromeModalOpen(){
-  return !!shadow?.querySelector('#settings:not([hidden]),.scrim:not([hidden]),#update-notice,#plugin-dialog,#onboarding,#feedback,#whats-new,#share-card,#news-card,#language-pick,#clickgui,#channel-pick,#task-group-trial');
+  return !!shadow?.querySelector('#settings:not([hidden]),.scrim:not([hidden]),#update-notice,#plugin-dialog,#onboarding,#feedback,#whats-new,#share-card,#news-card,#language-pick,#clickgui,#channel-pick,#task-group-trial,#market-guide');
 }
 function reportChromeLayout(){
   if(!CHROME_VIEW||!shadow)return;cancelAnimationFrame(chromeLayoutFrame);chromeLayoutFrame=requestAnimationFrame(()=>{
@@ -6187,7 +6249,7 @@ function reportChromeLayout(){
     // fixed/absolute descendants that stick out of their container (popups of the login panel and the like)
     const addOverflow=root=>{const box=root.getBoundingClientRect();let n=0;for(const d of root.querySelectorAll('*')){if(++n>400)break;const pos=getComputedStyle(d).position;if(pos!=='fixed'&&pos!=='absolute')continue;
       const r=d.getBoundingClientRect();if(r.width<4||r.height<4)continue;if(r.left<box.left-1||r.top<box.top-1||r.right>box.right+1||r.bottom>box.bottom+1)add(d);}};
-    if(!swipeTucked&&!immersive)add($('#chrome',shadow));for(const q of ['#search-panel','#favorites-panel','#account-card','#messages-menu','#header-categories',...(webFullscreen||immersive?[]:['#settings-trigger','.upload','#feed-filter','#feed-filter-panel','#feed-roll','#page-top']),'#toast','#clipboard-video-prompt','.account-manager','#dock-tip'])add($(q,shadow));for(const p of $$('.bs-plugin-panel',shadow))add(p);
+    if(!swipeTucked&&!immersive)add($('#chrome',shadow));for(const q of ['#search-panel','#favorites-panel','#account-card','#messages-menu','#header-categories',...(webFullscreen||immersive?[]:['#settings-trigger','.upload','#feed-filter','#feed-filter-panel','#feed-roll','#page-top']),'#toast','#clipboard-video-prompt','.account-manager','#dock-tip','#market-tip'])add($(q,shadow));for(const p of $$('.bs-plugin-panel',shadow))add(p);
     // Windows that other scripts open in this document (the login panel, the thread ripper's settings dialog) sit
     // outside the shadow root; without their rectangles the clicks would land on the page underneath.
     // 验证码的外层容器可能没有尺寸，面板和遮罩由它自己的子元素绘制。
@@ -6654,7 +6716,7 @@ function boot(){
   {let lone=false;document.addEventListener('keydown',e=>{lone=e.code==='ShiftRight'&&!e.repeat;},true);
    document.addEventListener('keyup',e=>{if(e.code!=='ShiftRight'||!lone||!PREFS.clickGui)return;lone=false;const t=e.composedPath()[0];if(t?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
      if(CHROME_VIEW)openClickGui();else native('open-settings',{tab:''});},true);}
-  native('updates',{action:'status'});startI18n();scheduleLanguagePicker();scheduleOnboarding();scheduleWhatsNew();startNews();if(CONTENT_VIEW){native('page-zoom');installHomeLayoutRecorder();}
+  native('updates',{action:'status'});startI18n();scheduleLanguagePicker();scheduleOnboarding();scheduleWhatsNew();scheduleMarketTip();startNews();if(CONTENT_VIEW){native('page-zoom');installHomeLayoutRecorder();}
   if(!CONTENT_VIEW||pageKind()!=='video')loadOfficialSearchHistory();
   // A video page carries its own loading cover from here on, so its tab can be shown now (about 0.8 s sooner than
   // waiting for the load event); the cover stays until the video itself is ready.

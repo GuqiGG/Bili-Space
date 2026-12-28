@@ -860,7 +860,7 @@
     if (shop.items && !shop.items.length) list.append(make('p', 'hint', shop.q ? '没有找到相关插件' : shop.sort === 'mine' ? '你还没有上传过插件' : '市场里还没有插件，来上传第一个吧'));
     if (shop.page < shop.pages) list.append(pressable('加载更多', 'link', () => loadMarket(true)));
   }
-  function marketView(node) {
+  function marketView(node, ctx) {
     const bar = make('form', 'market-bar'), search = document.createElement('input'), sort = document.createElement('select');
     search.type = 'search'; search.maxLength = 60; search.placeholder = '搜索插件'; search.value = shop.q; search.setAttribute('aria-label', '搜索插件');
     let timer = null;
@@ -872,6 +872,7 @@
     sort.value = shop.sort;
     sort.addEventListener('change', () => { shop.sort = sort.value; loadMarket(); });
     bar.append(search, sort);
+    if (ctx && ctx.guide) { const help = make('button', 'link', '怎么用？'); help.type = 'button'; help.addEventListener('click', () => ctx.guide()); bar.append(help); }
     shop.list = make('div', 'market-list');
     shop.list.setAttribute('aria-live', 'polite');
     node.append(bar, shop.list);
@@ -960,7 +961,9 @@
     node.append(tabs, body);
     (shop.view === 'market' ? marketView : shop.view === 'upload' ? uploadView : installedView)(body, ctx);
   }
+  // The guide opens the market itself, whichever tab was left open.
+  function show(view) { if (VIEWS.some(([value]) => value === view) && shop.view !== view) { shop.view = view; redraw(); } }
   // Read-only for page scripts: they cannot swap the host to catch native answers or plugin messages.
-  const hostApi = Object.freeze({ start, stop, snapshot, renderPanel, emit, setEnabled, remove, acceptData, deliver, reply, get(id) { const i = instances.get(id); return i ? { id: i.id, state: i.state } : null; }, get errors() { return errors.slice(); } });
+  const hostApi = Object.freeze({ start, stop, snapshot, renderPanel, show, emit, setEnabled, remove, acceptData, deliver, reply, get(id) { const i = instances.get(id); return i ? { id: i.id, state: i.state } : null; }, get errors() { return errors.slice(); } });
   try { Object.defineProperty(global, 'BiliSpacePlugins', { value: hostApi, writable: false, configurable: false, enumerable: true }); } catch (_) { global.BiliSpacePlugins = hostApi; }
 })(window);
