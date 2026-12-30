@@ -13,6 +13,10 @@ permissions:
 concurrency:
   group: platforms-1.0.9-${{ github.ref }}
   cancel-in-progress: true
+# WebView2 版整个在 Web_ver 里，命令都在那个文件夹运行
+defaults:
+  run:
+    working-directory: Web_ver
 jobs:
   macos:
     runs-on: macos-15-intel # ARM 的 macos-latest 经常排不到机器；打的是通用包，在 Intel 上一样
@@ -42,8 +46,8 @@ jobs:
         with:
           name: macos-universal
           path: |
-            releases/Bili-Space-1.0.9-macos-universal.zip
-            releases/Bili-Space-1.0.9-ios-unsigned.ipa
+            Web_ver/releases/Bili-Space-1.0.9-macos-universal.zip
+            Web_ver/releases/Bili-Space-1.0.9-ios-unsigned.ipa
           if-no-files-found: warn
   android:
     runs-on: ubuntu-24.04
@@ -65,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: releases/Bili-Space-1.0.9-android.apk
+          path: Web_ver/releases/Bili-Space-1.0.9-android.apk
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -89,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux-deb
-          path: releases/Bili-Space-1.0.9-linux.deb
+          path: Web_ver/releases/Bili-Space-1.0.9-linux.deb
   windows:
     runs-on: windows-latest
     timeout-minutes: 25
@@ -125,9 +129,9 @@ jobs:
         with:
           name: windows-compatibility
           path: |
-            releases/Bili-Space-1.0.9-win7-x64.zip
-            releases/Bili-Space-1.0.9-win64.zip
-            releases/Bili-Space-1.0.9-Setup.exe
+            Web_ver/releases/Bili-Space-1.0.9-win7-x64.zip
+            Web_ver/releases/Bili-Space-1.0.9-win64.zip
+            Web_ver/releases/Bili-Space-1.0.9-Setup.exe
   publish:
     if: (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-1.0.9]'))
     needs: [windows, macos, linux]
@@ -138,7 +142,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          path: releases
+          path: Web_ver/releases
           merge-multiple: true
       - name: Publish verified platform packages
         env:

@@ -1,0 +1,1827 @@
+{
+ "pages": [
+  {
+   "id": "appearance",
+   "title": "外观",
+   "heading": "外观",
+   "section": "个性化",
+   "groups": [
+    {
+     "title": "主题",
+     "rows": [
+      {
+       "type": "theme",
+       "key": "theme"
+      },
+      {
+       "label": "强调色",
+       "key": "accent",
+       "type": "color"
+      },
+      {
+       "label": "抖音美好体",
+       "key": "font",
+       "type": "toggle"
+      },
+      {
+       "label": "设置界面字号",
+       "key": "settingsZoom",
+       "type": "range",
+       "min": 80.0,
+       "max": 160.0,
+       "step": 1.0,
+       "unit": "%"
+      }
+     ]
+    },
+    {
+     "title": "动效",
+     "rows": [
+      {
+       "label": "弹性按钮",
+       "hint": "鼠标移到客户端按钮上时轻轻弹一下",
+       "key": "experimentalBounce",
+       "type": "toggle"
+      },
+      {
+       "label": "全屏放大动画",
+       "hint": "进出全屏、网页全屏、宽屏时，视频从原来的位置放大，退出时缩回去",
+       "key": "fullscreenMotion",
+       "type": "toggle"
+      },
+      {
+       "label": "测试版磨砂",
+       "hint": "按钮和首页卡片变成磨砂玻璃的样子，颜色跟着主题和强调色变",
+       "key": "experimentalFrost",
+       "type": "toggle"
+      },
+      {
+       "label": "滚轮惯性",
+       "hint": "打开后滚轮滚动会慢慢停下；关闭时用系统自己的滚动",
+       "key": "wheelInertia",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "播放进度条",
+     "rows": [
+      {
+       "type": "preview"
+      },
+      {
+       "label": "播放进度颜色",
+       "key": "progressColor",
+       "type": "color"
+      },
+      {
+       "label": "进度条高度",
+       "key": "progressHeight",
+       "type": "range",
+       "min": 1.0,
+       "max": 12.0,
+       "step": 1.0,
+       "unit": "px"
+      },
+      {
+       "label": "圆角",
+       "key": "progressRadius",
+       "type": "range",
+       "min": 0.0,
+       "max": 12.0,
+       "step": 1.0,
+       "unit": "px"
+      },
+      {
+       "label": "显示拖动圆点",
+       "key": "progressThumb",
+       "type": "toggle"
+      },
+      {
+       "label": "始终显示播放控制条",
+       "key": "progressAlways",
+       "type": "toggle"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "header",
+   "title": "顶栏",
+   "heading": "顶栏",
+   "section": "个性化",
+   "groups": [
+    {
+     "title": "顶栏按钮",
+     "rows": [
+      {
+       "label": "首页",
+       "key": "headerHome",
+       "type": "toggle"
+      },
+      {
+       "label": "精选",
+       "key": "headerSwipe",
+       "type": "toggle"
+      },
+      {
+       "label": "动态",
+       "key": "headerDynamic",
+       "type": "toggle"
+      },
+      {
+       "label": "历史",
+       "key": "headerHistory",
+       "type": "toggle"
+      },
+      {
+       "label": "显示 Logo",
+       "key": "headerBrand",
+       "type": "toggle"
+      },
+      {
+       "label": "搜索栏",
+       "key": "headerSearch",
+       "type": "toggle"
+      },
+      {
+       "label": "收藏夹按钮",
+       "key": "headerFavorites",
+       "type": "toggle"
+      },
+      {
+       "label": "稍后再看按钮",
+       "key": "headerWatchlater",
+       "type": "toggle"
+      },
+      {
+       "label": "消息按钮",
+       "key": "headerMessages",
+       "type": "toggle"
+      },
+      {
+       "label": "投稿按钮",
+       "key": "headerUpload",
+       "type": "toggle"
+      },
+      {
+       "label": "头像 / 登录入口",
+       "key": "headerAccount",
+       "type": "toggle"
+      },
+      {
+       "label": "分区展开入口",
+       "key": "headerBack",
+       "type": "toggle"
+      },
+      {
+       "type": "actions",
+       "items": [
+        {
+         "id": "header-reset",
+         "text": "恢复顶部默认布局"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "显示",
+     "rows": [
+      {
+       "label": "显示网页分区导航栏",
+       "hint": "B站网页自己的那一排分区，比如动态、热门、番剧",
+       "key": "showChannels",
+       "type": "toggle"
+      },
+      {
+       "label": "自动隐藏 Logo",
+       "hint": "只在首页显示 Logo，其他页面不显示",
+       "key": "logoAutoHide",
+       "type": "toggle"
+      },
+      {
+       "label": "显示时间",
+       "hint": "在顶栏 Logo 的左边显示当前时间",
+       "key": "showClock",
+       "type": "toggle"
+      },
+      {
+       "label": "点头像进关注列表",
+       "hint": "关掉后点头像会进个人空间。开着时也能从头像卡片进个人空间",
+       "key": "avatarFollowList",
+       "type": "toggle"
+      },
+      {
+       "label": "视频页显示复制链接",
+       "hint": "在顶栏显示当前视频的链接，点一下就复制",
+       "key": "videoLinkButton",
+       "type": "toggle"
+      },
+      {
+       "label": "复制链接变小",
+       "hint": "只显示一个链接图标，不显示网址",
+       "key": "videoLinkCompact",
+       "type": "toggle"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "home",
+   "title": "首页",
+   "heading": "首页",
+   "section": "个性化",
+   "groups": [
+    {
+     "title": "布局",
+     "rows": [
+      {
+       "label": "首页每行最少视频数",
+       "hint": "窗口变宽时，每行还会自动多放几个",
+       "key": "feedColumns",
+       "type": "select",
+       "options": [
+        [
+         0,
+         "自动适应窗口"
+        ],
+        [
+         2,
+         "至少 2 个"
+        ],
+        [
+         3,
+         "至少 3 个"
+        ],
+        [
+         4,
+         "至少 4 个"
+        ],
+        [
+         5,
+         "至少 5 个"
+        ],
+        [
+         6,
+         "至少 6 个"
+        ],
+        [
+         7,
+         "至少 7 个"
+        ],
+        [
+         8,
+         "至少 8 个"
+        ]
+       ]
+      },
+      {
+       "label": "首页每行固定视频数",
+       "hint": "每行固定放这么多个，卡片大小跟着窗口变；设了它，「每行最少视频数」就不起作用",
+       "key": "feedFixedColumns",
+       "type": "select",
+       "options": [
+        [
+         0,
+         "随窗口调整"
+        ],
+        [
+         2,
+         "2 个"
+        ],
+        [
+         3,
+         "3 个"
+        ],
+        [
+         4,
+         "4 个"
+        ],
+        [
+         5,
+         "5 个"
+        ],
+        [
+         6,
+         "6 个"
+        ],
+        [
+         7,
+         "7 个"
+        ],
+        [
+         8,
+         "8 个"
+        ]
+       ]
+      },
+      {
+       "label": "首页两边留白",
+       "hint": "推荐视频两边空出来的宽度",
+       "key": "feedMargin",
+       "type": "select",
+       "options": [
+        [
+         "auto",
+         "默认"
+        ],
+        [
+         64,
+         "宽松 · 64px"
+        ],
+        [
+         32,
+         "适中 · 32px"
+        ],
+        [
+         16,
+         "紧凑 · 16px"
+        ],
+        [
+         8,
+         "最窄 · 8px"
+        ]
+       ]
+      },
+      {
+       "label": "显示首页顶部横幅",
+       "hint": "关掉后整块去掉，下面的内容直接顶上来",
+       "key": "homeBanner",
+       "type": "toggle"
+      },
+      {
+       "label": "左下角按钮半透明",
+       "hint": "投稿、过滤和设置按钮平时半透明，鼠标移过去才变清楚",
+       "key": "cornerAutoHide",
+       "type": "toggle"
+      },
+      {
+       "label": "显示拉黑按钮",
+       "hint": "在首页卡片和视频页的 UP 主名字旁边显示「拉黑」按钮",
+       "key": "blacklistButtons",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "壁纸",
+     "rows": [
+      {
+       "label": "首页壁纸",
+       "hint": "换成自己的图片，只存在这台设备上",
+       "type": "button",
+       "id": "wallpaper-pick",
+       "text": "选择图片"
+      },
+      {
+       "label": "壁纸遮罩",
+       "hint": "遮罩越深，壁纸上的文字越清楚",
+       "key": "wallpaperDim",
+       "type": "select",
+       "options": [
+        [
+         0,
+         "0%"
+        ],
+        [
+         15,
+         "15%"
+        ],
+        [
+         30,
+         "30%"
+        ],
+        [
+         45,
+         "45%"
+        ],
+        [
+         60,
+         "60%"
+        ],
+        [
+         75,
+         "75%"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": "动态",
+     "rows": [
+      {
+       "label": "关注动态卡片",
+       "hint": "动态页排成一格一格的卡片，一屏能看到更多条",
+       "key": "dynamicCards",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "精选",
+     "rows": [
+      {
+       "label": "显示精选按钮",
+       "hint": "关掉以后，顶栏上不再有「精选」",
+       "key": "headerSwipe",
+       "type": "toggle"
+      },
+      {
+       "label": "精选无边框",
+       "hint": "看精选时顶栏自动收起，鼠标移到窗口顶部才出来。关掉后顶栏一直显示，视频排在顶栏下面",
+       "key": "swipeBorderless",
+       "type": "toggle"
+      },
+      {
+       "label": "精选清晰度按钮",
+       "hint": "在精选视频上显示清晰度选择",
+       "key": "swipeQualityControls",
+       "type": "toggle"
+      },
+      {
+       "label": "精选省流模式",
+       "hint": "只加载正在看的这一条，清晰度用 480P 或更低",
+       "key": "swipeDataSaver",
+       "type": "toggle"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "play",
+   "title": "播放",
+   "heading": "播放",
+   "section": "播放",
+   "groups": [
+    {
+     "title": "播放",
+     "rows": [
+      {
+       "label": "长按快进倍速",
+       "hint": "按住 → 键快进时的速度。B站网页版是 3 倍",
+       "key": "holdSpeed",
+       "type": "select",
+       "options": [
+        [
+         150,
+         "1.5 倍"
+        ],
+        [
+         200,
+         "2 倍"
+        ],
+        [
+         250,
+         "2.5 倍"
+        ],
+        [
+         300,
+         "3 倍"
+        ],
+        [
+         400,
+         "4 倍"
+        ]
+       ]
+      },
+      {
+       "label": "数字键切倍速",
+       "hint": "在视频页按 1 到 9，直接切到对应的倍速（按 2 就是 2 倍速）。在输入框里打字时不会触发",
+       "key": "speedKeys",
+       "type": "toggle"
+      },
+      {
+       "label": "固定 2 倍速",
+       "hint": "视频和精选一直用 2 倍速播放。长按 → 键快进时，还是按「长按快进倍速」",
+       "key": "fixedPlaybackSpeed",
+       "type": "toggle"
+      },
+      {
+       "label": "首页预加载",
+       "hint": "鼠标停在首页的视频上时，后台先把它打开，点进去马上就能播。会多用一点流量",
+       "key": "homePreload",
+       "type": "toggle"
+      },
+      {
+       "label": "HDR 画质",
+       "hint": "视频有 HDR、杜比视界或 HDR Vivid，显示器也支持时，播放器里就能选。选了才切成 HDR 显示，要先在 Windows 显示设置里打开「使用 HDR」；没打开时转成普通画面",
+       "key": "hdrVideo",
+       "type": "toggle"
+      },
+      {
+       "label": "杜比全景声",
+       "hint": "视频带杜比音轨时放它，要大会员。接普通耳机、音箱时混成双声道放。重新打开视频后生效",
+       "key": "dolbyAudio",
+       "type": "toggle"
+      },
+      {
+       "label": "提供易访问的字幕入口",
+       "hint": "在视频和精选里，可以用键盘选择字幕",
+       "key": "accessibleCc",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "声音",
+     "rows": [
+      {
+       "label": "音量增益",
+       "hint": "调到 100% 以上，声音可能会破",
+       "key": "volumeBoost",
+       "type": "range",
+       "min": 100.0,
+       "max": 200.0,
+       "step": 5.0,
+       "unit": "%"
+      },
+      {
+       "label": "声音平衡器",
+       "hint": "把不同视频的音量拉到差不多大",
+       "key": "soundBalance",
+       "type": "toggle"
+      },
+      {
+       "type": "text",
+       "text": "",
+       "id": "sound-balance-status"
+      }
+     ]
+    },
+    {
+     "title": "跳过恰饭",
+     "rows": [
+      {
+       "label": "跳过恰饭片段",
+       "hint": "自动跳过视频里的广告片段，跳过后可以点「撤销」看回去。数据来自 BiliSkip，只发送视频编号哈希的前 4 位",
+       "key": "sponsorCommunityLookup",
+       "type": "toggle"
+      },
+      {
+       "label": "也跳过自我推广",
+       "hint": "UP 主推广自己的其他视频、店铺或粉丝群的片段。打开后要把视频编号发给原来的社区服务",
+       "key": "sponsorSelfPromo",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "弹幕",
+     "rows": [
+      {
+       "label": "前方高能提醒",
+       "hint": "根据「前方高能」「吓死」这类弹幕，找出视频里吓人的地方，在进度条上标黄，快到的时候提前 4 秒提醒，可以直接跳过。弹幕照常显示。播放器弹幕开关旁边的闪电按钮也能开关",
+       "key": "highEnergy",
+       "type": "toggle"
+      },
+      {
+       "label": "记住发弹幕的样式",
+       "hint": "发弹幕时选过的字号、模式和颜色会记下来，换视频以后自动选回去",
+       "key": "dmSendStyleOn",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "画质增强",
+     "rows": [
+      {
+       "type": "note",
+       "text": "超分仍在测试，可能卡顿、闪烁或产生伪影。补帧已正式上线，也可以在播放器右下角清晰度左边一键开关。",
+       "title": "⚠ 测试功能"
+      },
+      {
+       "label": "超分辨率",
+       "hint": "用显卡把画面放大得更清楚。「自动」在 NVIDIA RTX 显卡上交给驱动的 RTX 视频超分，其他显卡用「性能」",
+       "key": "srMode",
+       "type": "select",
+       "options": [
+        [
+         "off",
+         "关闭"
+        ],
+        [
+         "auto",
+         "自动"
+        ],
+        [
+         "nvidia",
+         "NVIDIA RTX"
+        ],
+        [
+         "performance",
+         "性能"
+        ],
+        [
+         "quality",
+         "质量"
+        ]
+       ]
+      },
+      {
+       "label": "超分模型",
+       "hint": "选「自动」时，番剧、国创和动画区用动画模型，其他视频用通用模型",
+       "key": "srModel",
+       "type": "select",
+       "options": [
+        [
+         "auto",
+         "自动识别"
+        ],
+        [
+         "anime",
+         "动画（Anime4K）"
+        ],
+        [
+         "general",
+         "通用"
+        ]
+       ]
+      },
+      {
+       "label": "目标倍率",
+       "key": "srScale",
+       "type": "select",
+       "options": [
+        [
+         1,
+         "1× · 原生（不推理）"
+        ],
+        [
+         2,
+         "2×"
+        ],
+        [
+         3,
+         "3×"
+        ]
+       ]
+      },
+      {
+       "label": "补帧模式",
+       "key": "fiMode",
+       "type": "select",
+       "options": [
+        [
+         "off",
+         "关闭"
+        ],
+        [
+         "rife",
+         "自动（AI 优先，跑不动换光流）"
+        ],
+        [
+         "flow",
+         "光流（最省显卡）"
+        ]
+       ]
+      },
+      {
+       "label": "补帧上限",
+       "hint": "最高不会超过屏幕的刷新率",
+       "key": "fiFps",
+       "type": "select",
+       "options": [
+        [
+         60,
+         "60 fps"
+        ],
+        [
+         120,
+         "120 fps"
+        ],
+        [
+         144,
+         "144 fps"
+        ],
+        [
+         240,
+         "240 fps"
+        ]
+       ]
+      },
+      {
+       "type": "text",
+       "text": "补帧未开启",
+       "id": "fi-status"
+      },
+      {
+       "label": "当前处理状态",
+       "hint": "未开启",
+       "type": "button",
+       "id": "pip-action",
+       "text": "进入画中画 ↗"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "video",
+   "title": "视频页",
+   "heading": "视频页",
+   "section": "播放",
+   "groups": [
+    {
+     "title": "视频坞",
+     "rows": [
+      {
+       "label": "右下角小窗",
+       "hint": "往下看评论、播放器滚出屏幕以后，画面缩到右下角接着放。能拖动，拖左上角改大小，双击全屏",
+       "key": "miniPlayer",
+       "type": "toggle"
+      },
+      {
+       "label": "视频坞",
+       "hint": "点开的视频放进视频坞，可以边看边逛，也能在几个视频之间切换。关掉后视频直接在当前页面播放，多视频切换和首页预加载也会一起关掉",
+       "key": "videoDock",
+       "type": "toggle"
+      },
+      {
+       "label": "稍后再看的视频",
+       "hint": "从稍后再看里打开视频时",
+       "key": "watchlaterOpen",
+       "type": "select",
+       "options": [
+        [
+         "list",
+         "保留稍后再看列表"
+        ],
+        [
+         "video",
+         "跳转到普通视频页"
+        ]
+       ]
+      },
+      {
+       "label": "省内存模式",
+       "hint": "不提前准备视频页，最多同时留下 3 个视频，所以打开视频会慢一点",
+       "key": "memorySaver",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "评论区",
+     "rows": [
+      {
+       "label": "评论树",
+       "hint": "每条回复放到它回复的那条下面，往里缩一级，用线连起来",
+       "key": "commentTree",
+       "type": "toggle"
+      },
+      {
+       "label": "评论树层数",
+       "hint": "最多往里缩几层，再深的回复和最深一层对齐",
+       "key": "commentTreeDepth",
+       "type": "select",
+       "options": [
+        [
+         1,
+         "1 层"
+        ],
+        [
+         2,
+         "2 层"
+        ],
+        [
+         3,
+         "3 层"
+        ],
+        [
+         4,
+         "4 层"
+        ],
+        [
+         5,
+         "5 层"
+        ],
+        [
+         6,
+         "6 层"
+        ]
+       ]
+      },
+      {
+       "label": "视频右栏显示评论标签",
+       "hint": "在视频页的右栏切换简介和评论",
+       "key": "videoCommentsTabs",
+       "type": "toggle"
+      },
+      {
+       "label": "右键保存评论图片",
+       "hint": "在评论图片上右键，选择保存位置",
+       "key": "saveCommentImages",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "评论屏蔽",
+     "rows": [
+      {
+       "label": "屏蔽评论",
+       "hint": "名单里的人发的评论，或者带屏蔽词的评论，都不显示。楼中楼的回复也算",
+       "key": "commentBlock",
+       "type": "toggle"
+      },
+      {
+       "label": "屏蔽用户名",
+       "hint": "一行一个，昵称完全一样才屏蔽",
+       "key": "commentBlockUsers",
+       "type": "list",
+       "placeholder": "一行一个用户名"
+      },
+      {
+       "label": "屏蔽词",
+       "hint": "一行一个，评论里出现就屏蔽",
+       "key": "commentBlockWords",
+       "type": "list",
+       "placeholder": "一行一个词"
+      }
+     ]
+    },
+    {
+     "title": "画中画",
+     "rows": [
+      {
+       "label": "画中画弹幕",
+       "key": "pipDanmaku",
+       "type": "toggle"
+      },
+      {
+       "label": "弹幕显示最小宽度",
+       "key": "pipDanmakuMinWidth",
+       "type": "range",
+       "min": 320.0,
+       "max": 1200.0,
+       "step": 1.0,
+       "unit": "px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "community",
+   "title": "弹幕与观看记录",
+   "heading": "观看记录",
+   "section": "播放",
+   "custom": true,
+   "rows": []
+  },
+  {
+   "id": "clean",
+   "title": "页面净化",
+   "heading": "页面净化",
+   "section": "内容",
+   "groups": [
+    {
+     "title": "推荐过滤",
+     "rows": [
+      {
+       "label": "首页只看关注",
+       "hint": "首页换成你关注的 UP 主的投稿，按发布时间排。需要登录",
+       "key": "feedOnlyFollow",
+       "type": "toggle"
+      },
+      {
+       "label": "不推荐看过的",
+       "hint": "看了一分钟或看了一半就算看过",
+       "key": "feedHideWatched",
+       "type": "toggle"
+      },
+      {
+       "label": "标记看过的视频",
+       "hint": "首页封面左上角显示「看过」",
+       "key": "watchedBadge",
+       "type": "toggle"
+      },
+      {
+       "label": "最低播放量",
+       "hint": "已关注的 UP 主不受限制",
+       "key": "feedMinPlay",
+       "type": "select",
+       "options": [
+        [
+         0,
+         "不限"
+        ],
+        [
+         1000,
+         "1 千"
+        ],
+        [
+         5000,
+         "5 千"
+        ],
+        [
+         10000,
+         "1 万"
+        ],
+        [
+         50000,
+         "5 万"
+        ],
+        [
+         100000,
+         "10 万"
+        ],
+        [
+         500000,
+         "50 万"
+        ]
+       ]
+      },
+      {
+       "label": "UP 主最低粉丝数",
+       "hint": "已关注的 UP 主不受限制",
+       "key": "feedMinFans",
+       "type": "select",
+       "options": [
+        [
+         0,
+         "不限"
+        ],
+        [
+         1000,
+         "1 千"
+        ],
+        [
+         5000,
+         "5 千"
+        ],
+        [
+         10000,
+         "1 万"
+        ],
+        [
+         50000,
+         "5 万"
+        ],
+        [
+         100000,
+         "10 万"
+        ]
+       ]
+      },
+      {
+       "label": "最短时长",
+       "hint": "短于这个时长的视频不推荐",
+       "key": "feedMinDuration",
+       "type": "select",
+       "options": [
+        [
+         0,
+         "不限"
+        ],
+        [
+         30,
+         "30 秒"
+        ],
+        [
+         60,
+         "1 分钟"
+        ],
+        [
+         180,
+         "3 分钟"
+        ],
+        [
+         300,
+         "5 分钟"
+        ],
+        [
+         600,
+         "10 分钟"
+        ]
+       ]
+      },
+      {
+       "label": "不看这些 UP 主",
+       "hint": "一行一个昵称或 UID，首页和精选都不再出现",
+       "key": "feedBlockUps",
+       "type": "list",
+       "placeholder": "一行一个昵称或 UID"
+      },
+      {
+       "label": "标题屏蔽词",
+       "hint": "一行一个，标题里出现就不推荐",
+       "key": "feedBlockWords",
+       "type": "list",
+       "placeholder": "一行一个词"
+      }
+     ]
+    },
+    {
+     "title": "卡片类型",
+     "rows": [
+      {
+       "label": "隐藏直播",
+       "hint": "首页推荐里的直播卡片",
+       "key": "feedHideLive",
+       "type": "toggle"
+      },
+      {
+       "label": "隐藏番剧和影视",
+       "hint": "番剧、国创、电影、纪录片等卡片",
+       "key": "feedHideBangumi",
+       "type": "toggle"
+      },
+      {
+       "label": "隐藏课程",
+       "hint": "付费课程卡片",
+       "key": "feedHideCourse",
+       "type": "toggle"
+      },
+      {
+       "label": "隐藏漫画",
+       "hint": "漫画卡片",
+       "key": "feedHideManga",
+       "type": "toggle"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "categories",
+   "title": "分区选择",
+   "heading": "分区",
+   "section": "内容",
+   "rows": [
+    {
+     "type": "subtitle",
+     "text": "已选 8 / 18"
+    },
+    {
+     "type": "actions",
+     "items": [
+      {
+       "id": "category-default",
+       "text": "推荐 8 个"
+      },
+      {
+       "id": "category-all",
+       "text": "全选"
+      },
+      {
+       "id": "category-none",
+       "text": "全不选"
+      }
+     ]
+    },
+    {
+     "type": "categories"
+    }
+   ]
+  },
+  {
+   "id": "blocklist",
+   "title": "拉黑管理",
+   "heading": "拉黑管理",
+   "section": "内容",
+   "custom": true,
+   "rows": []
+  },
+  {
+   "id": "mycomments",
+   "title": "我的评论",
+   "heading": "我的评论",
+   "section": "内容",
+   "custom": true,
+   "rows": []
+  },
+  {
+   "id": "window",
+   "title": "窗口",
+   "heading": "窗口",
+   "section": "窗口与工具",
+   "groups": [
+    {
+     "title": "窗口",
+     "rows": [
+      {
+       "label": "使用红绿灯窗口按钮",
+       "key": "trafficLights",
+       "type": "toggle"
+      },
+      {
+       "label": "关闭窗口 / Ctrl+W",
+       "key": "closeAction",
+       "type": "select",
+       "options": [
+        [
+         "tray",
+         "隐藏到托盘"
+        ],
+        [
+         "exit",
+         "直接退出"
+        ]
+       ]
+      },
+      {
+       "label": "老板键",
+       "hint": "按 Alt+Q 隐藏或恢复窗口",
+       "key": "bossHotkey",
+       "type": "toggle"
+      }
+     ]
+    },
+    {
+     "title": "缩放",
+     "rows": [
+      {
+       "label": "窗口缩放",
+       "key": "zoom",
+       "type": "range",
+       "min": 75.0,
+       "max": 200.0,
+       "step": 1.0,
+       "unit": "%"
+      },
+      {
+       "label": "最大化 / 全屏时自动放大",
+       "key": "autoZoom",
+       "type": "toggle"
+      },
+      {
+       "label": "全屏放大档位",
+       "hint": "数值越小，界面越大",
+       "key": "autoZoomTarget",
+       "type": "select",
+       "options": [
+        [
+         1100,
+         "超大 · 1100"
+        ],
+        [
+         1280,
+         "舒适 · 1280"
+        ],
+        [
+         1440,
+         "标准 · 1440"
+        ],
+        [
+         1600,
+         "紧凑 · 1600"
+        ],
+        [
+         1920,
+         "更紧凑 · 1920"
+        ],
+        [
+         2240,
+         "超紧凑 · 2240"
+        ],
+        [
+         2560,
+         "最紧凑 · 2560"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "general",
+   "title": "通用",
+   "heading": "通用",
+   "section": "窗口与工具",
+   "groups": [
+    {
+     "title": "语言",
+     "rows": [
+      {
+       "label": "语言 · Language",
+       "key": "language",
+       "type": "select",
+       "options": [
+        [
+         "zh-CN",
+         "简体中文"
+        ],
+        [
+         "zh-TW",
+         "繁體中文（台灣）"
+        ],
+        [
+         "zh-HK",
+         "繁體中文（香港）"
+        ],
+        [
+         "yue",
+         "粵語"
+        ],
+        [
+         "en",
+         "English"
+        ],
+        [
+         "ja",
+         "日本語"
+        ],
+        [
+         "ko",
+         "한국어"
+        ],
+        [
+         "es",
+         "Español"
+        ],
+        [
+         "fr",
+         "Français"
+        ],
+        [
+         "de",
+         "Deutsch"
+        ],
+        [
+         "ru",
+         "Русский"
+        ],
+        [
+         "pt-BR",
+         "Português (Brasil)"
+        ],
+        [
+         "lolcat",
+         "萌猫语 喵"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": "剪贴板与通知",
+     "rows": [
+      {
+       "label": "剪贴板视频提示",
+       "hint": "复制了 BV 号或视频链接时，问你要不要打开",
+       "key": "clipboardAutoOpen",
+       "type": "toggle"
+      },
+      {
+       "label": "UP 主更新通知",
+       "hint": "关注的 UP 主发新视频时，在屏幕右下角提醒",
+       "key": "upNotify",
+       "type": "toggle"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "downloads",
+   "title": "下载任务",
+   "heading": "下载任务",
+   "section": "窗口与工具",
+   "custom": true,
+   "rows": [
+    {
+     "label": "下载连接数",
+     "key": "downloadConnections",
+     "type": "select",
+     "options": [
+      [
+       1,
+       "1 · 单连接"
+      ],
+      [
+       4,
+       "4"
+      ],
+      [
+       8,
+       "8"
+      ],
+      [
+       16,
+       "16"
+      ],
+      [
+       32,
+       "32 · 默认"
+      ],
+      [
+       64,
+       "64"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plugins",
+   "title": "扩展插件",
+   "heading": "扩展",
+   "section": "窗口与工具",
+   "custom": true,
+   "rows": [
+    {
+     "type": "label",
+     "text": "插件"
+    },
+    {
+     "type": "label",
+     "text": "本机接口"
+    },
+    {
+     "label": "让别的程序控制 Bili-Space",
+     "hint": "脚本、直播工具、手柄软件可以在这台电脑上控制播放、读正在看什么。要带钥匙才能用，网页和别的电脑连不上",
+     "key": "openApi",
+     "type": "toggle"
+    },
+    {
+     "label": "端口",
+     "hint": "被别的程序占了才需要换",
+     "key": "openApiPort",
+     "type": "select",
+     "options": [
+      [
+       27222,
+       "27222"
+      ],
+      [
+       27322,
+       "27322"
+      ],
+      [
+       37222,
+       "37222"
+      ],
+      [
+       47222,
+       "47222"
+      ]
+     ]
+    },
+    {
+     "type": "text",
+     "text": "没有打开",
+     "id": "open-status"
+    },
+    {
+     "type": "actions",
+     "items": [
+      {
+       "id": "open-key",
+       "text": "复制钥匙"
+      },
+      {
+       "id": "open-renew",
+       "text": "换一把钥匙"
+      },
+      {
+       "id": "open-help",
+       "text": "接口说明"
+      }
+     ]
+    },
+    {
+     "type": "label",
+     "text": "内置功能"
+    },
+    {
+     "label": "悬浮设置面板",
+     "hint": "把设置换成能拖动的悬浮面板。左键开关，右键展开详情，按右 Shift 也能打开",
+     "key": "clickGui",
+     "type": "toggle"
+    },
+    {
+     "label": "Bilibili 线程撕裂者",
+     "hint": "同时从多条线路下载视频，缓冲更快。关掉就只用一条",
+     "key": "pref-btr",
+     "type": "toggle"
+    },
+    {
+     "type": "label",
+     "text": "视频线路"
+    },
+    {
+     "label": "下载视频用的服务器",
+     "hint": "线程撕裂者会同时从这些 B站服务器下载，重新打开视频后生效",
+     "key": "cdn-mode",
+     "type": "select",
+     "options": [
+      [
+       "auto",
+       "自动 · 按实测最快"
+      ],
+      [
+       "mainland",
+       "自动 · 大陆节点"
+      ],
+      [
+       "overseas",
+       "自动 · 海外节点"
+      ],
+      [
+       "custom",
+       "指定节点"
+      ]
+     ]
+    },
+    {
+     "type": "nodes"
+    },
+    {
+     "type": "actions",
+     "items": [
+      {
+       "id": "cdn-test",
+       "text": "测速"
+      }
+     ],
+     "status": "",
+     "statusId": "cdn-status"
+    },
+    {
+     "label": "一键拉黑 UP主",
+     "hint": "只在首页显示，拉黑会同步到 B站黑名单",
+     "type": "status",
+     "text": "首页限定"
+    },
+    {
+     "type": "label",
+     "text": "内置下载器"
+    },
+    {
+     "label": "视频页显示下载按钮",
+     "hint": "在标题上方显示下载按钮，能选清晰度和字幕。要下很多个，去「下载任务」。番剧不能下载",
+     "key": "downloader",
+     "type": "toggle"
+    },
+    {
+     "type": "label",
+     "text": "浏览器扩展"
+    },
+    {
+     "type": "note",
+     "text": "直接导入 Chrome / Edge 扩展（.crx、.zip 或解压后的文件夹），在客户端的所有页面里运行，不会弹出浏览器窗口。扩展的选项页在客户端里打开。"
+    },
+    {
+     "type": "actions",
+     "items": [
+      {
+       "id": "导入扩展文件…",
+       "text": "导入扩展文件…"
+      },
+      {
+       "id": "导入扩展文件夹…",
+       "text": "导入扩展文件夹…"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "feedback",
+   "title": "反馈",
+   "heading": "反馈",
+   "section": "支持",
+   "rows": [
+    {
+     "type": "subtitle",
+     "text": "遇到问题、想要新功能，都可以直接告诉开发者。"
+    },
+    {
+     "label": "写一条反馈",
+     "hint": "邮箱可以不填，但是不填开发者就没法回复你。反馈不会附带账号、Cookie 和浏览记录",
+     "type": "button",
+     "id": "feedback-open",
+     "text": "写反馈"
+    },
+    {
+     "type": "note",
+     "text": "也可以在托盘图标的右键菜单里选「反馈问题…」。"
+    }
+   ]
+  },
+  {
+   "id": "about",
+   "title": "关于与更新",
+   "heading": "Bili-Space",
+   "section": "支持",
+   "rows": [
+    {
+     "label": "版本号",
+     "type": "value",
+     "id": "app-version",
+     "text": ""
+    },
+    {
+     "label": "作者",
+     "type": "value",
+     "id": "app-author",
+     "text": ""
+    },
+    {
+     "type": "subtitle",
+     "text": "更新从 bili.gvqi.top 下载"
+    },
+    {
+     "type": "label",
+     "text": "更新 / UPDATES"
+    },
+    {
+     "label": "更新通道",
+     "hint": "稳定版只更新大版本，最新版每一个版本都会更新",
+     "key": "updateChannel",
+     "type": "select",
+     "options": [
+      [
+       "latest",
+       "最新版"
+      ],
+      [
+       "stable",
+       "稳定版"
+      ]
+     ]
+    },
+    {
+     "type": "text",
+     "text": "尚未检查更新",
+     "id": "client-update-status"
+    },
+    {
+     "type": "actions",
+     "items": [
+      {
+       "id": "检查更新",
+       "text": "检查更新"
+      },
+      {
+       "id": "查看检查日志",
+       "text": "查看检查日志"
+      },
+      {
+       "id": "news-open",
+       "text": "查看公告"
+      },
+      {
+       "id": "whats-new-open",
+       "text": "查看更新公告"
+      },
+      {
+       "id": "share-open",
+       "text": "分享 Bili-Space"
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "text": "下载完成后可在此安装并重启，保留登录和设置。"
+    }
+   ]
+  },
+  {
+   "id": "developer",
+   "title": "开发者",
+   "heading": "开发者",
+   "section": "支持",
+   "rows": [
+    {
+     "type": "subtitle",
+     "text": "给想调试客户端、写插件或者帮忙查问题的人用。日志里没有账号和 Cookie。"
+    },
+    {
+     "label": "开发者模式",
+     "hint": "关掉后这一页会隐藏，开发者工具和 F12 也会关闭",
+     "key": "devMode",
+     "type": "toggle"
+    },
+    {
+     "type": "label",
+     "text": "开发者工具"
+    },
+    {
+     "type": "actions",
+     "items": [
+      {
+       "id": "当前页面的开发者工具",
+       "text": "当前页面的开发者工具"
+      },
+      {
+       "id": "顶栏和设置的开发者工具",
+       "text": "顶栏和设置的开发者工具"
+      },
+      {
+       "id": "重新载入所有页面",
+       "text": "重新载入所有页面"
+      },
+      {
+       "id": "打开数据文件夹",
+       "text": "打开数据文件夹"
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "text": "开着开发者模式时也可以按 F12 或 Ctrl+Shift+I。"
+    },
+    {
+     "type": "label",
+     "text": "运行日志"
+    },
+    {
+     "type": "actions",
+     "items": [
+      {
+       "id": "刷新",
+       "text": "刷新"
+      },
+      {
+       "id": "复制",
+       "text": "复制"
+      },
+      {
+       "id": "清空",
+       "text": "清空"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "defaults": {
+  "fiEngine": "rife",
+  "commentTreeDepth": 3,
+  "speedKeys": true,
+  "fiDefault120": false,
+  "dmListMerge": "off",
+  "highEnergy": false,
+  "dmSendStyleOn": true,
+  "dmSendStyle": {},
+  "sponsorCommunityLookup": false,
+  "sponsorSelfPromo": false,
+  "swipeBorderless": true,
+  "swipeQualityControls": false,
+  "swipeDataSaver": false,
+  "avatarFollowList": true,
+  "devMode": false,
+  "updateChannel": "latest",
+  "theme": "dark",
+  "accent": "#fb7299",
+  "progressColor": "#fb7299",
+  "progressHeight": 4,
+  "progressRadius": 6,
+  "progressAlways": false,
+  "progressThumb": true,
+  "showChannels": true,
+  "btr": true,
+  "font": true,
+  "zoom": 100,
+  "volumeBoost": 100,
+  "holdSpeed": 200,
+  "fixedPlaybackSpeed": false,
+  "accessibleCc": false,
+  "hdrVideo": true,
+  "dolbyAudio": false,
+  "homePreload": false,
+  "homeBanner": true,
+  "feedHideLive": false,
+  "feedHideBangumi": false,
+  "feedHideCourse": false,
+  "feedHideManga": false,
+  "feedOnlyFollow": false,
+  "feedHideWatched": false,
+  "watchedBadge": true,
+  "feedMinPlay": 0,
+  "feedMinDuration": 0,
+  "feedMinFans": 0,
+  "feedBlockUps": [],
+  "feedBlockWords": [],
+  "wallpaper": 0,
+  "wallpaperDim": 45,
+  "memorySaver": false,
+  "commentTree": true,
+  "soundBalance": true,
+  "downloadConnections": 32,
+  "srMode": "off",
+  "srScale": 2,
+  "srFps": 60,
+  "closeAction": "tray",
+  "bossHotkey": false,
+  "clipboardAutoOpen": true,
+  "experimentalFrost": false,
+  "experimentalControlsV1": false,
+  "fiMode": "off",
+  "srModel": "auto",
+  "fiFps": 120,
+  "fiFlowScale": 50,
+  "trafficLights": false,
+  "logoAutoHide": true,
+  "blacklistButtons": true,
+  "cornerAutoHide": true,
+  "feedColumns": 0,
+  "feedFixedColumns": 0,
+  "feedMargin": "auto",
+  "experimentalBounce": true,
+  "wheelInertia": false,
+  "settingsZoom": 100,
+  "fullscreenMotion": true,
+  "newsSeen": [],
+  "feedbackDraft": "",
+  "liveFx": true,
+  "spaceList": "grid",
+  "miniPlayer": true,
+  "miniWide": 360, "miniRight": 24, "miniBottom": 24,
+  "language": "",
+  "languageChosen": false,
+  "onboardingSeen": false,
+  "marketGuideSeen": false,
+  "feedHideVideos": [],
+  "officialVideoStyle": false,
+  "dmSendSize": 25, "dmSendMode": 1, "dmSendColor": "#FFFFFF", "subtitleOn": false, "subtitleLan": "", "panelSpots": "", "upSeen": "", "dockTipSeen": false, "videoDock": true,
+  "showClock": false,
+  "videoLinkButton": true,
+  "videoLinkCompact": false,
+  "pipDanmaku": true,
+  "pipDanmakuMinWidth": 520,
+  "upNotify": true,
+  "dynamicCards": true,
+  "videoCommentsTabs": false,
+  "saveCommentImages": false,
+  "commentBlock": true,
+  "commentBlockUsers": [],
+  "commentBlockWords": [],
+  "headerHome": true,
+  "headerSwipe": true,
+  "headerDynamic": true,
+  "headerHistory": true,
+  "headerBrand": true,
+  "headerSearch": true,
+  "headerFavorites": true,
+  "headerWatchlater": true,
+  "clickGui": false,
+  "searchWidth": 0,
+  "watchlaterOpen": "list",
+  "headerMessages": true,
+  "headerUpload": true,
+  "headerAccount": true,
+  "headerBack": true,
+  "autoZoom": true,
+  "autoZoomTarget": 1920,
+  "downloader": true,
+  "downloaderPath": "",
+  "proxy": false,
+  "proxyNode": "",
+  "categoryPreset": 0,
+  "pluginsDisabled": [],
+  "categorySelection": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   13,
+   14,
+   16
+  ],
+  "pref-btr": true,
+  "cdn-mode": "auto",
+  "playerVolume": 100,
+  "playerMuted": false,
+  "playerQuality": 80,
+  "liveQuality": 10000,
+  "playerSpeed": 100,
+  "playerAuto": true,
+  "playerNext": true,
+  "playerMirror": false,
+  "dmOn": true,
+  "dmOpacity": 80,
+  "dmSize": 100,
+  "dmArea": 100,
+  "dmPace": 100,
+  "dmDensity": 0,
+  "dmEdge": 0,
+  "dmHidden": [],
+  "dmFont": "SimHei",
+  "dmBold": true,
+  "dmFit": true,
+  "dmSpare": false,
+  "dmSync": true,
+  "dmWords": [],
+  "dmShade": true,
+  "historyRows": false,
+  "laterRows": false,
+  "momentRules": false,
+  "letterDevice": "",
+  "lettersGone": [],
+  "reportBlock": true,
+  "openApi": false,
+  "openApiPort": 27222,
+  "cdn-hosts": []
+ }
+}

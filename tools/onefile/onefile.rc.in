@@ -1,0 +1,11 @@
+#include <winver.h>
+1 ICON "@CMAKE_SOURCE_DIR@/assets/branding/bili-space.ico"
+STRINGTABLE { 1 "@PROJECT_VERSION@" }
+1 VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILETYPE 1
+{
+    BLOCK "StringFileInfo" { BLOCK "040904B0" { VALUE "FileDescription", "Bili-Space" VALUE "ProductName", "Bili-Space" VALUE "ProductVersion", "@PROJECT_VERSION@" VALUE "FileVersion", "@PROJECT_VERSION@" VALUE "OriginalFilename", "Bili-Space.exe" } }
+    BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
+}
