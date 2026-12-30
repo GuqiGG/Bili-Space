@@ -34,8 +34,11 @@ def setup():
     shutil.copytree(dist, source, ignore=shutil.ignore_patterns('.appdata', 'Bili-Space.old*.exe', '*.log', '*.pdb'))
     assert (source / 'Bili-Space-Update.exe').exists() and json.loads((source / 'assets/app-info.json').read_text('utf-8'))['version'] == version, '先跑一次 stage'
     subprocess.run([iscc, '/Qp', f'/DAppVersion={version}', f'/DSourceDir={source}', f'/DOutputDir={out}', str(root / 'tools/installer/Bili-Space.iss')], check=True)
+    # 免安装的压缩包。网页版的更新程序一定要清单里有它的地址、校验和大小，少了就整份不认
+    portable = pathlib.Path(shutil.make_archive(str(out / f'Bili-Space-{version}-win64'), 'zip', source))
     shutil.rmtree(source); made = out / f'Bili-Space-{version}-Setup.exe'
-    facts = dict(version=version, setupUrl=f'https://github.com/GuqiGG/Bili-Space/releases/download/v{version}/{made.name}', setupSha256=hashlib.sha256(made.read_bytes()).hexdigest(), setupSize=made.stat().st_size)
+    facts = dict(version=version, setupUrl=f'https://github.com/GuqiGG/Bili-Space/releases/download/v{version}/{made.name}', setupSha256=hashlib.sha256(made.read_bytes()).hexdigest(), setupSize=made.stat().st_size,
+                 downloadUrl=f'https://bili.gvqi.top/releases/{portable.name}', sha256=hashlib.sha256(portable.read_bytes()).hexdigest(), size=portable.stat().st_size)
     print(json.dumps(facts, indent=2)); return facts
 
 

@@ -511,18 +511,22 @@
 - **刷新推荐的换页动画**（0.1.86 前试过）：卡片淡出、新卡片从下面弹上来。整页重载时 WebView2 有约半秒完全不出画面，页面里垫什么都盖不住；B 站加载完会整批重建卡片，挂在元素上的动画会丢；另外在文档刚创建、还没有 `<html>` 时访问 `document.documentElement.dataset` 会让整个脚本报错停掉，刷新后变回 B 站原版页面。用户最后要求恢复原版整页刷新。
 - **更新后自动弹「这次更新了什么」「分享给朋友」**：用户嫌烦，已关掉。
 
+### 最后一个网页版（1.0.10）
+
+- 网页版到 1.0.10 为止，原生版在 `remaster` 分支。更新后第一次打开弹一次说明（`showFarewell`，`lastWebSeen`），看满 5 秒才能关，切走时不计时，点「加入交流群」不关。排在选语言和引导后面，更新公告和插件市场提示前面。
+
 ## 7. 协作约定（给开发助手看）
 
 - 回复和更新日志用中文。
 - 提交和 PR 不加 AI 署名或共同作者。
-- 只有用户说「发布 / release」时才推送到发布分支 `codex/navigation-accounts-platforms`，因为推送会触发 CI 构建。平时提交只推到工作分支，或者只留在本地。发布成功不用通知，失败才告诉用户。
+- 只有用户说「发布 / release」时才推送到 `master`，因为推送会触发 CI 构建。平时提交只推到工作分支，或者只留在本地。发布成功不用通知，失败才告诉用户。
 - 发布步骤：
   1. 在 CMakeLists.txt、assets/app-info.json、package.json、package-lock.json、src/app.rc（两处字符串和逗号形式）、src/app_info.hpp、src/linux_main.py、src/macos_main.mm 里改版本号。
   2. `git mv .github/workflows/platforms-<旧>.yml platforms-<新>.yml`，并替换文件里的版本号。
   3. 写 `docs/releases/RELEASE-<版本>.md`。
   4. 更新公告：改 `assets/whats-new/whats-new.json` 的 `version` 为新版本，并写好每一页（`title`、`text`，`media` 可以是 mp4/webm/gif/png/webp，或者用 `items` 列一组要点）；配图放在同一目录，可以用 `scripts/record_whats_new.py` 从测试窗口录。版本号对不上时公告不会弹出。
-  5. 提交信息带 `[release-<版本>]`，推送到 `codex/navigation-accounts-platforms`，等 GitHub 上的构建和发布全部完成。
-  6. 发布完成后，把发布分支合并进 master（`git merge --no-ff`），再推送 master。master 是仓库首页显示的分支，发布脚本会往 master 写每个版本的更新清单，所以必须等发布结束再合并；合并时保留 master 上的 `update-site/public/updates/windows-x64.json`。这样首页的源码始终是最新版。
+  5. 提交信息带 `[release-<版本>]`，推送到 `master`，等 GitHub 上的构建和发布全部完成。
+  6. 发布脚本会往 `master` 写更新清单，发布结束后先拉一次再接着改。`master` 不能删也不能改名：老客户端在官网连不上时从它读 `update-site/public/updates/windows-x64.json`。
   7. 只改文档、不需要构建的提交，在提交信息里加 `[skip ci]`。
   8. 静默还是提示：`RELEASE-<版本>.md` 第一行标题带「小更新」就是静默更新（后台下好、退出时装），不带就正常提示。大更新的日志要把中间几次静默更新的内容也写进去。
 - 宣传片（`D:\BiliSpace-Dev\trailer`）：画面一律用实机录屏，不用自己画的示意动画。录屏前用 `top.ps1` 把客户端置顶最大化，用 ddagrab 60 帧录；客户端用 `--diagnostics` 启动（端口 9224），用 `drv.cjs` 驱动。成片由 `promo86.html` + `render.cjs`（`FPS=60`）逐帧合成。封面字要大到缩成 200 像素宽还能看清。

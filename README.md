@@ -15,7 +15,7 @@
 <p align="center">
   <a href="../../releases">下载客户端</a> ·
   <a href="https://bili.gvqi.top">官方网站</a> ·
-  <a href="#界面一览">界面一览</a> ·
+  <a href="https://qm.qq.com/q/Vl2J5xTpSk">加入QQ群</a> ·
   <a href="Web_ver/docs/CHANGELOG.md">更新日志</a>
 </p>
 

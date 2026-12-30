@@ -3,7 +3,7 @@ const ICON_TV='<svg xmlns="http://www.w3.org/2000/svg" class="bs-tv" viewBox="0 
 const ICON_DOWNLOAD='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg>';
 const DEFAULT_CATEGORIES=[0,1,2,3,4,13,14,16];
 const APP_META=typeof APP_INFO!=='undefined'?APP_INFO:{name:'Bili-Space',version:'0.1.37',author:'未署名'};
-const DEFAULTS = {fiEngine:'rife',commentTreeDepth:3,speedKeys:true,fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,marketGuideSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:32,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
+const DEFAULTS = {fiEngine:'rife',commentTreeDepth:3,speedKeys:true,fiDefault120:false,dmListMerge:'off',highEnergy:false,dmSendStyleOn:true,dmSendStyle:{},onboarding10Seen:false,sponsorCommunityLookup:false,sponsorSelfPromo:false,swipeBorderless:true,swipeQualityControls:false,swipeDataSaver:false,avatarFollowList:true,devMode:false,dockTipSeen:false,marketGuideSeen:false,lastWebSeen:false,updateChannel:'',theme:'dark',accent:'#fb7299',progressColor:'#fb7299',progressHeight:4,progressRadius:6,progressAlways:false,progressThumb:true,showChannels:true,hideAds:true,slimPages:true,btr:true,font:true,zoom:100,volumeBoost:100,holdSpeed:200,fixedPlaybackSpeed:false,accessibleCc:false,hdrVideo:true,homePreload:false,homeBanner:true,feedHideLive:false,feedHideBangumi:false,feedHideCourse:false,feedHideManga:false,feedOnlyFollow:false,feedHideWatched:false,watchedBadge:true,feedMinPlay:0,feedMinDuration:0,feedMinFans:0,feedBlockUps:[],feedBlockWords:[],wallpaper:0,wallpaperDim:45,memorySaver:false,taskGroup:false,commentTree:true,soundBalance:true,downloadConnections:32,srMode:'off',srScale:2,srFps:60,closeAction:'tray',bossHotkey:false,videoLoadingMode:'page',clipboardAutoOpen:true,experimentalFrost:false,experimentalControlsV1:false,fiMode:'off',srModel:'auto',fiFps:120,fiFlowScale:50,trafficLights:false,logoAutoHide:true,blacklistButtons:true,cornerAutoHide:false,feedColumns:0,feedFixedColumns:0,feedMargin:'auto',experimentalBounce:true,wheelInertia:false,settingsZoom:100,experimentalFullscreenMotion:false,onboardingSeen:false,whatsNewSeen:'',shareSeen:'',newsSeen:[],language:'',languageChosen:false,officialVideoStyle:false,videoDock:true,showClock:false,videoLinkButton:true,videoLinkCompact:false,nativePip:false,pipDanmaku:true,pipDanmakuMinWidth:520,upNotify:true,dynamicCards:true,videoCommentsTabs:false,saveCommentImages:false,commentBlock:true,commentBlockUsers:[],commentBlockWords:[],headerHome:true,headerSwipe:true,headerDynamic:true,headerHistory:true,headerBrand:true,headerSearch:true,headerFavorites:true,headerWatchlater:true,clickGui:false,searchWidth:0,watchlaterOpen:'list',headerMessages:true,headerUpload:true,headerAccount:true,headerBack:true,autoZoom:true,autoZoomTarget:1920,downloader:true,downloaderPath:'',proxy:false,proxyAll:false,proxyNode:'',categoryPreset:0,pluginsDisabled:[],categorySelection:DEFAULT_CATEGORIES.slice()};
 const PREFS = { ...DEFAULTS, ...INITIAL };
 /* With visual hosting the header runs once, in a persistent header view above the pages (CHROME_VIEW); pages then
    keep their header space but hide their own copy (content mode). */
@@ -2784,7 +2784,7 @@ function showResetConfirmation(){
   layer.innerHTML='<section class="update-notice" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-description"><h2 id="reset-confirm-title">恢复默认设置？</h2><p id="reset-confirm-description">将重置主题、布局与播放偏好。</p><div class="actions"><button type="button" id="reset-confirm-cancel" class="link">取消</button><button type="button" id="reset-confirm-apply" class="update-primary">恢复默认</button></div></section>';
   const close=()=>{layer.remove();previous?.focus?.();};
   $('#reset-confirm-cancel',layer).onclick=close;
-  $('#reset-confirm-apply',layer).onclick=()=>{if(!layer.isConnected)return;close();update({...DEFAULTS,categorySelection:DEFAULTS.categorySelection.slice(),onboardingSeen:true,onboarding10Seen:true,marketGuideSeen:true,whatsNewSeen:PREFS.whatsNewSeen});window.BiliCommunity44?.resetSettings();toast('已恢复默认设置');};
+  $('#reset-confirm-apply',layer).onclick=()=>{if(!layer.isConnected)return;close();update({...DEFAULTS,categorySelection:DEFAULTS.categorySelection.slice(),onboardingSeen:true,onboarding10Seen:true,marketGuideSeen:true,lastWebSeen:true,whatsNewSeen:PREFS.whatsNewSeen});window.BiliCommunity44?.resetSettings();toast('已恢复默认设置');};
   layer.addEventListener('click',event=>{if(event.target===layer)close();});
   layer.addEventListener('keydown',event=>{
     if(event.isComposing)return;
@@ -2905,7 +2905,7 @@ function scheduleWhatsNew(delay=1200){
   clearTimeout(whatsNewTimer);whatsNewTimer=setTimeout(async()=>{
     if(PREFS.whatsNewSeen===APP_META.version||!shadow||$('#whats-new',shadow))return;
     const page=String((CHROME_VIEW?chromeLocation:location.href)||'');
-    const busy=!PREFS.languageChosen||$('#language-pick',shadow)||!onboardingDone()||$('#onboarding',shadow)||document.visibilityState!=='visible'||!/^https:\/\/[^/]*bilibili\.com\//.test(page)||$('#update-notice',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow);
+    const busy=farewellDue()||!PREFS.languageChosen||$('#language-pick',shadow)||!onboardingDone()||$('#onboarding',shadow)||document.visibilityState!=='visible'||!/^https:\/\/[^/]*bilibili\.com\//.test(page)||$('#update-notice',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow);
     if(busy){if(++whatsNewTries<300)scheduleWhatsNew(1000);return;}
     const data=await loadWhatsNew();
     // 读不到或版本对不上（还是旧文件）：这次先不弹，也不记成已读，过一会儿再试；只有这版确实没有公告内容才记成已读
@@ -2961,7 +2961,7 @@ function scheduleShare(delay=700){
   if(!CHROME_VIEW||PREFS.shareSeen===APP_META.version||PREFS.shareSeen==='never')return;
   clearTimeout(shareTimer);shareTimer=setTimeout(()=>{
     if(PREFS.shareSeen===APP_META.version||PREFS.shareSeen==='never'||!shadow)return;
-    if($('#language-pick',shadow)||$('#whats-new',shadow)||$('#onboarding',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow)||document.visibilityState!=='visible'){scheduleShare(1500);return;}
+    if(farewellDue()||$('#language-pick',shadow)||$('#whats-new',shadow)||$('#onboarding',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow)||document.visibilityState!=='visible'){scheduleShare(1500);return;}
     showShare();
   },delay);
 }
@@ -3001,7 +3001,7 @@ function pendingNews(){const seen=new Set(Array.isArray(PREFS.newsSeen)?PREFS.ne
 function scheduleNews(delay=1500){
   clearTimeout(newsTimer);newsTimer=setTimeout(()=>{
     const item=pendingNews();if(!item||!shadow||$('#news-card',shadow))return;
-    if(!PREFS.languageChosen||$('#language-pick',shadow)||!onboardingDone()||$('#onboarding',shadow)||$('#whats-new',shadow)||$('#share-card',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow)||document.visibilityState!=='visible'){scheduleNews(3000);return;}
+    if(farewellDue()||!PREFS.languageChosen||$('#language-pick',shadow)||!onboardingDone()||$('#onboarding',shadow)||$('#whats-new',shadow)||$('#share-card',shadow)||$('#settings:not([hidden])',shadow)||$('#feedback',shadow)||document.visibilityState!=='visible'){scheduleNews(3000);return;}
     showNews(item);
   },delay);
 }
@@ -6048,7 +6048,7 @@ function chromeStep(d){if(!CHROME_VIEW||(d!=='back'&&d!=='forward'))return;chrom
 // 视频坞小技巧：第一次把视频放进视频坞时提示一次（新用户和更新上来的老用户都会看到）
 // 更新通道：这一版装好后先让用户选一次（新安装的也一样），之后在 设置 → 关于与更新 改
 function maybeAskUpdateChannel(tries=0){if(!CHROME_VIEW||!shadow||PREFS.updateChannel||$('#channel-pick',shadow)||/jsdom/i.test(navigator.userAgent))return;
-  const busy=['#onboarding','#whats-new','#language-pick','#share-card','#news-card','#update-notice','#feedback'].some(q=>$(q,shadow))||!$('#settings',shadow)?.hidden;
+  const busy=farewellDue()||['#onboarding','#whats-new','#language-pick','#share-card','#news-card','#update-notice','#feedback'].some(q=>$(q,shadow))||!$('#settings',shadow)?.hidden;
   if(busy){if(tries<240)setTimeout(()=>maybeAskUpdateChannel(tries+1),1500);return;}
   const wrap=document.createElement('div');wrap.id='channel-pick';wrap.className='scrim';
   wrap.innerHTML=`<style>#channel-pick{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0008;animation:bs-ch-fade .3s ease both}
@@ -6063,6 +6063,36 @@ function maybeAskUpdateChannel(tries=0){if(!CHROME_VIEW||!shadow||PREFS.updateCh
 <button class="opt" data-channel="latest"><b>最新版</b><small>GitHub 上发布的每一个版本都会更新，新功能和修复第一时间拿到。</small></button></div></div>`;
   shadow.append(wrap);reportChromeLayout();wrap.querySelector('[data-channel=stable]').focus();
   wrap.addEventListener('click',e=>{const b=e.target.closest('[data-channel]');if(!b)return;update({updateChannel:b.dataset.channel});toast(b.dataset.channel==='stable'?'已选择稳定版：只更新大版本':'已选择最新版：每个版本都更新');wrap.remove();reportChromeLayout();});}
+// ---- 最后一个网页版：更新后第一次打开说一次，看满 5 秒才能关。排在选语言、引导后面，别的提示前面
+const GROUP_LINK='https://qm.qq.com/q/Vl2J5xTpSk';
+let farewellTimer=0,farewellTries=0;
+// 还没说过：公告、更新公告、分享卡、更新通道都等它说完
+function farewellDue(){return !PREFS.lastWebSeen&&!CONTENT_VIEW&&typeof RUNTIME!=='undefined';}
+function scheduleFarewell(delay=900){
+  if(!farewellDue())return;
+  clearTimeout(farewellTimer);farewellTimer=setTimeout(()=>{
+    if(PREFS.lastWebSeen||!shadow||$('#farewell',shadow))return;
+    const busy=!PREFS.languageChosen||!onboardingDone()||chromeModalOpen()||document.visibilityState!=='visible'||!CHROME_VIEW&&!/(^|\.)bilibili\.com$/.test(location.hostname);
+    if(busy){if(++farewellTries<1200)scheduleFarewell(1000);return;}
+    showFarewell();
+  },delay);
+}
+function showFarewell(seconds=5){
+  const previous=shadow.activeElement,still=matchMedia('(prefers-reduced-motion: reduce)').matches,layer=document.createElement('div');layer.id='farewell';layer.className='wn-layer';
+  layer.innerHTML=`<section class="wn-card" role="alertdialog" aria-modal="true" aria-labelledby="farewell-title" aria-describedby="farewell-text" tabindex="-1" style="width:min(520px,100%)">
+<header><div><p class="wn-eyebrow">Bili-Space</p><h2 id="farewell-title">这是最后一个网页版</h2></div></header>
+<div id="farewell-text" style="font-size:15px;line-height:1.75;color:var(--muted)"><p style="margin:0 0 10px">接下来 Bili-Space 会转到原生 C++ 版本：不再套网页，打开更快，占的内存更少。</p><p style="margin:0">新版本过几天发布。这个版本还能继续用。想第一时间知道消息，可以加群。</p></div>
+<footer><span class="wn-gap"></span><button type="button" class="wn-ghost" data-farewell="group">加入交流群</button><button type="button" class="wn-primary" data-farewell="ok" disabled style="min-width:116px"><span>知道了</span><span data-left data-i18n-skip></span></button></footer></section>`;
+  shadow.append(layer);reportChromeLayout();const card=$('.wn-card',layer),ok=$('[data-farewell=ok]',layer),left=$('[data-left]',layer);let rest=seconds;
+  const show=()=>{left.textContent=rest>0?`（${rest}）`:'';ok.disabled=rest>0;ok.style.opacity=rest>0?'.45':'';ok.style.cursor=rest>0?'default':'';};
+  // 按看得见的时间算：切到别的窗口去就停下来等
+  show();const tick=setInterval(()=>{if(document.visibilityState!=='visible')return;rest--;show();if(rest<=0){clearInterval(tick);ok.focus({preventScroll:true});}},1000);
+  const close=()=>{if(rest>0)return;update({lastWebSeen:true});layer.remove();reportChromeLayout();previous?.focus?.();scheduleMarketTip();};
+  layer.addEventListener('click',e=>{const act=e.target.closest('[data-farewell]')?.dataset.farewell;if(act==='group')native('open-external',{url:GROUP_LINK});else if(act==='ok')close();});
+  layer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});
+  if(!still){layer.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'});card.animate([{opacity:0,transform:'translateY(14px) scale(.97)'},{opacity:1,transform:'none'}],{duration:440,easing:'cubic-bezier(.32,.72,0,1)'});}
+  card.focus({preventScroll:true});
+}
 // ---- 插件市场指引：首页的设置按钮旁边提示一次，点「带我去看」就打开市场，一处一处圈出来讲。市场里的「怎么用？」可以重看。
 let marketTipTimer=0,marketTipTries=0;
 function scheduleMarketTip(delay=4000){
@@ -6240,7 +6270,7 @@ function foreignCaptchaVisible(){
   return false;
 }
 function chromeModalOpen(){
-  return !!shadow?.querySelector('#settings:not([hidden]),.scrim:not([hidden]),#update-notice,#plugin-dialog,#onboarding,#feedback,#whats-new,#share-card,#news-card,#language-pick,#clickgui,#channel-pick,#task-group-trial,#market-guide');
+  return !!shadow?.querySelector('#settings:not([hidden]),.scrim:not([hidden]),#update-notice,#plugin-dialog,#onboarding,#feedback,#whats-new,#share-card,#news-card,#language-pick,#farewell,#clickgui,#channel-pick,#task-group-trial,#market-guide');
 }
 function reportChromeLayout(){
   if(!CHROME_VIEW||!shadow)return;cancelAnimationFrame(chromeLayoutFrame);chromeLayoutFrame=requestAnimationFrame(()=>{
@@ -6716,7 +6746,7 @@ function boot(){
   {let lone=false;document.addEventListener('keydown',e=>{lone=e.code==='ShiftRight'&&!e.repeat;},true);
    document.addEventListener('keyup',e=>{if(e.code!=='ShiftRight'||!lone||!PREFS.clickGui)return;lone=false;const t=e.composedPath()[0];if(t?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
      if(CHROME_VIEW)openClickGui();else native('open-settings',{tab:''});},true);}
-  native('updates',{action:'status'});startI18n();scheduleLanguagePicker();scheduleOnboarding();scheduleWhatsNew();scheduleMarketTip();startNews();if(CONTENT_VIEW){native('page-zoom');installHomeLayoutRecorder();}
+  native('updates',{action:'status'});startI18n();scheduleLanguagePicker();scheduleOnboarding();scheduleFarewell();scheduleWhatsNew();scheduleMarketTip();startNews();if(CONTENT_VIEW){native('page-zoom');installHomeLayoutRecorder();}
   if(!CONTENT_VIEW||pageKind()!=='video')loadOfficialSearchHistory();
   // A video page carries its own loading cover from here on, so its tab can be shown now (about 0.8 s sooner than
   // waiting for the load event); the cover stays until the video itself is ready.
