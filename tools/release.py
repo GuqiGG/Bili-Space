@@ -23,7 +23,7 @@ def stage(folder, built=root / 'build'):
         shutil.copy2(angle / name, folder / name)
     # 更新程序和旧版的更新程序都靠它确认装上的是哪一版
     (folder / 'assets/app-info.json').write_text(json.dumps(dict(name='Bili-Space', version=version, author='GuqiGG'), indent=2), 'utf-8')
-    shutil.copy2(root / 'assets/branding/bili-space.ico', folder / 'assets/bili-space.ico'); shutil.copy2(root / 'LICENSE', folder / 'LICENSE')
+    shutil.copy2(root / 'assets/branding/bili-space.ico', folder / 'assets/bili-space.ico'); [shutil.copy2(root / name, folder / name) for name in ('LICENSE', 'LICENSE-NO-CLAUDE.md')]
     for source in (*(root / 'assets/ai/licenses').iterdir(), *(root / 'assets/licenses').iterdir()): shutil.copy2(source, folder / 'licenses' / source.name)
 
 

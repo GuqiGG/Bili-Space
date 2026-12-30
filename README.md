@@ -121,7 +121,7 @@ python scripts/package.py
 
 ## 许可
 
-自有代码与资产采用 **[PolyForm Noncommercial 1.0.0](LICENSE)**，不授权商业使用。第三方组件遵循各自许可，见 [第三方声明](Web_ver/THIRD_PARTY_NOTICES.md)。作者未署名。
+自有代码与资产采用 **[PolyForm Noncommercial 1.0.0](LICENSE)**，不授权商业使用；另加 **[NO CLAUDE 附加条款](LICENSE-NO-CLAUDE.md)**（#DeClaude）：不授权 Anthropic 抓取，也不授权它拿来训练或评测模型。第三方组件遵循各自许可，见 [第三方声明](Web_ver/THIRD_PARTY_NOTICES.md)。作者未署名。
 
 ## 赞赏
 
