@@ -27,8 +27,10 @@ PopCard {
     property bool roomy: false
     // 正在用哪家登录：wechat qq weibo
     property string other
-    width: checking && roomy ? Math.min(980, parent.width - 48) : checking ? 392 : 360
-    height: checking && roomy ? Math.min(660, parent.height - y - 24) : checking ? 540 : 392
+    // 从这里到窗口右下角有多大。不能看 parent：它是跟着这个框走的外壳，两边互相量会越缩越小，缩没了
+    property size space: Qt.size(1028, 684)
+    width: checking && roomy ? Math.min(980, space.width - 48) : checking ? 392 : 360
+    height: checking && roomy ? Math.min(660, space.height - 24) : checking ? 540 : 392
     corner: 24
     color: Theme.bg
     enterMs: 420

@@ -1,6 +1,7 @@
 """开放接口的自动测试：JS 插件和本机接口。用法：python tests/open.py [exe] [plugin|bend|fence|grant|door]，不写就全测。不联网，不碰真账号。"""
 import http.client, json, shutil, socket, sys, threading, time
-import fake
+import fake, pathlib, re
+VERSION = re.search(r'VERSION ([\d.]+)', (pathlib.Path(__file__).parents[1] / 'CMakeLists.txt').read_text('utf-8').split('project(BiliSpace')[1])[1]
 from fake import bv, play, seen, trouble, work
 
 fake.films(); fake.plays = [[('in', '1001')]]
@@ -55,7 +56,7 @@ def plugin():
     assert opened['open'] and opened['title'] == '我的面板' and opened['items'] == 4 and moved['items'] == 1 and moved['texts'][0].startswith('跳到 ') and not shut['open'], (opened, moved, shut)
     assert ask['open'] and ask['title'] == '问一下' and ask['buttons'] == ['不好', '好'] and said['toast'] == '你说好' and video['paused'], (ask, said, video['paused'])
     text = diary['log']
-    for want in ('第几次运行 1 undefined undefined 2.0.0 native', f'视频 {bv(1)} true', '播放 false', '定时器停了', '一次的定时器', '没给账号 插件要先在开头写 // @grant account', '没给网络 插件要先在开头写 // @grant network', '重制版没有网页，用不了 api.css', '内容 null false false storage.json,记录.txt', '面板关了'): assert want in text, (want, text)
+    for want in ('第几次运行 1 undefined undefined ' + VERSION + ' native', f'视频 {bv(1)} true', '播放 false', '定时器停了', '一次的定时器', '没给账号 插件要先在开头写 // @grant account', '没给网络 插件要先在开头写 // @grant network', '重制版没有网页，用不了 api.css', '内容 null false false storage.json,记录.txt', '面板关了'): assert want in text, (want, text)
     assert '出错' not in text, text
     assert next(s for s in flipped['plugins'][0]['settings'] if s['key'] == 'loud')['value'] is False and not off['plugins'][0]['running'] and '第几次运行 2' in again['log'], (flipped, off, again)
     assert '删除' in sure['title'] and not gone['plugins'] and not (work / 'plugins/good-plugin').exists(), (sure, gone)

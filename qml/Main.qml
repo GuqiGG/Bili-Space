@@ -274,6 +274,7 @@ FrameWindow {
     }
     function homeScroll(y) { home.scrollBy(y); return true }
     function barState() { return home.channels.state() }
+    function whoState() { return { who: String(Account.signedIn ? Account.me.mid : ""), name: String(Account.me.name ?? ""), saved: Account.saved, theme: Prefs.theme } }
     function extraState() {
         const s = video.stage, c = s.captions, t = s.thrill
         return { extra: true, mini: video.miniBox, paused: video.view.paused, typing: !video.stage.activeFocus, tracks: c.tracks.map(t => t.name), lan: c.lan, line: c.at >= 0 ? c.lines[c.at].text : "", points: t.points, warning: t.next, barUp: s.barUp, shown: s.shown, hint: s.said, balance: s.view.facts.balance ?? 0, position: s.view.position,
@@ -416,7 +417,7 @@ FrameWindow {
         travel({ route: "video", card: video.current() })
         video.view.paused = paused
     }
-    function searchState() { const f = finder; return { term: f.what.term, tab: f.tab, page: f.turn, pages: f.pages, order: f.what.order || "", days: f.what.days || 0, duration: f.what.duration || 0, zone: f.what.zone || 0, kind: f.what.kind || "", loading: f.loading, gate: f.gate, problem: f.problem, empty: f.empty, rows: f.shown.length, first: f.cards[0]?.title ?? f.cards[0]?.name ?? "", user: f.got.user?.name ?? "", media: (f.got.media ?? []).length, events: (f.got.cards ?? []).length, people: (f.got.people ?? []).length, counts: f.counts, follows: f.follows, laters: f.laters, y: f.offset, box: header.search.text, history: Search.history, hints: Search.hints, note: Search.hintNote, at: searchPanel.at, panel: searchPanel.open, route: window.route } }
+    function searchState() { const f = finder ?? { what: {}, shown: [], cards: [], got: {} }; return { term: f.what.term, tab: f.tab, page: f.turn, pages: f.pages, order: f.what.order || "", days: f.what.days || 0, duration: f.what.duration || 0, zone: f.what.zone || 0, kind: f.what.kind || "", loading: f.loading, gate: f.gate, problem: f.problem, empty: f.empty, rows: f.shown.length, first: f.cards[0]?.title ?? f.cards[0]?.name ?? "", user: f.got.user?.name ?? "", media: (f.got.media ?? []).length, events: (f.got.cards ?? []).length, people: (f.got.people ?? []).length, counts: f.counts, follows: f.follows, laters: f.laters, y: f.offset, box: header.search.text, history: Search.history, hints: Search.hints, note: Search.hintNote, at: searchPanel.at, panel: searchPanel.open, route: window.route } }
     function spaceState() { const d = den, p = d.part; return { mid: d.mid, tab: d.tab, shown: d.shown, what: d.what, mine: d.mine, name: d.info?.name ?? "", problem: d.problem, tabs: d.tabs.map(t => t[1] + ":" + t[4]), bond: d.bond, blocked: d.blocked, fame: d.fame, y: d.offset, tall: p?.height ?? 0, films: (p?.films ?? []).length, first: p?.films?.[0]?.title ?? "", lists: (p?.lists ?? p?.all ?? []).length, folders: (p?.folders ?? []).length, shows: (p?.shows ?? []).length, list: (p?.flow?.count ?? p?.list?.length ?? p?.cards?.length ?? 0), gate: p?.gate ?? false, wrong: p?.wrong ?? "", total: p?.total ?? 0, folder: p?.folder ?? "", bonds: d.bonds, laters: d.laters, privacy: d.setup.privacy ?? null, route: window.route, queue: video.queue?.items.length ?? 0, video: video.bvid } }
     function flowState(list) { const f = list.flow, one = i => { const m = f.item(i); return m ? { id: m.raw.id_str, name: m.who.name, x: Math.round(m.parent.parent.x), y: Math.round(m.parent.parent.y), tall: Math.round(m.parent.parent.height), need: Math.round(m.natural), liked: m.liked, likes: m.likes, shares: m.shares, followed: m.followed, panel: m.panel } : null }; return { count: f.all.length, shown: list.count, columns: f.columns, live: Array.from({ length: list.count }, (v, i) => f.item(i) ? 1 : 0).reduce((s, v) => s + v, 0), ids: f.all.map(i => i.id_str), rows: [0, 1, 2, 3, 4, 5].map(one), done: list.done, wrong: list.wrong, gate: list.gate } }
     function historyState() { const t = trace; return { past: true, what: t.what, route: window.route, y: t.offset, groups: t.groups.map(g => g.length), first: t.all[0] ?? null, columns: t.columns, listed: t.listed, recording: t.recording, managing: t.managing, picked: t.picked, guest: t.guest, wrong: t.wrong, done: t.done, sifting: t.sifting, video: video.bvid, cid: video.cid } }
@@ -1020,8 +1021,7 @@ FrameWindow {
             id: loginBox
             active: false
             x: Math.max(16, parent.width - width - 24); y: header.height + 10
-            sourceComponent: LoginPanel {
-            }
+            sourceComponent: LoginPanel { space: Qt.size(loginBox.parent.width, loginBox.parent.height - loginBox.y) }
         }
         Connections {
             target: Account

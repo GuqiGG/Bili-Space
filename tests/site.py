@@ -11,7 +11,7 @@ click = lambda to, wait=300: {'click': to, 'wait': wait}
 call = lambda name, arg=None, wait=300: {'call': name, 'wait': wait, **({} if arg is None else {'arg': arg})}
 run = lambda js, wait=1200: call('siteRun', js, wait)
 file = lambda name: str(work / f'{name}.png').replace('\\', '/')
-OPEN = 3500
+OPEN = 7000
 
 
 def page():

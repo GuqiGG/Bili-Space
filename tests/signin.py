@@ -13,7 +13,7 @@ shot = lambda name: {'shot': f'{name}.png'}
 web = lambda name: {'call': 'loginPhoto', 'arg': str(work / f'{name}.png').replace('\\', '/'), 'wait': 900}
 key = lambda k, wait=300: {'key': k, 'wait': wait}
 ESC, TAB, ENTER = 0x01000000, 0x01000001, 0x01000004
-OPEN = 3500  # 等验证框开出来
+OPEN = 7000  # 等验证框开出来。平时一两秒，电脑忙的时候慢
 SECRET = '对的密码 +&=%'
 fake.plays = [[86101]] * 20
 

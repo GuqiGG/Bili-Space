@@ -148,7 +148,7 @@ int main(int argc, char *argv[]) {
     VideoView::thrifty = prefs.value("memorySaver").toBool();
     // 测试用本机的假 B站，不碰真账号
     if (const QUrl mirror(qEnvironmentVariable("BILI_MIRROR")); testing && mirror.host() == "127.0.0.1") Api::mirror = mirror;
-    Account account(QFileInfo(file).absolutePath() + "/accounts.json");
+    Account account(QFileInfo(file).absolutePath() + "/accounts.json", testing ? QFileInfo(script).absolutePath() + "/web-accounts.json" : local + "/BetterBiliSpace/accounts50.json");
     Nodes nodes(&prefs, QFileInfo(file).absolutePath());
     Open open;
     Plugins plugins(&open, QFileInfo(file).absolutePath());

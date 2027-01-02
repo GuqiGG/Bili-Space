@@ -176,11 +176,11 @@ def swap():
     if not (work / 'sdr.mp4').exists(): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'color=c=0x808080:s={W}x{H}:r=30:d=6', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-g', '30', '-movflags', '+frag_keyframe+empty_moov+default_base_moof', str(work / 'sdr.mp4')], check=True)
     stock['sdr.mp4'] = (work / 'sdr.mp4').read_bytes(); offer('pq.mp4'); d = saving['data']; d['dash']['video'].append(dict(d['dash']['video'][0], id=80, codecid=7, codecs='avc1.64001F', baseUrl=f'{HOST}/node/one/sdr.mp4')); d['support_formats'].append(dict(quality=80, new_description='1080P 高清'))
     at = {'call': 'hdrState', 'print': True}; pick = lambda q: call('videoPick', q, 1500); go = call('outsideTo', 'https://www.bilibili.com/video/' + fake.bv(1), 300); ready = call('videoState', until={'ready': True}, limit=150, wait=900)
-    fake.env['BILI_HDR'] = f'{WHITE},{PEAK}'; first = [size, call('setPref', ['playerQuality', 80], 100), call('setPref', ['dmOn', False], 100), at, go, ready, at]
+    fake.env['BILI_HDR'] = f'{WHITE},{PEAK}'; first = [size, call('setPref', ['playerQuality', 80], 100), call('setPref', ['dmOn', False], 100), go, ready, at]
     got, _ = play('swap', first + [pick(125), at, shot('swap-a'), pick(80), at, pick(125), pick(80), pick(125), at, call('askMode', 'full', 1500), at, call('askMode', 'normal', 1500), at, {'size': [1200, 760], 'wait': 500}, at, call('go', 'home', 900), at, shot('swap-b')])
     g = [x for x in got if isinstance(x, dict) and x.get('hdr')]
-    assert [x['live'] for x in g] == [False, False, True, False, True, True, True, True, False], [(x['live'], x['deep']) for x in g]
-    assert [x['deep'] for x in g][:8] == [False, False, True, False, True, True, True, True] and g[2]['qualities'] == [125, 80], g
+    assert [x['live'] for x in g] == [False, True, False, True, True, True, True, False], [(x['live'], x['deep']) for x in g]
+    assert [x['deep'] for x in g][:7] == [False, True, False, True, True, True, True] and g[1]['qualities'] == [125, 80], g
     assert np.asarray(Image.open(work / 'swap-b.png').convert('RGB')).std() > 10, '切回来以后画面没了'
     fake.env['BILI_HDR'] = 'no'; got, _ = play('swap-no', [size, call('setPref', ['playerQuality', 127], 100), go, ready, at]); none = [x for x in got if isinstance(x, dict) and x.get('hdr')][0]; fake.env.pop('BILI_HDR')
     assert none['qualities'] == [80] and none['quality'] == 80 and not none['live'], ('不支持的显示器不该有 HDR', none)

@@ -15,12 +15,22 @@ angle = pathlib.Path(os.environ.get('BILI_ANGLE') or r'D:\Dev\angle\electron-43.
 angle_files = {'libEGL.dll': '293808c97f2b5482f876a55dc533c7f2fb5ff0a6462c59e50b880d0df3556d8c', 'libGLESv2.dll': 'be35bfef1e527ec3fda08f5c1fd8d88cdacfc5074c044742e7d70b5134581af8'}
 
 
+# 微软的 C++ 运行库。不是每台电脑都有，网页版用不着它，所以从网页版更新过来的人很可能没有：没有就打不开，要自己带着
+def runtime():
+    vs = subprocess.run([os.path.expandvars(r'%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe'), '-latest', '-products', '*', '-property', 'installationPath'], capture_output=True, text=True).stdout.strip()
+    found = sorted(p for p in pathlib.Path(vs, 'VC/Redist/MSVC').glob('*/x64/Microsoft.VC*.CRT') if 'debug' not in str(p).lower())
+    assert found, '没找到 Visual Studio 的 VC/Redist'
+    return sorted(found[-1].glob('*.dll'))
+
+
 def stage(folder, built=root / 'build'):
     folder = pathlib.Path(folder); (folder / 'assets').mkdir(parents=True, exist_ok=True); (folder / 'licenses').mkdir(exist_ok=True)
     for name in ('Bili-Space.exe', 'Bili-Space-Update.exe'): shutil.copy2(built / name, folder / name)
     for name, sha in angle_files.items():
         assert hashlib.sha256((angle / name).read_bytes()).hexdigest() == sha, f'{name} 不是原来那个'
         shutil.copy2(angle / name, folder / name)
+    for dll in runtime(): shutil.copy2(dll, folder / dll.name)
+    (folder / 'vc_redist.x64.exe').unlink(missing_ok=True)
     # 更新程序和旧版的更新程序都靠它确认装上的是哪一版
     (folder / 'assets/app-info.json').write_text(json.dumps(dict(name='Bili-Space', version=version, author='GuqiGG'), indent=2), 'utf-8')
     shutil.copy2(root / 'assets/branding/bili-space.ico', folder / 'assets/bili-space.ico'); [shutil.copy2(root / name, folder / name) for name in ('LICENSE', 'LICENSE-NO-CLAUDE.md')]

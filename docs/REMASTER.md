@@ -82,7 +82,6 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Asan     # 查内存�
 - WebView2 是在窗口还藏着时建的，会以为自己没露面，一个点都不画。露面时 `put_IsVisible` 要关一下再开。测试窗口压在最底下时它也不画，测试里用 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 关掉这个判断。
 - WebView2 的开发包和旧版共用 `Web_ver/.tools/webview2`（`Web_ver/scripts/bootstrap.py` 会下），链接的是静态库，不用多带 DLL。许可在 `assets/licenses`。
 - 图片一律用 `Picture`，按显示大小要小图，不带 Cookie，只收 B站图床的地址。
-- 不读旧版的登录，第一次要重新扫码。
 
 ## 更新
 
@@ -93,6 +92,9 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Asan     # 查内存�
 - 单文件版：先 `build.ps1 -Target onefile`，再 `python tools/release.py onefile`。（旧版还缩在托盘里时，外壳会先请它退出，再换成新的）外壳（`tools/onefile`）后面接着压缩好的整个文件夹，第一次打开解到 `%LOCALAPPDATA%\Bili-Space\app`，以后直接开。里面那份自己更新过、比外壳新，就不会被退回去；旧的还开着换不了，就先开旧的。测试是 `python tests/onefile.py 单文件.exe`。
 - 打包给人试用：编好正式版和外壳以后 `python tools/pack.py 输出文件夹`，出文件夹、压缩包和单文件，都在空 PATH 下试开过。
 - 做安装包：`python tools/release.py stage` 整理 `dist`，`python tools/release.py setup` 出安装包和清单要填的几项。AppId 和旧版一样，装上去直接替换旧版，也能接住旧版的自动更新。
+- 正式发布：`python tools/publish.py 准备`、`草稿`、`公开`、`清单`，一步一步来。最后一步把更新清单写到 `master`，老客户端从那儿读。
+- 从网页版自动更新过来要注意：网页版的更新程序用「隐藏窗口」方式打开新版，所以 `FrameWindow::appear` 会自己再显示一次；微软的 C++ 运行库要放进包里，别人电脑上不一定有；安装脚本只看要装的文件夹里的程序开没开着。账号从 `%LOCALAPPDATA%\BetterBiliSpace\accounts50.json` 接过来（`Account::inherit`）。
+- 放在 `Loader` 里、外壳没写大小的部件，根上不能用 `parent.width`：外壳跟着它走，会互相缩到没有。
 
 ## 下载和多线路
 

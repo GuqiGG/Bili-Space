@@ -7,7 +7,7 @@ from fake import asked, bv, play, posts, work
 if not part:
     start = lambda k: subprocess.Popen([sys.executable, '-X', 'utf8', __file__, str(fake.exe), k], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     bad = 0
-    for group in (('player', 'mail', 'feed', 'live', 'boot'), ('still',)):
+    for group in (('player', 'mail', 'feed', 'live', 'boot', 'move', 'after'), ('still',)):
         for r in [start(k) for k in group]: print(r.communicate()[0].decode('utf-8', 'replace').strip()); bad |= r.returncode
     sys.exit(bad)
 fake.plays[:] = [[('in', '1001')]] * 9
@@ -81,6 +81,43 @@ if part == 'boot':
             try: winreg.DeleteKey(winreg.HKEY_CURRENT_USER, k)
             except OSError: pass
     print('开机自动启动通过：打开写上、关掉拿走')
+
+# ---- 从网页版更新过来：设置和账号都接过来，不用重新登录；退出过的不自动登；自己已经有账号文件的不再读
+if part == 'move':
+    import base64, ctypes
+    from ctypes import wintypes as w
+    class Blob(ctypes.Structure): _fields_ = [('size', w.DWORD), ('data', ctypes.POINTER(ctypes.c_char))]
+    def seal(text):
+        raw = text.encode(); a, b = Blob(len(raw), ctypes.cast(ctypes.create_string_buffer(raw, len(raw)), ctypes.POINTER(ctypes.c_char))), Blob()
+        assert ctypes.windll.crypt32.CryptProtectData(ctypes.byref(a), 'Bili-Space account', None, None, None, 1, ctypes.byref(b)); return base64.b64encode(ctypes.string_at(b.data, b.size)).decode()
+    jar = lambda mid, good=True: seal(json.dumps([dict(name=n, value=v, domain='127.0.0.1', path='/', secure=False, httpOnly=n == 'SESSDATA', session=False, expires=4e9, sameSite=0) for n, v in (('DedeUserID', mid), ('bili_jct', 'abc'), ('buvid3', 'b3'), *([('SESSDATA', fake.people[mid]['secret'])] if good else []))]))
+    def leave(active):
+        for f in ('accounts.json', 'prefs.json'): (work / f).unlink(missing_ok=True)
+        (work / 'web-accounts.json').write_text(json.dumps(dict(schema=2, active=active, pendingAddition='', accounts=[dict(mid='1001', protected=jar('1001'), uname='测试甲', face=''), dict(mid='1002', protected=jar('1002'), uname='测试乙', face=''), dict(mid='1003', protected=jar('1003', False), uname='坏的', face='')])), 'utf-8')
+        (work / 'web.json').write_text(json.dumps(dict(config=dict(theme='light', closeAction='exit'))), 'utf-8')
+    look = call('whoState', print=True)
+    leave('1001'); got, _ = play('move', [{'size': [1178, 806], 'wait': 2500}, look]); a = only(got, 'who')[0]
+    assert a['who'] == '1001' and a['name'] and [s['mid'] for s in a['saved']] == ['1001', '1002'] and a['theme'] == 'light', a
+    text = (work / 'accounts.json').read_text('utf-8'); assert fake.people['1001']['secret'] not in text and json.loads(text)['schema'] == 1, '账号要加密存'
+    got, _ = play('move2', [{'size': [1178, 806], 'wait': 2500}, look]); assert only(got, 'who')[0]['who'] == '1001', '第二次打开还要在'
+    leave(''); got, _ = play('move3', [{'size': [1178, 806], 'wait': 2000}, look]); c = only(got, 'who')[0]; assert not c['who'] and len(c['saved']) == 2, c
+    print('从网页版接过来通过：两个账号、设置；退出过的不自动登')
+
+# ---- 网页版的更新程序装好以后，是用「隐藏窗口」的方式打开新版的：主窗口照样要露面、有画面
+if part == 'after':
+    import ctypes, time
+    from ctypes import wintypes as w
+    u = ctypes.windll.user32; (work / 'after.json').write_text(json.dumps([{'size': [1000, 700], 'wait': 4500}, {'shot': 'after.png'}, {'wait': 2500}]), 'utf-8')
+    how = subprocess.STARTUPINFO(); how.dwFlags, how.wShowWindow = 1, 0; seen = []
+    run = subprocess.Popen([str(fake.exe), '--probe', str(work / 'after.json')], env={**fake.env, 'BILI_LOUD': '1'}, startupinfo=how, creationflags=0x08000000, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(4)
+    @ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+    def each(h, _):
+        pid = w.DWORD(); u.GetWindowThreadProcessId(w.HWND(h), ctypes.byref(pid)); t = ctypes.create_unicode_buffer(60); u.GetWindowTextW(w.HWND(h), t, 60)
+        if pid.value == run.pid and t.value.startswith('Bili-Space'): seen.append(bool(u.IsWindowVisible(w.HWND(h))))
+        return True
+    u.EnumWindows(each, 0); assert run.wait(30) == 0 and seen == [True], ('更新完打开看不见窗口', seen)
+    assert (work / 'after.png').stat().st_size > 9000, '窗口是空的'
+    print('更新完自动打开通过：窗口看得见')
 
 # ---- 补帧：背景不动、只有一小块在动，那一小块也要当成新画面；真的重复帧还是要认出来
 if part == 'still':

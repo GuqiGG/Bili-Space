@@ -33,7 +33,8 @@ class Account : public QObject {
     Q_PROPERTY(QString trouble READ trouble NOTIFY stageChanged)
     Q_PROPERTY(bool adding READ adding NOTIFY stageChanged)
 public:
-    explicit Account(const QString &file, QObject *parent = nullptr);
+    // old 是网页版的账号文件
+    explicit Account(const QString &file, const QString &old = {}, QObject *parent = nullptr);
     ~Account() override;
 
     bool signedIn() const { return !m_me.isEmpty(); }
@@ -100,6 +101,8 @@ private:
     struct Entry { QString mid, name, face; QByteArray sealed; bool expired = false; };
     Entry *find(const QString &mid);
     void load();
+    // 从网页版更新过来的：把它存的账号接过来，不用重新登录。只在自己还没有账号文件时做一次，原来那份不动
+    void inherit(const QString &file);
     void save();
     void remember(const QList<QNetworkCookie> &cookies, const QJsonObject &nav);
     // 按值传：传进来的常常就是 m_active 自己，中途会被清空

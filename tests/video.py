@@ -152,16 +152,17 @@ if part == 'social':
 
 # ---- 防挡弹幕、历史弹幕、小窗里的弹幕
 if part == 'shade':
+    import datetime; OLD = 1 if datetime.date.today().day == 2 else 2  # 挑一个不是今天的
     fake.shaded = True
     got, _ = play('shade', [size, {'click': 'account', 'wait': 3600}, {'call': 'setPref', 'arg': ['dmOpacity', 100], 'wait': 50}, {'call': 'setPref', 'arg': ['dmHidden', ['fixed', 'color']], 'wait': 50}, watch(2, 2600), {'call': 'videoSeek', 'arg': 12, 'wait': 1500}, key(SPACE, 500), look, {'shot': 'm-on.png'}, {'call': 'setPref', 'arg': ['dmShade', False], 'wait': 400}, look, {'shot': 'm-off.png'}, {'call': 'setPref', 'arg': ['dmShade', True], 'wait': 200}, key(SPACE, 300),
-        {'call': 'videoSeek', 'arg': 15, 'wait': 1500}, look, {'move': [600, 470], 'wait': 250}, {'move': [600, 480], 'wait': 250}, {'click': 'pipToggle', 'wait': 1800}, {'in': 'pip', 'shot': 'm-pip.png'}, look, {'click': 'pipHome', 'wait': 1200}, look, {'click': 'dmListHead', 'wait': 600}, {'click': 'dmHistory', 'wait': 700}, {'shot': 'm-days.png'}, {'click': 'day-2', 'wait': 900}, look, {'click': 'dmHistory', 'wait': 500}, {'click': 'monthBack', 'wait': 600}, {'click': 'monthNext', 'wait': 500}, {'shot': 'm-days2.png'}, {'click': 'dmHistory', 'wait': 300}, {'click': 'dmListHead', 'wait': 400},
+        {'call': 'videoSeek', 'arg': 15, 'wait': 1500}, look, {'move': [600, 470], 'wait': 250}, {'move': [600, 480], 'wait': 250}, {'click': 'pipToggle', 'wait': 1800}, {'in': 'pip', 'shot': 'm-pip.png'}, look, {'click': 'pipHome', 'wait': 1200}, look, {'click': 'dmListHead', 'wait': 600}, {'click': 'dmHistory', 'wait': 700}, {'shot': 'm-days.png'}, {'click': f'day-{OLD}', 'wait': 900}, look, {'click': 'dmHistory', 'wait': 500}, {'click': 'monthBack', 'wait': 600}, {'click': 'monthNext', 'wait': 500}, {'shot': 'm-days2.png'}, {'click': 'dmHistory', 'wait': 300}, {'click': 'dmListHead', 'wait': 400},
         {'move': [600, 470], 'wait': 250}, {'move': [600, 480], 'wait': 250}, {'call': 'setPref', 'arg': ['pipDanmaku', False], 'wait': 100}, {'move': [600, 480], 'wait': 250}, {'click': 'pipToggle', 'wait': 900}, look])
     on, off, later, small, home, past, bare = got
     white = lambda name, a, b: sum(1 for p in Image.open(work / name).convert('RGB').crop((a, 235, b, 420)).getdata() if min(p) > 225)
     assert on['shaded'] and not off['shaded'] and later['shaded'], (on['shaded'], off['shaded'], later['shaded'])
     # 画面占 29+61 到 1012-61，左半边是人：开着时左半边没有弹幕，右半边还在
     assert white('m-on.png', 95, 505) < 30 < white('m-on.png', 540, 950) and white('m-off.png', 95, 505) > 100, [white('m-on.png', 95, 505), white('m-on.png', 540, 950), white('m-off.png', 95, 505)]
-    assert past['day'].endswith('-02') and past['danmaku'] == 12, (past['day'], past['danmaku'])
+    assert past['day'].endswith(f'-0{OLD}') and past['danmaku'] == 12, (past['day'], past['danmaku'])
     pip = Image.open(work / 'm-pip.png').convert('RGB'); half = pip.width // 2; ink = lambda box: sum(1 for p in pip.crop(box).getdata() if min(p) > 225)
     assert small['floating'] and small['shaded'] and small['showing'] > 3 and home['showing'] > 3 and bare['floating'] and bare['showing'] == 0, (small['showing'], home['showing'], bare['showing'])
     assert ink((half + 20, 0, pip.width, 150)) > 100 > ink((0, 0, half - 20, 150)), ('小窗里也要有弹幕，也要防挡', ink((half + 20, 0, pip.width, 150)), ink((0, 0, half - 20, 150)))

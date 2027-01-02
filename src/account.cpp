@@ -74,7 +74,7 @@ static QString valueOf(const QList<QNetworkCookie> &cookies, const char *name) {
 }
 static QString idOf(const QJsonValue &value) { return value.isString() ? value.toString() : QString::number(value.toInteger()); }
 
-Account::Account(const QString &file, QObject *parent) : QObject(parent), m_file(file) {
+Account::Account(const QString &file, const QString &old, QObject *parent) : QObject(parent), m_file(file) {
     m_poll.setSingleShot(true);
     connect(&m_poll, &QTimer::timeout, this, &Account::poll);
     // 每分钟看一次未读，窗口在后台时不看；资料十分钟对一次
@@ -85,7 +85,7 @@ Account::Account(const QString &file, QObject *parent) : QObject(parent), m_file
         if (now() - m_navAt > 600) refresh();
     });
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) { if (state == Qt::ApplicationActive) refreshUnread(60); });
-    load();
+    if (QFile::exists(m_file)) load(); else if (!old.isEmpty()) inherit(old);
     m_api.setCookies(m_visitor);
     if (!m_active.isEmpty() && enter(m_active)) refresh();
 }
@@ -106,6 +106,41 @@ void Account::load() {
         if (looksLikeMid(entry.mid) && !entry.sealed.isEmpty() && !find(entry.mid) && m_entries.size() < mostAccounts) m_entries << entry;
     }
     if (const auto *entry = find(root["active"].toString()); entry && !entry->expired) m_active = entry->mid;
+}
+
+void Account::inherit(const QString &file) {
+    QFile source(file);
+    if (!source.open(QIODevice::ReadOnly) || source.size() > 4 * 1024 * 1024) return;
+    const auto root = QJsonDocument::fromJson(source.readAll()).object();
+    if (root["schema"].toInt() != 2) return;
+    for (const auto &value : root["accounts"].toArray()) {
+        const auto item = value.toObject();
+        const auto mid = item["mid"].toString();
+        if (!looksLikeMid(mid) || find(mid) || m_entries.size() >= mostAccounts) continue;
+        // 两边用的是同一种加密，都只有这个 Windows 用户打得开
+        QList<QNetworkCookie> cookies;
+        for (const auto &one : QJsonDocument::fromJson(vault::unseal(item["protected"].toString().toLatin1())).array()) {
+            const auto from = one.toObject();
+            const auto domain = from["domain"].toString();
+            if (from["name"].toString().isEmpty() || !ours(domain.startsWith('.') ? domain.mid(1) : domain)) continue;
+            QNetworkCookie cookie(from["name"].toString().toUtf8(), from["value"].toString().toUtf8());
+            cookie.setDomain(domain);
+            cookie.setPath(from["path"].toString("/"));
+            cookie.setSecure(from["secure"].toBool());
+            cookie.setHttpOnly(from["httpOnly"].toBool());
+            if (!from["session"].toBool(true) && from["expires"].toDouble() > 0) cookie.setExpirationDate(QDateTime::fromSecsSinceEpoch(qint64(from["expires"].toDouble())));
+            cookies << cookie;
+        }
+        if (valueOf(cookies, "SESSDATA").isEmpty() || valueOf(cookies, "DedeUserID") != mid) continue;
+        QJsonArray jar;
+        for (const auto &cookie : std::as_const(cookies)) jar << QString::fromLatin1(cookie.toRawForm());
+        const auto sealed = vault::seal(QJsonDocument(QJsonObject{{"cookies", jar}}).toJson(QJsonDocument::Compact));
+        if (!sealed.isEmpty()) m_entries << Entry{mid, item["uname"].toString(), Api::picture(item["face"].toString()), sealed, false};
+    }
+    if (m_entries.isEmpty()) return;
+    // 在网页版里退出登录的，这边也不自动登
+    if (const auto *entry = find(root["active"].toString())) m_active = entry->mid;
+    save();
 }
 
 void Account::save() {

@@ -270,6 +270,9 @@ void FrameWindow::appear() {
     if (m_big && quiet) show();
     if (!quiet) { cloak(true); m_waiting = 2; m_patience.start(); }
     if (m_big) showMaximized(); else show();
+    // 网页版的更新程序装好新版以后，用「隐藏窗口」的方式把它打开。Windows 会把这个「隐藏」用在第一次显示上，
+    // 软件开着却看不见。没露面就再显示一次
+    if (const auto hwnd = reinterpret_cast<HWND>(winId()); !IsWindowVisible(hwnd)) ShowWindow(hwnd, m_big ? SW_SHOWMAXIMIZED : SW_SHOW);
 }
 
 void FrameWindow::remember() {
