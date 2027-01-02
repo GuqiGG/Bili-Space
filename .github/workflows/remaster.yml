@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
-        with: {path: ~/qt, key: qt-6.12.1-linux-1}
+        with: {path: ~/qt, key: qt-6.12.1-linux-2}
       - uses: actions/cache@v4
         with: {path: ~/.cache/ccache, key: 'cc-linux-${{ github.sha }}', restore-keys: cc-linux-}
       - name: 装编译要用的

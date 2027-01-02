@@ -28,6 +28,8 @@ for file in files: subprocess.run([*unpack, str(file)], cwd=out, check=True)
 inner = out / '6.12.1' / name
 if inner.exists():
     shutil.copytree(inner, out, dirs_exist_ok=True, symlinks=True); shutil.rmtree(out / '6.12.1')
+# Linux 的 ICU 那几个库直接放在最外面
+for lib in list(out.glob('libicu*')): lib.replace(out / 'lib' / lib.name)
 if (out / 'opengl32sw.dll').exists(): (out / 'opengl32sw.dll').replace(out / 'bin/opengl32sw.dll')
 if not (out / 'bin/qt.conf').exists(): (out / 'bin/qt.conf').write_text('[Paths]\nPrefix=..\n')
 shutil.rmtree(keep); print(out)
