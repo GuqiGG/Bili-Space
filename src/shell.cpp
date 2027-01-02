@@ -7,6 +7,11 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -105,8 +110,32 @@ bool Shell::wakeOther() {
     return true;
 }
 #else
-struct Shell::Native { explicit Native(Shell *) {} bool ready = false, armed = false; };
-bool Shell::wakeOther() { return false; }
+#include <QLocalServer>
+#include <QLocalSocket>
+struct Shell::Native {
+    explicit Native(Shell *owner) : shell(owner) {}
+    Shell *shell;
+    bool ready = false, armed = false;
+    QLocalServer door;
+    void install() {
+#ifdef Q_OS_MACOS
+        // 点程序坞里的图标就回来
+        ready = true;
+        QObject::connect(qGuiApp, &QGuiApplication::applicationStateChanged, shell, [this](Qt::ApplicationState state) { if (state == Qt::ApplicationActive && shell->tucked()) shell->bring(); });
+#endif
+        // 再开一个时，新的那个敲一下门就走
+        QLocalServer::removeServer(name());
+        door.setSocketOptions(QLocalServer::UserAccessOption);
+        QObject::connect(&door, &QLocalServer::newConnection, shell, [this] { while (auto *guest = door.nextPendingConnection()) guest->deleteLater(); shell->bring(); });
+        door.listen(name());
+    }
+    static QString name() { return QStringLiteral("BiliSpaceNative"); }
+};
+bool Shell::wakeOther() {
+    QLocalSocket knock;
+    knock.connectToServer(Native::name());
+    return knock.waitForConnected(300);
+}
 #endif
 
 Shell::Shell(App *app, Prefs *prefs, bool testing, QObject *parent) : QObject(parent), m_app(app), m_prefs(prefs), m_native(new Native(this)), m_testing(testing) {
@@ -156,6 +185,12 @@ void Shell::start(QQuickWindow *window) {
     if (const auto quit = CreateEventW(nullptr, FALSE, FALSE, (L"BiliSpaceNative.Quit." + std::to_wstring(GetCurrentProcessId())).c_str()))
         connect(new QWinEventNotifier(quit, this), &QWinEventNotifier::activated, qApp, [] { QCoreApplication::quit(); });
 #endif
+#ifndef Q_OS_WIN
+    if (m_testing) { m_native->ready = true; return; }
+    m_native->install();
+    if (m_prefs->value("autoStart").toBool()) boot();
+    if (m_tucked && !m_native->ready) QTimer::singleShot(0, this, &Shell::bring);
+#endif
     arm();
 }
 
@@ -169,6 +204,27 @@ void Shell::boot() {
     }
     const auto line = ('"' + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --tray").toStdWString();
     if (RegSetKeyValueW(HKEY_CURRENT_USER, place, name, REG_SZ, line.c_str(), DWORD((line.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS) return;
+    m_prefs->set("autoStart", false);
+    emit say(QStringLiteral("系统不让写启动项，开机自动启动没打开"));
+#else
+#ifdef Q_OS_MACOS
+    const auto place = QDir::homePath() + "/Library/LaunchAgents/top.gvqi.bilispace.plist";
+    const auto text = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>Label</key><string>top.gvqi.bilispace</string>"
+        "<key>ProgramArguments</key><array><string>%1</string><string>--tray</string></array><key>RunAtLoad</key><true/></dict></plist>\n").arg(QCoreApplication::applicationFilePath().toHtmlEscaped());
+#else
+    const auto place = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/bili-space.desktop";
+    // 从 AppImage 里跑的，要写外面那个文件
+    const auto self = qEnvironmentVariable("APPIMAGE", QCoreApplication::applicationFilePath());
+    const auto text = QStringLiteral("[Desktop Entry]\nType=Application\nName=Bili-Space\nExec=\"%1\"\nX-GNOME-Autostart-enabled=true\n").arg(self);
+#endif
+    const auto real = m_testing ? QDir::tempPath() + "/bili-space-test-autostart" : place;
+    if (!m_prefs->value("autoStart").toBool()) {
+        QFile::remove(real);
+        return;
+    }
+    QDir().mkpath(QFileInfo(real).absolutePath());
+    QSaveFile file(real);
+    if (file.open(QIODevice::WriteOnly) && file.write(text.toUtf8()) > 0 && file.commit()) return;
     m_prefs->set("autoStart", false);
     emit say(QStringLiteral("系统不让写启动项，开机自动启动没打开"));
 #endif

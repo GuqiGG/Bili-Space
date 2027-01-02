@@ -1,7 +1,9 @@
 #pragma once
 #include <QSize>
+#include <QtGlobal>
 #include <memory>
 
+#ifdef Q_OS_WIN
 struct ID3D11Device;
 struct ID3D11Texture2D;
 
@@ -47,3 +49,34 @@ private:
     QSize m_size;
     bool m_deep = false;
 };
+#else
+class QOpenGLFramebufferObject;
+class QQuickWindow;
+
+// Mac 和 Linux 上界面自己就是用 OpenGL 画的，libmpv 直接画进界面那一套环境里的一张贴图，不用搬。
+// 所有函数都要在 Qt 的渲染线程上、它的环境开着的时候调用
+class GlBridge {
+public:
+    // 界面没用 OpenGL 时返回空
+    static std::unique_ptr<GlBridge> open(QQuickWindow *window);
+    ~GlBridge();
+    void *resolve(const char *name) const;
+    bool resize(QSize size, bool deep = false);
+    // 贴图编号
+    unsigned texture() const;
+    unsigned begin();
+    void end();
+    // 用完把 OpenGL 的各种状态摆回 Qt 要的样子
+    struct Current {
+        explicit Current(const GlBridge &bridge);
+        ~Current();
+    };
+
+private:
+    GlBridge() = default;
+    std::unique_ptr<QOpenGLFramebufferObject> m_sheet;
+    QQuickWindow *m_window = nullptr;
+    QSize m_size;
+    bool m_deep = false;
+};
+#endif

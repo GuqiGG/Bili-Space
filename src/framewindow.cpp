@@ -14,10 +14,24 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <dwmapi.h>
+#else
+#include <QGuiApplication>
+#include <QMouseEvent>
+#include <QScreen>
+#ifndef Q_OS_MACOS
+#include <xcb/xcb.h>
+#include <cstdlib>
 #endif
+#endif
+#include <utility>
 
 FrameWindow::FrameWindow(QWindow *parent) : QQuickWindow(parent) {
-    setFlags(Qt::Window | Qt::FramelessWindowHint | (quiet ? Qt::WindowStaysOnBottomHint | Qt::WindowDoesNotAcceptFocus : Qt::WindowFlags()));
+#ifdef Q_OS_MACOS
+    const Qt::WindowFlags shape = Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint;
+#else
+    const Qt::WindowFlags shape = Qt::FramelessWindowHint;
+#endif
+    setFlags(Qt::Window | shape | (quiet ? Qt::WindowStaysOnBottomHint | Qt::WindowDoesNotAcceptFocus : Qt::WindowFlags()));
     connect(this, &QWindow::windowStateChanged, this, &FrameWindow::maximizedChanged);
     connect(this, &QWindow::windowStateChanged, this, &FrameWindow::judge);
     // 拖动时一直在变，停下来再写
@@ -53,6 +67,10 @@ bool FrameWindow::event(QEvent *event) {
         if (static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated) { applyFrame(); recall(); }
         else m_framed = false;
     }
+#ifndef Q_OS_WIN
+    if (grip(event)) return true;
+    if ((event->type() == QEvent::Move || event->type() == QEvent::Resize) && !memory.isEmpty() && isVisible()) m_settle.start();
+#endif
     return QQuickWindow::event(event);
 }
 
@@ -329,8 +347,104 @@ bool FrameWindow::nativeEvent(const QByteArray &type, void *message, qintptr *re
     return QQuickWindow::nativeEvent(type, message, result);
 }
 #else
+// Mac：系统自己的圆角、阴影和红绿灯，内容伸到标题栏底下。
+// Linux：没有系统边框，四个角自己擦圆，拖边也自己来
+#ifdef Q_OS_MACOS
 bool FrameWindow::clear() { return false; }
+#else
+bool FrameWindow::clear() {
+    static const bool yes = [] {
+        // X11 上没开桌面特效时透明的地方是黑的
+        if (QGuiApplication::platformName() != "xcb") return true;
+        const auto *x = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+        if (!x || !x->connection()) return false;
+        const auto manager = QByteArray("_NET_WM_CM_S0");
+        const auto atom = xcb_intern_atom_reply(x->connection(), xcb_intern_atom(x->connection(), false, quint16(manager.size()), manager.constData()), nullptr);
+        if (!atom) return false;
+        const auto owner = xcb_get_selection_owner_reply(x->connection(), xcb_get_selection_owner(x->connection(), atom->atom), nullptr);
+        const bool on = owner && owner->owner;
+        free(atom);
+        free(owner);
+        return on;
+    }();
+    return yes;
+}
+#endif
 void FrameWindow::applyFrame() { m_framed = true; }
 void FrameWindow::advance() {}
+void FrameWindow::mend() {}
+void FrameWindow::cloak(bool) {}
+void FrameWindow::swap(bool) {}
+bool FrameWindow::cover() { return false; }
+void FrameWindow::uncover() {}
+void FrameWindow::rise() { setVisible(true); }
+void FrameWindow::appear() {
+    create();
+    if (m_big) showMaximized(); else show();
+}
+void FrameWindow::fill(bool on) {
+    if (on == m_full) return;
+    if (on) m_big = maximized();
+    m_full = on;
+    if (on) showFullScreen(); else if (m_big) showMaximized(); else showNormal();
+}
+void FrameWindow::recall() {
+    if (memory.isEmpty() || std::exchange(m_recalled, true)) return;
+    QFile file(memory);
+    if (!file.open(QIODevice::ReadOnly)) return;
+    const auto kept = QJsonDocument::fromJson(file.readAll()).object();
+    const auto r = kept["rect"].toArray();
+    if (r.size() != 4) return;
+    const QRect rect(r[0].toInt(), r[1].toInt(), r[2].toInt() - r[0].toInt(), r[3].toInt() - r[1].toInt());
+    if (rect.width() < 320 || rect.height() < 240) return;
+    m_big = kept["maximized"].toBool();
+    // 那块屏幕拔掉了，只记大小
+    const QRect head(rect.x() + 40, rect.y() + 10, rect.width() - 80, 50);
+    bool there = false;
+    for (const auto *screen : QGuiApplication::screens()) there = there || screen->geometry().intersects(head);
+    if (there) setGeometry(rect); else resize(rect.size());
+}
+void FrameWindow::remember() {
+    if (memory.isEmpty() || !m_framed || !m_recalled || windowStates() & (Qt::WindowFullScreen | Qt::WindowMinimized)) return;
+    const bool big = maximized();
+    if (!big) m_plain = geometry();
+    const auto r = m_plain;
+    if (r.width() < 320 || r.height() < 240) return;
+    QSaveFile file(memory);
+    if (!file.open(QIODevice::WriteOnly)) return;
+    file.write(QJsonDocument(QJsonObject{{"rect", QJsonArray{r.x(), r.y(), r.x() + r.width(), r.y() + r.height()}}, {"maximized", big}}).toJson(QJsonDocument::Compact));
+    file.commit();
+}
+#ifndef Q_OS_MACOS
+// 离窗口边 6 个点以内算边。按下去就交给桌面自己拖
+static Qt::Edges edgeAt(const QWindow *window, QPointF at) {
+    constexpr qreal near = 6;
+    Qt::Edges out;
+    if (at.x() < near) out |= Qt::LeftEdge; else if (at.x() >= window->width() - near) out |= Qt::RightEdge;
+    if (at.y() < near) out |= Qt::TopEdge; else if (at.y() >= window->height() - near) out |= Qt::BottomEdge;
+    return out;
+}
+bool FrameWindow::grip(QEvent *event) {
+    if (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseMove) return false;
+    const auto *mouse = static_cast<QMouseEvent *>(event);
+    const bool free = !(windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen));
+    const auto edge = free && !(mouse->buttons() & ~Qt::LeftButton) ? edgeAt(this, mouse->position()) : Qt::Edges();
+    if (event->type() == QEvent::MouseMove) {
+        if (mouse->buttons()) return false;
+        if (edge == m_edge) return false;
+        m_edge = edge;
+        if (!edge) QGuiApplication::restoreOverrideCursor();
+        else {
+            const auto shape = edge == (Qt::LeftEdge | Qt::TopEdge) || edge == (Qt::RightEdge | Qt::BottomEdge) ? Qt::SizeFDiagCursor : edge == (Qt::RightEdge | Qt::TopEdge) || edge == (Qt::LeftEdge | Qt::BottomEdge) ? Qt::SizeBDiagCursor
+                : edge & (Qt::LeftEdge | Qt::RightEdge) ? Qt::SizeHorCursor : Qt::SizeVerCursor;
+            if (QGuiApplication::overrideCursor()) QGuiApplication::changeOverrideCursor(shape); else QGuiApplication::setOverrideCursor(shape);
+        }
+        return false;
+    }
+    return edge && mouse->button() == Qt::LeftButton && startSystemResize(edge);
+}
+#else
+bool FrameWindow::grip(QEvent *) { return false; }
+#endif
 bool FrameWindow::nativeEvent(const QByteArray &type, void *message, qintptr *result) { return QQuickWindow::nativeEvent(type, message, result); }
 #endif

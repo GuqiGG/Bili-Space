@@ -1,11 +1,17 @@
 cmake_minimum_required(VERSION 3.22)
 project(BiliSpace VERSION 2.0.0 LANGUAGES CXX)
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Tap 和 zlib 用了 Qt 的内部头文件，升级 Qt 要重新编译
 set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(Qt6 6.12 REQUIRED COMPONENTS Quick Network ShaderTools Svg QuickPrivate ZlibPrivate)
+if(NOT WIN32)
+    find_package(Qt6 6.12 REQUIRED COMPONENTS OpenGL)
+endif()
 qt_standard_project_setup(REQUIRES 6.12)
 
 file(GLOB LANGUAGES RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS assets/i18n/*.json)
@@ -31,6 +37,17 @@ if(WIN32)
     set(WEBVIEW2_SDK "${CMAKE_SOURCE_DIR}/Web_ver/.tools/webview2" CACHE PATH "Extracted WebView2 NuGet SDK")
     target_include_directories(Bili-Space PRIVATE "${WEBVIEW2_SDK}/build/native/include")
     target_link_libraries(Bili-Space PRIVATE "${WEBVIEW2_SDK}/build/native/x64/WebView2LoaderStatic.lib")
+endif()
+
+if(NOT WIN32)
+    target_link_libraries(Bili-Space PRIVATE Qt6::OpenGL)
+    target_compile_options(Bili-Space PRIVATE -Wall -Wextra)
+endif()
+if(APPLE)
+    target_link_libraries(Bili-Space PRIVATE "-framework Security" "-framework CoreFoundation" "-framework AppKit" "-framework WebKit")
+elseif(UNIX)
+    find_package(X11 REQUIRED COMPONENTS xcb)
+    target_link_libraries(Bili-Space PRIVATE X11::xcb)
 endif()
 
 # 更新程序：软件退出以后由它来换文件。不用 Qt、不依赖运行库，单独一个小文件

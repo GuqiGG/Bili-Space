@@ -50,6 +50,9 @@ protected:
 
 private:
     void applyFrame();
+    // Linux 没有系统边框，拖边改大小自己来
+    bool grip(QEvent *event);
+    Qt::Edges m_edge;
     void judge();
     // 摆回上次的地方；记下现在的地方
     void recall();

@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QFile>
 #include <QLibrary>
 
 const Mpv *Mpv::get() {
@@ -9,7 +10,14 @@ const Mpv *Mpv::get() {
         static Mpv api;
         // 开发时用环境变量指到别的地方，正式版就在程序旁边
         const auto folder = qEnvironmentVariable("BILI_MPV", QCoreApplication::applicationDirPath());
+#if defined(Q_OS_WIN)
         static QLibrary library(folder + "/libmpv-2");
+#elif defined(Q_OS_MACOS)
+        static QLibrary library(qEnvironmentVariableIsSet("BILI_MPV") ? folder + "/libmpv.2.dylib" : folder + "/../Frameworks/libmpv.2.dylib");
+#else
+        // 先用自己带的，没带就用系统装的
+        static QLibrary library(QFile::exists(folder + "/libmpv.so.2") ? folder + "/libmpv.so.2" : QStringLiteral("mpv"), 2);
+#endif
         bool ok = library.load();
         if (!ok) qWarning().noquote() << "mpv:" << library.errorString();
 #define BILI_MPV(name) ok = ok && (api.name = reinterpret_cast<decltype(api.name)>(library.resolve("mpv_" #name)));

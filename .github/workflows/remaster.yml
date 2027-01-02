@@ -1,0 +1,47 @@
+name: 原生版 Mac 和 Linux
+on:
+  push:
+    branches: [mac-linux]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: remaster-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: ~/qt, key: qt-6.12.1-linux-1}
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/ccache, key: 'cc-linux-${{ github.sha }}', restore-keys: cc-linux-}
+      - name: 装编译要用的
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build ccache p7zip-full libgl-dev libegl-dev libxcb1-dev libxkbcommon-dev libfontconfig1-dev libdbus-1-dev libvulkan-dev > /dev/null
+      - name: 下载 Qt
+        run: python3 tools/getqt.py ~/qt
+      - name: 编译
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$HOME/qt/6.12.1/gcc_64 -DBILI_FAST_BUILD=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --target Bili-Space -- -k 0
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: ~/qt, key: qt-6.12.1-mac-1}
+      - uses: actions/cache@v4
+        with: {path: ~/Library/Caches/ccache, key: 'cc-mac-${{ github.sha }}', restore-keys: cc-mac-}
+      - name: 装编译要用的
+        run: brew install --quiet ninja ccache p7zip 2>&1 | tail -3
+      - name: 下载 Qt
+        run: python3 tools/getqt.py ~/qt
+      - name: 编译
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$HOME/qt/6.12.1/macos -DBILI_FAST_BUILD=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --target Bili-Space -- -k 0

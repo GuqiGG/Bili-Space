@@ -28,6 +28,7 @@
 #include <d3d11.h>
 #include <dxgi.h>
 #else
+#include <QGuiApplication>
 class Enhancer {};
 struct EnhanceWish {};
 #endif
@@ -132,14 +133,26 @@ public:
         m_image = new Pane;
         m_image->setFlag(OwnedByParent);
         const auto api = Mpv::get();
+#ifdef Q_OS_WIN
         const auto face = window->rendererInterface();
         const auto device = face->graphicsApi() == QSGRendererInterface::Direct3D11 ? static_cast<ID3D11Device *>(face->getResource(window, QSGRendererInterface::DeviceResource)) : nullptr;
         if (device) m_bridge = GlBridge::open(device);
         m_device = device;
+#else
+        m_bridge = GlBridge::open(window);
+#endif
         if (m_bridge) {
             const GlBridge::Current current(*m_bridge);
             mpv_opengl_init_params gl{[](void *bridge, const char *name) { return static_cast<GlBridge *>(bridge)->resolve(name); }, m_bridge.get()};
-            mpv_render_param params[]{{MPV_RENDER_PARAM_API_TYPE, const_cast<char *>(MPV_RENDER_API_TYPE_OPENGL)}, {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &gl}, {}};
+            mpv_render_param display{};
+#if defined(Q_OS_LINUX)
+            // 告诉它画面在哪个桌面上，显卡解码才能不拷来拷去
+            if (const auto *x = qGuiApp->nativeInterface<QNativeInterface::QX11Application>()) display = {MPV_RENDER_PARAM_X11_DISPLAY, x->display()};
+#if QT_CONFIG(wayland)
+            else if (const auto *w = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>()) display = {MPV_RENDER_PARAM_WL_DISPLAY, w->display()};
+#endif
+#endif
+            mpv_render_param params[]{{MPV_RENDER_PARAM_API_TYPE, const_cast<char *>(MPV_RENDER_API_TYPE_OPENGL)}, {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &gl}, display, {}};
             if (api->render_context_create(&m_render, m_mpv.get(), params) < 0) m_render = nullptr;
         }
         // 驱动不支持共享：让它画进内存再上传，慢一些但是能看
@@ -233,7 +246,7 @@ public:
             if (m_bridge) {
                 const GlBridge::Current current(*m_bridge);
                 if (!m_bridge->resize(size, deep)) return;
-                show(lend(m_bridge->texture(), size));
+                show(canvas(size));
             } else {
                 m_memory = QImage(size, QImage::Format_RGB32);
                 m_memory.fill(Qt::black);
@@ -292,17 +305,19 @@ public:
     }
 
 private:
+#ifdef Q_OS_WIN
+    // libmpv 画的那张
+    QSGTexture *canvas(QSize size) const { return lend(m_bridge->texture(), size); }
     // 把一张 D3D11 的画面借给界面用
     QSGTexture *lend(ID3D11Texture2D *picture, QSize size) const {
-#ifdef Q_OS_WIN
         D3D11_TEXTURE2D_DESC about{};
         picture->GetDesc(&about);
         if (about.Format == DXGI_FORMAT_R10G10B10A2_UNORM) return QQuickWindowPrivate::get(m_window)->createTextureFromNativeTexture(quint64(picture), 0, about.Format, size, {});
         return QNativeInterface::QSGD3D11Texture::fromNative(picture, m_window, size);
-#else
-        return nullptr;
-#endif
     }
+#else
+    QSGTexture *canvas(QSize size) const { return QNativeInterface::QSGOpenGLTexture::fromNative(m_bridge->texture(), m_window, size); }
+#endif
     void show(QSGTexture *texture) {
         m_image->setTexture(texture);
         m_image->setWhite(m_white);
@@ -375,7 +390,9 @@ private:
     bool m_boosted = false;
     double m_delay = 0;
     int m_reveal = 0;
+#ifdef Q_OS_WIN
     ID3D11Device *m_device = nullptr;
+#endif
     std::shared_ptr<mpv_handle> m_mpv;
     std::shared_ptr<VideoBell> m_bell;
     QQuickWindow *m_window;

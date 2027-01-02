@@ -323,15 +323,46 @@ void GlBridge::end() {
     m_calls->unlock(m_shared, 1, &m_object);
 }
 #else
-struct GlBridge::Calls {};
-struct GlBridge::Egl {};
-GlBridge::Current::Current(const GlBridge &) {}
-GlBridge::Current::~Current() {}
-std::unique_ptr<GlBridge> GlBridge::open(ID3D11Device *) { return nullptr; }
-GlBridge::~GlBridge() {}
-void *GlBridge::resolve(const char *) const { return nullptr; }
-bool GlBridge::resize(QSize, bool) { return false; }
-unsigned GlBridge::begin() { return 0; }
-void GlBridge::end() {}
-void GlBridge::drop() {}
+#include <QOpenGLContext>
+#include <QOpenGLFramebufferObject>
+#include <QOpenGLFunctions>
+#include <QQuickOpenGLUtils>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
+#include <rhi/qrhi.h>
+
+GlBridge::Current::Current(const GlBridge &bridge) { if (auto *rhi = bridge.m_window->rhi()) rhi->makeThreadLocalNativeContextCurrent(); }
+GlBridge::Current::~Current() { if (QOpenGLContext::currentContext()) QQuickOpenGLUtils::resetOpenGLState(); }
+
+std::unique_ptr<GlBridge> GlBridge::open(QQuickWindow *window) {
+    if (!window->rhi() || window->rendererInterface()->graphicsApi() != QSGRendererInterface::OpenGL || !window->rhi()->makeThreadLocalNativeContextCurrent() || !QOpenGLContext::currentContext()) return nullptr;
+    std::unique_ptr<GlBridge> self(new GlBridge);
+    self->m_window = window;
+    return self;
+}
+GlBridge::~GlBridge() {
+    if (m_sheet && m_window->rhi()) m_window->rhi()->makeThreadLocalNativeContextCurrent();
+}
+void *GlBridge::resolve(const char *name) const {
+    auto *context = QOpenGLContext::currentContext();
+    return context ? reinterpret_cast<void *>(context->getProcAddress(name)) : nullptr;
+}
+bool GlBridge::resize(QSize size, bool deep) {
+    if (m_sheet && size == m_size && deep == m_deep) return true;
+    m_size = size;
+    m_deep = deep;
+    QOpenGLFramebufferObjectFormat format;
+    format.setInternalTextureFormat(deep ? 0x8059 /* GL_RGB10_A2 */ : 0x8058 /* GL_RGBA8 */);
+    m_sheet = std::make_unique<QOpenGLFramebufferObject>(size, format);
+    if (!m_sheet->isValid() || !m_sheet->bind()) return false;
+    auto *gl = QOpenGLContext::currentContext()->functions();
+    gl->glClearColor(0, 0, 0, 1);
+    gl->glClear(GL_COLOR_BUFFER_BIT);
+    m_sheet->release();
+    return true;
+}
+unsigned GlBridge::texture() const { return m_sheet ? m_sheet->texture() : 0; }
+unsigned GlBridge::begin() { return m_sheet ? m_sheet->handle() : 0; }
+// 交给显卡就行，同一条队列里前后有序
+void GlBridge::end() { if (auto *context = QOpenGLContext::currentContext()) context->functions()->glFlush(); }
 #endif

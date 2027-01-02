@@ -28,6 +28,7 @@
 #include "open/open.h"
 #include "open/plugins.h"
 #include "update/update.h"
+#include "vault.h"
 #include "verify.h"
 #include "video.h"
 
@@ -40,6 +41,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QSurfaceFormat>
 
 // 抖音美好体自己标的字重是 400，名字却叫 Bold。浏览器看字重，粗体时会再加粗一层；Qt 看名字，以为已经是粗体就不加了。
 // 装进内存时把名字里的 Bold 换成一样长的 Book，粗细就和网页版一致。磁盘上的字体文件不动。
@@ -105,6 +107,17 @@ int main(int argc, char *argv[]) {
     QGuiApplication::setOrganizationName({});
     QGuiApplication::setApplicationName(QStringLiteral("Bili-Space Native"));
     QGuiApplication::setApplicationVersion(QStringLiteral(BILI_VERSION));
+#ifndef Q_OS_WIN
+    // libmpv 只会往 OpenGL 里画，界面也用它，画面就不用搬来搬去
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+    auto shape = QSurfaceFormat::defaultFormat();
+#ifdef Q_OS_MACOS
+    shape.setVersion(4, 1);
+    shape.setProfile(QSurfaceFormat::CoreProfile);
+#endif
+    shape.setAlphaBufferSize(8);
+    QSurfaceFormat::setDefaultFormat(shape);
+#endif
     Leaver app(argc, argv);
     app.setQuitOnLastWindowClosed(false);
     app.setWindowIcon(QIcon(QStringLiteral(":/qt/qml/BiliSpace/assets/branding/bili-space-512.png")));
@@ -146,6 +159,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&look, &Look::changed, &app, [] { Label::refresh(); Icon::again(); });
     QObject::connect(&tongue, &Tongue::changed, &app, [] { Label::refresh(); });
     VideoView::thrifty = prefs.value("memorySaver").toBool();
+    if (testing) vault::spare = QByteArray(32, 't');
     // 测试用本机的假 B站，不碰真账号
     if (const QUrl mirror(qEnvironmentVariable("BILI_MIRROR")); testing && mirror.host() == "127.0.0.1") Api::mirror = mirror;
     Account account(QFileInfo(file).absolutePath() + "/accounts.json");
