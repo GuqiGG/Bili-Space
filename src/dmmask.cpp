@@ -10,7 +10,11 @@
 #include <QSvgRenderer>
 #include <QThreadPool>
 #include <QtEndian>
+#ifdef Q_OS_WIN
 #include <QtZlib/zlib.h>
+#else
+#include <zlib.h>
+#endif
 #include <algorithm>
 
 class MaskTexture : public QSGTextureProvider {

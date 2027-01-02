@@ -8,7 +8,11 @@
 #include <QRandomGenerator>
 #include <QUrl>
 #include <QtEndian>
+#ifdef Q_OS_WIN
 #include <QtZlib/zlib.h>
+#else
+#include <zlib.h>
+#endif
 
 // B站自己的包头：总长、头长、版本、种类、序号，都是大端
 static constexpr int HEAD = 16;

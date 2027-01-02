@@ -22,7 +22,7 @@ def fetch(job):
         except OSError as error: print('再试一次', job[1], error, file=sys.stderr)
     raise SystemExit('下载不对 ' + job[1])
 with concurrent.futures.ThreadPoolExecutor(4) as pool: files = list(pool.map(fetch, jobs))
-unpack = [r'C:\Windows\System32\tar.exe', '-xf'] if sys.platform == 'win32' else ['7z', 'x', '-y', '-bd', '-bso0'] if shutil.which('7z') else ['bsdtar', '-xf']
+unpack = [r'C:\Windows\System32\tar.exe', '-xf'] if sys.platform == 'win32' else ['7z', 'x', '-y', '-bd', '-bso0'] if shutil.which('7z') else ['bsdtar' if shutil.which('bsdtar') else 'tar', '-xf']
 for file in files: subprocess.run([*unpack, str(file)], cwd=out, check=True)
 # 有的包里自己带了「6.12.1/平台」两层
 inner = out / '6.12.1' / name

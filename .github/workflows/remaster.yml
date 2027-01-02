@@ -21,7 +21,7 @@ jobs:
       - name: 装编译要用的
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build ccache p7zip-full libgl-dev libegl-dev libxcb1-dev libxkbcommon-dev libfontconfig1-dev libdbus-1-dev libvulkan-dev > /dev/null
+          sudo apt-get install -y -qq ninja-build ccache p7zip-full libgl-dev libegl-dev libxcb1-dev libxkbcommon-dev libfontconfig1-dev libdbus-1-dev libvulkan-dev zlib1g-dev libxcb-cursor0 > /dev/null
       - name: 下载 Qt
         run: python3 tools/getqt.py ~/qt
       - name: 编译
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/cache@v4
         with: {path: ~/Library/Caches/ccache, key: 'cc-mac-${{ github.sha }}', restore-keys: cc-mac-}
       - name: 装编译要用的
-        run: brew install --quiet ninja ccache p7zip 2>&1 | tail -3
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet ccache 2>&1 | tail -2; which ninja
       - name: 下载 Qt
         run: python3 tools/getqt.py ~/qt
       - name: 编译
