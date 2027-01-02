@@ -47,6 +47,8 @@
 
 需要 Visual Studio 2022 编译工具和 Qt 6.12.1（MSVC2022 x64）。Qt 默认在 `D:\Dev\Qt\6.12.1\msvc2022_64`，别的位置用环境变量 `BILI_QT` 指定。
 
+Qt 换了位置或者重装过 Visual Studio 后，要用 `cmake --fresh` 重新配置。`aqt` 3.3.0 装不了 6.12（文件夹名拼错），照官方清单自己下：`https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/`，要 win64 本体、qtshadertools、qtimageformats，清单核对 sha256、每个包核对 sha1；下得慢就从清华镜像下，校验值仍取官方的。
+
 播放用 libmpv 的 LGPL 版，来自 zhongfly/mpv-winbuild，默认在 `D:\Dev\mpv` 下面，别的位置用 `build.ps1 -Mpv 文件夹` 指定。程序启动后才去加载 `libmpv-2.dll`：先找程序旁边，再找环境变量 `BILI_MPV`。`-Deploy` 会把它一起放进 `dist`，约 100 MB。直接跑 `build-fast` 里的程序要自己设 `BILI_MPV`。
 
 ```powershell
@@ -89,6 +91,7 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Asan     # 查内存�
 - 下载断了接着下；下完算 SHA-256，不对就删。小更新退出时装；大更新弹窗问；标了必须更新的，不更新不能用，断网重开也记得。
 - 换文件的是 `tools/updater`（Bili-Space-Update.exe）：不用 Qt、不带运行库。先复制到数据文件夹再开，它再核对一遍安装包，等软件退了才装，装完看 `assets/app-info.json` 里的版本号对不对。装的时候又点开软件，软件会马上退出，装好由它来打开。
 - 单文件版：先 `build.ps1 -Target onefile`，再 `python tools/release.py onefile`。（旧版还缩在托盘里时，外壳会先请它退出，再换成新的）外壳（`tools/onefile`）后面接着压缩好的整个文件夹，第一次打开解到 `%LOCALAPPDATA%\Bili-Space\app`，以后直接开。里面那份自己更新过、比外壳新，就不会被退回去；旧的还开着换不了，就先开旧的。测试是 `python tests/onefile.py 单文件.exe`。
+- 打包给人试用：编好正式版和外壳以后 `python tools/pack.py 输出文件夹`，出文件夹、压缩包和单文件，都在空 PATH 下试开过。
 - 做安装包：`python tools/release.py stage` 整理 `dist`，`python tools/release.py setup` 出安装包和清单要填的几项。AppId 和旧版一样，装上去直接替换旧版，也能接住旧版的自动更新。
 
 ## 下载和多线路
@@ -131,6 +134,7 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Asan     # 查内存�
 - 小窗什么时候关：画面真的落到主窗口（`landed`）才关。画面刚落进小窗就点返回时，会有一条过期的消息，`VideoView` 会核对窗口再认，不然小窗关早了，画面卡在里面，主窗口一直黑。`tests/video.py pips` 专门反复开关。
 - 见过一次没重现的崩溃：第二次开关小窗那两秒里，画图线程在 `dxgi` 交画面时崩了。之后来回开关了两百多次没再出现，原因没找到。测试时崩溃会打出偏移和外来模块，再遇到先看那个。
 - 窗口大圆角：窗口是按像素透明的，底色在 `stage` 里铺，`CornerCut`（`src/cornercut.cpp`）盖在最上面把四个角擦成透明。混合方式是「目标乘以透明度」，只画四个 32 像素的小方块，不用整窗口遮罩。新加的窗口底层东西别忘了自己铺底色。
+- 圆角外的阴影：叫系统按直角画（`DWMWCP_DONOTROUND`），四个角缺的由 `cornershade.frag` 补。别改回系统圆角：各版本 Windows 的圆角大小不一样，阴影对不上，浅色背景上会露一圈亮边。
 - 系统阴影、贴边、拖边改大小都靠窗口的 `WS_CAPTION | WS_THICKFRAME`，在 `FrameWindow` 收到 `SurfaceCreated` 时就要套上。放在 `exposeEvent` 里不行：刚打开时它不来，要改过一次大小才来，之前就一直没有阴影。边框要往上边伸 1 像素，不然圆角旁边露出一截白线。自动测试的窗口待在最底层，要拍窗口外面的阴影就设环境变量 `BILI_LOUD`。
 - 点击一律用自己的 `Tap`（`src/tap.h`），不用 `TapHandler`。Qt 会把同一下点击发给这个位置上所有的 `TapHandler`，上面盖着菜单、垫着 `MouseArea` 也照样发，点「系统消息」时下面的视频就被打开了。`Tap` 按下时先看上面有没有盖着接收点击的东西（`MouseArea`、列表、输入框），有就不理。所以弹窗底下都要垫一个 `MouseArea`。`tests/cover.py` 把弹窗挨个点一遍。
 - 搜索的请求、解析、历史、联想都在 `src/search.cpp`，界面在 `qml/search/`。历史存在 `searches.json`，最多 20 条；联想停 180 毫秒才问，最多 8 条，这些数都是旧版的。
@@ -174,6 +178,8 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Asan     # 查内存�
 - `Enhancer` 自己开一条线程和一块 D3D11 设备，和界面那块分开，算得再重也不会卡住界面。渲染线程把 libmpv 画好的画面拷进共享贴图（`feed`），工作线程先超分再补帧，按屏幕刷新的时刻排队；界面每次画的时候只取现在该显示的那张（`pick`）。两边用共享栅栏（`ID3D11Fence`）说明写到哪、读到哪，谁也不等谁。
 - 界面每画一次就是过了一次刷新，`pick` 里的钟每次正好走一格，实际画的时刻只拿来慢慢校准。直接用当时的时间挑画面会一张显示两次、下一张跳过。
 - 补帧要先看到后面一张，所以画面晚 0.12 秒显示，声音用 libmpv 的 `audio-delay` 推迟同样多。`video-timing-offset` 调再大，libmpv 也最多提前一帧交画面，靠它不够。进度和弹幕用的时间要减去这段（`behind`）。
+- 重复帧先看整张的平均差别，再一块一块看（`basic.hlsl` 的 `STIR`）：背景不动、只有鼠标或小人在动时平均值看不出来，扔掉就会一跳一跳。测试在 `tests/asks.py still`。
+- 第一次用 AI 补帧，驱动要现编，先给一份没优化好的，慢几百倍，会把整块显卡占住好几秒。`Warmer` 在另一块设备上从小到大先跑热，期间照常放原来的画面。驱动按尺寸分开编，加新的内部尺寸时那里也要加。测「第一次」要把程序改个新文件名再跑，不然驱动有缓存。
 - libmpv 的 `render.h` 说 `target_time` 是微秒，实际给的是纳秒。
 - 暂停时 libmpv 还会再交来一张，不能马上显示，不然画面会往前跳一下。暂停着跳进度时，等 `PLAYBACK_RESTART` 来了再显示新的那张（`reveal`）。
 - NVIDIA 超分用 D3D11 视频处理器加驱动的扩展（写法和 mpv、Chromium 一样），输入可以直接是 RGBA。用之前先画一张小图，开和不开各一遍比一比：一样就说明 NVIDIA App 里没打开「RTX 视频增强」，改用通用模型并写在播放信息里。和旧版不同，它可以和补帧一起开。
@@ -276,6 +282,7 @@ B站网页只用来量尺寸、颜色、动画和看接口怎么用，代码自�
 - 鼠标停在进度条上时控制栏不能收，收了鼠标会落回画面、它又弹出来，来回闪。显示区域对固定弹幕也管用。
 - 投币、点赞、三连要像网页那样带上 `eab_x`（1 在放、2 暂停）、`ramval`（真的看了几秒）、`source`、`ga`、`cross_domain`，只带视频号时投币会回「账号异常,操作失败」。时长用真实的，别编。
 - 送礼要照网页的样子：参数全在网址上、带签名，`receive_users` 里的 uid 是数字，不然 B站回「服务器错误」。
+- 直播的清晰度：同一个直播间 AVC 和 HEVC 能选的档不一样，原画常常只有 AVC 有。要把两种的合起来列，再挑真给了那一档的。
 
 ## 后来补的几样
 

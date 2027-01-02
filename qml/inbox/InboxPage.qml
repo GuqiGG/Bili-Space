@@ -58,6 +58,43 @@ Item {
         rules = Object.assign({}, rules, { [key]: value })
         Account.post("/link_setting/v1/link_setting/set", { [key]: value, build: 0, mobi_app: "web" }, (data, error) => { if (!error) return; mail.rules = Object.assign({}, mail.rules, { [key]: was }); mail.say(error) })
     }
+    // ---- 全部已读。回复、@、赞：要一次列表，B站就算看过了；系统通知报看到最新哪条；私信一个一个报
+    property bool sweeping: false
+    readonly property int waiting: guest ? 0 : Account.inbox[0] + Account.inbox[1] + Account.inbox[2] + (Account.inbox[3] === true ? 1 : 0) + Account.letters.follow + Account.letters.stranger
+    function readAll() {
+        if (sweeping || guest) return
+        if (!waiting) return say("没有未读消息")
+        sweeping = true
+        const base = { build: 0, mobi_app: "web" }, jobs = []
+        let bad = ""
+        const next = error => { if (error) bad = error; const job = jobs.shift(); if (job) return job(); mail.sweeping = false; Account.refreshUnread(0); mail.say(bad ? "有的没标上：" + bad : "已全部标为已读"); if (mail.letters) mail.part?.load() }
+        const feeds = [["reply", "reply"], ["at", "at"], ["like", "love"]]
+        for (let i = 0; i < 3; i++) if (Account.inbox[i] > 0) jobs.push(() => Account.get("/x/msgfeed/" + feeds[i][0], Object.assign({ platform: "web" }, base), (data, error) => { if (!error) Account.markRead(feeds[i][1]); next(error) }))
+        if (Account.inbox[3] === true) {
+            let newest = ""
+            const look = way => () => Account.get("/x/sys-msg/" + way, Object.assign({ page_size: 10 }, base), (data, error) => {
+                // 编号有十九位，只能当字比
+                for (const n of Array.from(data?.system_notify_list ?? [])) { const c = String(n.cursor); if (c.length > newest.length || c.length === newest.length && c > newest) newest = c }
+                next(error)
+            })
+            jobs.push(look("query_unified_notify"), look("query_user_notify"), () => newest ? Account.get("/x/sys-msg/update_cursor", Object.assign({ cursor: newest, has_up: 0 }, base), (data, error) => { if (!error) Account.markRead("system"); next(error) }) : next())
+        }
+        // 1 是关注的人和聊过的，2 是没关注的，3 是应援团
+        const talks = (type, end, page) => () => Account.get("/session_svr/v1/session_svr/get_sessions", Object.assign({ session_type: type, group_fold: 1, unfollow_fold: type === 2 || rules.show_unfollowed_msg ? 1 : 0, sort_rule: 2 }, end ? { end_ts: end } : {}, base), (data, error) => {
+            const list = Array.from(data?.session_list ?? []), fresh = list.filter(t => Number(t.unread_count) > 0)
+            const acks = fresh.map(t => () => slow.run(() => Account.post("/session_svr/v1/session_svr/update_ack", Object.assign({ talker_id: String(t.talker_id), session_type: Number(t.session_type) || 1, ack_seqno: String(t.max_seqno ?? t.last_msg?.msg_seqno ?? 0) }, base), (done, wrong) => next(wrong))))
+            // 没读的都排在前面几页，翻到整页都读过就不用再翻
+            if (!error && data?.has_more && fresh.length && page < 10) acks.push(talks(type, Number(list[list.length - 1].session_ts), page + 1))
+            jobs.unshift(...acks)
+            next(error)
+        })
+        if (Account.letters.follow > 0) jobs.push(talks(1, 0, 1))
+        if (Account.letters.stranger > 0) jobs.push(talks(2, 0, 1))
+        if (Account.letters.follow + Account.letters.stranger > 0) jobs.push(talks(3, 0, 1))
+        next()
+    }
+    // 一个一个报的时候隔一小会儿，不一口气全发
+    Timer { id: slow; property var act: null; interval: App.testing ? 1 : 150; function run(what) { act = what; restart() } onTriggered: act?.() }
     function toTop() { view.glide(0, 420) }
     function scrollTo(y) { view.contentY = view.goal = Math.max(0, Math.min(y, view.contentHeight - view.height)) }
     readonly property real offset: view.contentY
@@ -154,6 +191,16 @@ Item {
                 x: 16; height: 42; spacing: 4
                 Label { height: 42; text: ({ whisper: "我的消息", reply: "回复我的", at: "@ 我的", love: "收到的赞", system: "系统通知", config: "消息设置" })[mail.tab] ?? ""; px: 15; color: up.enabled && up.hovered ? Theme.blue : Theme.dark ? Theme.text1 : Theme.text2; HoverHandler { id: up; enabled: !!mail.what.card; cursorShape: Qt.PointingHandCursor } Tap { enabled: !!mail.what.card; onTapped: mail.go({ tab: "love" }) } }
                 Label { visible: !!mail.what.card; height: 42; text: "> 点赞详情"; px: 15; color: Theme.dark ? Theme.text1 : Theme.text2 }
+            }
+            Item {
+                objectName: "inboxReadAll"
+                visible: !mail.guest
+                anchors.right: parent.right; width: every.implicitWidth + 44; height: 42
+                opacity: mail.waiting || mail.sweeping ? 1 : .45
+                Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; size: 16; name: "checks"; color: every.color }
+                Label { id: every; x: 32; height: 42; text: mail.sweeping ? "正在标记..." : "全部已读"; px: 13; color: sweep_.hovered && mail.waiting ? Theme.blue : Theme.text2 }
+                HoverHandler { id: sweep_; cursorShape: Qt.PointingHandCursor }
+                Tap { onTapped: mail.readAll() }
             }
             Item {
                 id: body

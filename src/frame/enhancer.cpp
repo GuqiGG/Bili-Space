@@ -28,6 +28,69 @@ static QByteArray weights() {
     return {};
 }
 
+// 显卡驱动第一次见到 AI 模型的计算程序要现编，好几秒，编的时候用它的线程整个停住。所以另开一块设备在旁边先跑一遍，
+// 编好的驱动自己会存着；这期间照常放原来的画面。整个程序只做一次
+namespace {
+struct Warmer {
+    std::thread thread;
+    std::atomic<int> state = 0; // 0 没开始，1 在编，2 好了
+    std::atomic<bool> quit = false;
+    ~Warmer() {
+        quit = true;
+        if (thread.joinable()) thread.join();
+    }
+    bool ready(ID3D11Device *like) {
+        int fresh = 0;
+        if (state.compare_exchange_strong(fresh, 1)) {
+            thread = std::thread([this, like = Com<ID3D11Device>(like)] {
+                SetThreadDescription(GetCurrentThread(), L"enhance warm");
+                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+                if (const auto gpu = Gpu::open(like.Get())) {
+                    for (const auto name : {"rife-conv", "rife-conv-tile", "rife-conv-small", "rife-conv-point", "rife-conv-picture", "rife-grow", "rife-grow-small", "rife-grow-picture", "rife-shuffle", "rife-gather", "rife-gather-first", "rife-advance", "rife-reduce", "rife-merge"})
+                        if (!quit) gpu->shader(name);
+                    if (!quit)
+                        if (Rife rife(*gpu, weights(), asset("rife-v4.25-lite.json")); rife.good()) {
+                            const auto grid = gpu->store(TW * TH, DXGI_FORMAT_R32_FLOAT);
+                            // 驱动按尺寸分开编，会用到的几种都要过一遍。从小的开始：没优化好的版本慢得多，一上来就算大的会把整块显卡占住
+                            // 没优化好的什么时候换掉说不准，所以看实际快慢：每种尺寸连着三次都快才往下走，全部走完再回头过一遍，有慢的就重来。
+                            // 显卡本来就慢的，半分钟以后也不等了
+                            const double from = Enhancer::now();
+                            bool calm = false;
+                            while (!quit && !calm && Enhancer::now() - from < 30) {
+                                calm = true;
+                                for (const int h : {72, 360, 432, 540, 720}) {
+                                    const QSize size(h * 16 / 9, h);
+                                    const auto a = gpu->picture(size.width(), h, PLAIN), b = gpu->picture(size.width(), h, PLAIN), out = gpu->picture(size.width(), h, PLAIN);
+                                    const float shape[8]{float(size.width()), float(h)};
+                                    const auto fixed = gpu->constants(shape, sizeof shape);
+                                    gpu->run({"basic-thumb", {a.in.Get()}, {grid.out.Get()}, {fixed.Get()}, groups(TW), groups(TH), 1});
+                                    gpu->run({"basic-stir", {a.in.Get(), b.in.Get()}, {grid.out.Get()}, {fixed.Get()}, groups(TW), groups(TH), 1});
+                                    for (int quick = 0; quick < 3 && !quit && Enhancer::now() - from < 30;) {
+                                        const double begin = Enhancer::now();
+                                        const auto first = rife.prepare(a, size), second = rife.prepare(b, size);
+                                        if (first && second) rife.between(*first, *second, .5, a, b, out);
+                                        gpu->settle();
+                                        const double took = Enhancer::now() - begin;
+                                        if (took < .02) ++quick;
+                                        else {
+                                            quick = 0;
+                                            calm = false;
+                                        }
+                                        std::this_thread::sleep_for(std::chrono::duration<double>(.02 + qMin(took, .3)));
+                                    }
+                                }
+                            }
+                        }
+                }
+                state = 2;
+            });
+        }
+        return state == 2;
+    }
+};
+Warmer warmer;
+}
+
 std::unique_ptr<Enhancer> Enhancer::open(ID3D11Device *face, std::function<void()> ring) {
     std::unique_ptr<Enhancer> self(new Enhancer);
     self->m_ring = std::move(ring);
@@ -236,7 +299,10 @@ void Enhancer::work() {
                 const bool redo = sized || !(same == m_now);
                 m_now = m_wish;
                 if (sized) m_out = m_shown;
-                if (fill) m_flowOnly = false;
+                if (fill) {
+                    m_flowOnly = false;
+                    m_retries = 0;
+                }
                 if (redo) {
                     hold.unlock();
                     retouch();
@@ -272,6 +338,7 @@ void Enhancer::restart() {
     m_frames.clear();
     m_raw.clear();
     m_thumb.clear();
+    m_kept = nullptr;
     m_lastFill = m_shift = 0;
     m_fieldFor = -1;
 }
@@ -432,8 +499,18 @@ void Enhancer::look(Frame &frame) {
             }
         gap /= TW * TH;
         // 压缩出来的重复帧最多差 0.19/255，真正 60 帧的画面最少也差 0.33/255
-        if (!m_thumb.empty() && gap < .25 / 255) frame.serial = -1;
+        bool same = !m_thumb.empty() && gap < .25 / 255;
+        // 背景不动、只有一小块在动（录屏里的鼠标、静态图上的小人）：平均下来几乎没差别，可是扔掉的话那一小块就一跳一跳的。
+        // 所以再一块一块地看，哪怕只有一块里有几个点明显变了，也算新的
+        if (same && m_kept && m_kept->mine.w == raw.w && m_kept->mine.h == raw.h) {
+            m_gpu->run({"basic-stir", {raw.in.Get(), m_kept->mine.in.Get()}, {m_thumbStore.out.Get()}, {fixed.Get()}, groups(TW), groups(TH), 1});
+            const auto stirred = m_gpu->read(m_thumbStore.it.Get());
+            const auto *count = reinterpret_cast<const float *>(stirred.constData());
+            if (stirred.size() >= TW * TH * 4 && *std::max_element(count, count + TW * TH) >= 4) same = false;
+        }
+        if (same) frame.serial = -1;
         else {
+            m_kept = frame.raw;
             // 大半个画面都变了是换镜头，中间不能硬补
             frame.cut = !m_thumb.empty() && gap > .09 && moved > TW * TH * .5;
             m_thumb.assign(light, light + TW * TH);
@@ -504,6 +581,15 @@ void Enhancer::take(Frame frame) {
         restart();
         const std::lock_guard hold(m_lock);
         while (!m_shots.empty() && m_shots.back().at >= frame.at) m_shots.pop_back();
+    }
+    // AI 补帧还在准备：先当没开，也不去碰那些没编好的小步骤
+    if (m_now.fill == EnhanceWish::Smart && !m_flowOnly && !m_rife && !warmer.ready(m_gpu->device())) {
+        dress(frame);
+        push(frame.at, frame.sheet, frame.raw, false);
+        m_lastFill = frame.at;
+        m_needRing = true;
+        m_frames.assign(1, frame);
+        return;
     }
     look(frame);
     if (frame.still) {
@@ -603,6 +689,18 @@ bool Enhancer::fill() {
     // 上限 120 在 165、170、180 Hz 的屏幕上每次刷新都换，不会隔一次只换 82.5 帧
     m_stride = qMax(1, int(std::ceil(cap / period / 1.5 - .01)));
     const double beat = period * m_stride;
+    // 说过算不过来的，过十秒再给一次机会：可能只是那会儿显卡正忙
+    if (m_flowOnly && m_retries < 2 && now() - m_slowSince > 12) {
+        m_flowOnly = false;
+        m_slowSince = 0;
+        ++m_retries;
+    }
+    bool smart = m_now.fill == EnhanceWish::Smart && !m_flowOnly;
+    if (smart && !m_rife && !warmer.ready(m_gpu->device())) {
+        const std::lock_guard hold(m_lock);
+        m_fillNote = QStringLiteral("第一次用，正在准备 AI 补帧…");
+        return true;
+    }
     if (source / beat < 1.1) {
         // 屏幕刷新没比片源高多少，补不进去：真画面到点就显示
         for (auto &frame : m_frames)
@@ -617,7 +715,6 @@ bool Enhancer::fill() {
         m_fillNote = QStringLiteral("片源 %1 帧，已经到上限了，不用补").arg(qRound(1 / source));
         return true;
     }
-    bool smart = m_now.fill == EnhanceWish::Smart && !m_flowOnly;
     if (smart && !m_rife) {
         m_rife = std::make_unique<Rife>(*m_gpu, weights(), asset("rife-v4.25-lite.json"));
         if (!m_rife->good()) qWarning("AI 补帧的模型读不出来");

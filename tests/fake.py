@@ -218,6 +218,7 @@ played = []
 captioned = False
 wordy = []
 # 测主页时打开，主页要的接口都由 den 回答；平时关着，顶栏那几个测试要用简单的
+split = False
 spacing = False
 # 第一次嫌太快、第二次给
 hasty = []
@@ -562,7 +563,10 @@ def booth(path, q, host, who):
     if path == '/xlive/web-room/v2/index/getRoomPlayInfo':
         qn = int(q['qn']); names = [dict(qn=n, desc=t) for n, t in ((10000, '原画'), (400, '蓝光'), (250, '超清'))]
         codec = dict(codec_name='avc', current_qn=qn, accept_qn=[10000, 400, 250], base_url=f'/one/{80 if qn == 10000 else 32}.m4s?', url_info=[dict(host=base, extra='line=1'), dict(host=base, extra='line=2')])
-        return 0, dict(live_status=0 if q['room_id'].endswith('07') else 1, playurl_info=dict(playurl=dict(g_qn_desc=names, stream=[dict(protocol_name='http_stream', format=[dict(format_name='flv', codec=[codec])])])))
+        codecs = [codec]
+        # 有的直播间 HEVC 没有原画，最高只到蓝光
+        if split: codecs.append(dict(codec, codec_name='hevc', current_qn=min(qn, 400), accept_qn=[400, 250], base_url='/one/32.m4s?'))
+        return 0, dict(live_status=0 if q['room_id'].endswith('07') else 1, playurl_info=dict(playurl=dict(g_qn_desc=names, stream=[dict(protocol_name='http_stream', format=[dict(format_name='flv', codec=codecs)])])))
 
 
 import base64, hashlib, struct, zlib

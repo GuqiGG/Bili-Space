@@ -5,6 +5,8 @@ $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not $vs) { throw '没有找到 Visual Studio 编译工具' }
 # 把 vcvars 设好的环境搬进来
 cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] } }
+# 中文版的编译器按控制台的编码说话，ninja 只认 UTF-8；对不上的话改了头文件不会重编
+try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch {}
 $cmake = "$vs\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
 $ninja = "$vs\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
 $out = if ($Asan) { 'build-asan' } elseif ($Fast) { 'build-fast' } else { 'build' }

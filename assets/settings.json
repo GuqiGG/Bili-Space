@@ -1127,6 +1127,12 @@
        ]
       },
       {
+       "label": "开机自动启动",
+       "hint": "登录 Windows 后自动打开，先待在托盘里，不弹出窗口",
+       "key": "autoStart",
+       "type": "toggle"
+      },
+      {
        "label": "老板键",
        "hint": "按 Alt+Q 隐藏或恢复窗口",
        "key": "bossHotkey",
@@ -1711,6 +1717,7 @@
   "srMode": "off",
   "srScale": 2,
   "srFps": 60,
+  "autoStart": false,
   "closeAction": "tray",
   "bossHotkey": false,
   "clipboardAutoOpen": true,

@@ -4,7 +4,9 @@
 #include "app.h"
 #include "prefs.h"
 
+#include <QCoreApplication>
 #include <QCursor>
+#include <QDir>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -118,6 +120,7 @@ Shell::Shell(App *app, Prefs *prefs, bool testing, QObject *parent) : QObject(pa
     connect(prefs, &QQmlPropertyMap::valueChanged, this, [this](const QString &key) {
         if (key == "zoom" || key == "autoZoom" || key == "autoZoomTarget") { m_manual = 1; m_later.start(); }
         if (key == "bossHotkey") QTimer::singleShot(0, this, &Shell::arm);
+        if (key == "autoStart") QTimer::singleShot(0, this, &Shell::boot);
     });
 }
 Shell::~Shell() = default;
@@ -135,12 +138,40 @@ void Shell::start(QQuickWindow *window) {
     // 测试时不往用户的托盘里放东西，也不占全局按键
     if (m_testing) { m_native->ready = true; return; }
     m_native->install();
+    // 软件换了地方，启动项里的地址也跟着换
+    if (m_prefs->value("autoStart").toBool()) boot();
+    // 刚开机时任务栏可能还没好，图标放不上去，隔一秒再试。一直放不上去就别藏着了，不然找不到窗口
+    if (m_tucked && !m_native->ready) {
+        auto *again = new QTimer(this);
+        connect(again, &QTimer::timeout, this, [this, again, left = 30]() mutable {
+            if (m_tucked && !m_native->ready) m_native->install();
+            if (m_tucked && !m_native->ready && --left > 0) return;
+            again->deleteLater();
+            if (m_tucked && !m_native->ready) bring();
+        });
+        again->start(1000);
+    }
     if (m_native->wake = CreateEventW(nullptr, FALSE, FALSE, wakeName); m_native->wake) connect(new QWinEventNotifier(m_native->wake, this), &QWinEventNotifier::activated, this, &Shell::bring);
     // 单文件版要换新版本时，外壳用这个请我们退出
     if (const auto quit = CreateEventW(nullptr, FALSE, FALSE, (L"BiliSpaceNative.Quit." + std::to_wstring(GetCurrentProcessId())).c_str()))
         connect(new QWinEventNotifier(quit, this), &QWinEventNotifier::activated, qApp, [] { QCoreApplication::quit(); });
 #endif
     arm();
+}
+
+void Shell::boot() {
+#ifdef Q_OS_WIN
+    // 测试时写在自己的地方，不碰用户真的启动项
+    const wchar_t *const place = m_testing ? L"Software\\Bili-Space Test\\Run" : L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", *const name = L"Bili-Space";
+    if (!m_prefs->value("autoStart").toBool()) {
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, place, name);
+        return;
+    }
+    const auto line = ('"' + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --tray").toStdWString();
+    if (RegSetKeyValueW(HKEY_CURRENT_USER, place, name, REG_SZ, line.c_str(), DWORD((line.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS) return;
+    m_prefs->set("autoStart", false);
+    emit say(QStringLiteral("系统不让写启动项，开机自动启动没打开"));
+#endif
 }
 
 void Shell::arm() {
@@ -198,7 +229,8 @@ void Shell::bring() {
     const bool was = m_tucked;
     m_tucked = false;
     // 用 setVisible，最大化和全屏会照原样回来
-    if (auto *frame = qobject_cast<FrameWindow *>(m_window); frame && !frame->isVisible()) frame->rise(); else m_window->setVisible(true);
+    if (auto *frame = qobject_cast<FrameWindow *>(m_window); frame && m_fresh) frame->appear(); else if (frame && !frame->isVisible()) frame->rise(); else m_window->setVisible(true);
+    m_fresh = false;
     if (m_window->windowStates() & Qt::WindowMinimized) m_window->setWindowStates(m_window->windowStates() & ~Qt::WindowMinimized);
     if (!m_testing) { m_window->raise(); m_window->requestActivate(); }
     if (was) emit tuckedChanged();

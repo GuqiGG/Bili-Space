@@ -64,6 +64,7 @@ Item {
     // 评论现在显示在哪几处，测试用
     function places() { return [talkMain.visible ? "main" : "", talkSide.visible ? "side" : ""].filter(p => p) }
     // 滚到评论区往下 by 的地方，测试用
+    readonly property real offset: flick.contentY
     function scroll(by) { flick.goal = flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, main.y + below.y + talkMain.y + by)) }
     // ---- 评论区要用的：表情框、菜单、大图
     function place(box, from) {
@@ -475,6 +476,34 @@ Item {
     }
     signal sent(bool good)
 
+    // ---- 稍后再看：点一下加进去，再点一下拿出来
+    property var laters: ({})
+    readonly property bool queued: laters[aid] === true
+    function keep() {
+        if (!Account.signedIn) return login()
+        if (!aid) return
+        const id = aid, on = !queued
+        Account.post(on ? "/x/v2/history/toview/add" : "/x/v2/history/toview/del", { aid: id }, (data, error, code) => {
+            if (error) return say(code === 90001 ? "稍后再看满了，先清理一些" : error)
+            laters = Object.assign({}, laters, { [id]: on })
+            say(on ? "已添加至稍后再看" : "已从稍后再看列表中移除")
+        })
+    }
+
+    // ---- 按 C：平时滚到评论，再按一次滚回来；网页全屏和全屏时从右边推出来，画面让开
+    property bool beside: false
+    readonly property real drawerW: Math.max(320, Math.min(460, overlay.width * .32))
+    property real room: beside ? drawerW : 0
+    Behavior on room { enabled: !Theme.still; NumberAnimation { duration: 420; easing: Curves.ease } }
+    function chatter() {
+        if (talk.shut && !talk.all.length) return stage.hint("评论功能已关闭")
+        if (mode === "web" || mode === "full") { beside = !beside; return }
+        if (mini || away) { flick.glide(0); return }
+        if (Prefs.videoCommentsTabs) { tab = tab === 1 ? 0 : 1; if (narrow) flick.glide(tab ? side.y : 0); return }
+        flick.glide(main.y + below.y + talkMain.y - 16)
+    }
+    onModeChanged: if (mode !== "web" && mode !== "full") beside = false
+
     function amount(n) { return n >= 1e8 ? (Math.floor(n / 1e7) / 10) + "亿" : n >= 1e4 ? (Math.floor(n / 1e3) / 10) + "万" : String(n ?? 0) }
     function stamp(s) { return s ? new Date(s * 1000).toLocaleString(Qt.locale("zh_CN"), "yyyy-MM-dd HH:mm:ss") : "" }
 
@@ -680,6 +709,7 @@ Item {
                             Tap { onTapped: aside.clicked() }
                         }
                         Aside { id: saver2; visible: page.cinema && Prefs.downloader; icon: "download"; text: "下载"; objectName: "showSave"; onClicked: page.fetchFilm(saver2) }
+                        Aside { visible: !page.cinema; icon: page.queued ? "check" : "clock"; text: page.queued ? "已加稍后再看" : "稍后再看"; objectName: "videoLater"; onClicked: page.keep() }
                         Aside { visible: !page.cinema; icon: "warn"; text: "稿件举报"; onClicked: App.openUrl("https://www.bilibili.com/appeal/?avid=" + page.aid + "&bvid=" + page.bvid) }
                         Aside { visible: !page.cinema; icon: "note"; text: "记笔记"; objectName: "videoNote"; onClicked: page.notes.toggle(page.aid) }
                     }
@@ -804,10 +834,13 @@ Item {
         readonly property point spot: covering ? Qt.point(0, 0) : tiny ? Qt.point(corner.width - corner.gapX - width, corner.height - corner.gapY - height) : Qt.point(frame.x, frame.y)
         x: spot.x
         y: spot.y
-        width: covering ? parent.width : tiny ? corner.wide : frame.width
+        width: covering ? parent.width - page.room : tiny ? corner.wide : frame.width
         height: covering ? parent.height : tiny ? Math.round(corner.wide * 9 / 16) : frame.height
         mode: page.mode
         title: page.heading
+        online: page.online
+        chatting: page.beside
+        onChat: page.chatter()
         // 番剧、国创，或者动画区、标签里写着动画的，超分用动画模型
         anime: page.cinema ? [1, 4].includes(page.show?.type) : [1, 24, 25, 27, 47, 253, 13, 33, 32, 51, 152, 167, 153, 168, 169, 195, 170].some(z => z === page.info?.tid || z === page.info?.tid_v2) || /动画|番剧|国创|动漫|MAD|AMV|MMD|手书|虚拟UP|VUP|二次元/i.test((page.info?.tname ?? "") + " " + (page.info?.tname_v2 ?? "") + " " + page.tags.join(" "))
         // 只有分 P 和合集才有「下一个」按钮，和旧版一样
@@ -905,6 +938,18 @@ Item {
             onBack: { flick.glide(0); stage.forceActiveFocus() }
             onShut: { page.shooed = true; view.paused = true }
         }
+    }
+    Loader {
+        id: drawer_
+        // 第一次打开才建，之后留着
+        property bool wanted: false
+        active: wanted
+        parent: page.overlay
+        anchors.fill: parent
+        z: 1
+        visible: page.room > 1
+        Connections { target: page; function onBesideChanged() { if (page.beside) drawer_.wanted = true; else stage.rest() } }
+        sourceComponent: TalkDrawer { host: page; room: page.room; wide: page.drawerW }
     }
     ParallelAnimation {
         id: arrive

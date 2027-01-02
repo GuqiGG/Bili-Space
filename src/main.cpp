@@ -208,7 +208,11 @@ int main(int argc, char *argv[]) {
     if (engine.rootObjects().isEmpty()) return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     if (window) hdr.attend(window);
-    if (auto *frame = qobject_cast<FrameWindow *>(window)) frame->appear(); else if (window) window->show();
+    // 开机自动打开的先待在托盘里
+    const bool quietly = args.contains(QStringLiteral("--tray")) && window;
+    if (quietly) shell.begin();
+    else if (auto *frame = qobject_cast<FrameWindow *>(window)) frame->appear();
+    else if (window) window->show();
     // 主窗口关了就整个退出，不留下画中画的小窗。缩进托盘的不算
     if (window) QObject::connect(window, &QWindow::visibleChanged, &app, [&shell](bool shown) { if (!shown && !shell.tucked()) QCoreApplication::quit(); });
     if (window) shell.start(window);

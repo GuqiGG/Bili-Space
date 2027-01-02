@@ -128,6 +128,17 @@ Item {
                         Tap { onTapped: if (!tab.on) page.go(tab.modelData[1] === "all" ? {} : { kind: tab.modelData[1] }); else page.reload() }
                     }
                 }
+                // 卡片和网页原来的单列，在这儿直接换，不用去设置里找
+                Item {
+                    objectName: "momentShape"
+                    anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    width: shape_.implicitWidth + 44; height: 32
+                    Plate { anchors.fill: parent; radius: 10; plain: true; color: swap_.hovered ? Theme.bone : "transparent" }
+                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 18; name: page.cards ? "rows" : "tiles"; color: swap_.hovered ? "#00aeec" : Theme.text2 }
+                    Label { id: shape_; x: 34; height: 32; text: page.cards ? "换成网页版样式" : "换成卡片样式"; px: 13; color: swap_.hovered ? "#00aeec" : Theme.text2 }
+                    HoverHandler { id: swap_; cursorShape: Qt.PointingHandCursor }
+                    Tap { onTapped: Prefs.dynamicCards = !page.cards }
+                }
                 Rectangle { x: tabs.mark; y: 38; width: 14; height: 2; radius: 1; color: "#00aeec"; Behavior on x { enabled: !Theme.still; NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } } }
             }
             // 有新的

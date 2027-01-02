@@ -82,9 +82,11 @@ void FrameWindow::applyFrame() {
     // 伸上边：系统在最上面一行像素画着标题栏的边，伸进来 1 像素那一行才透明，不然圆角旁边会露出一截白线
     const MARGINS shadow{0, 0, 1, 0};
     DwmExtendFrameIntoClientArea(hwnd, &shadow);
-    const DWORD round = 2; // DWMWCP_ROUND
-    DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &round, sizeof round);
-    // 系统沿着自己那个小圆角描一圈细线，我们的圆角更大，线会露在外面，去掉
+    // 圆角是我们自己擦出来的，叫系统别切。系统的圆角各个版本大小不一样，阴影也跟着它走，和我们的对不上，浅色背景上会露出一圈边；
+    // 按直角画的阴影处处一样，四个角缺的那一点由 CornerCut 补上
+    const DWORD square = 1; // DWMWCP_DONOTROUND
+    DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &square, sizeof square);
+    // 系统沿着窗口描一圈细线，我们的圆角里会露出来，去掉
     if (clear()) {
         const DWORD none = 0xFFFFFFFE; // DWMWA_COLOR_NONE
         DwmSetWindowAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, &none, sizeof none);
@@ -245,19 +247,15 @@ void FrameWindow::uncover() {
 void FrameWindow::swap(bool on) {
     const auto hwnd = reinterpret_cast<HWND>(winId());
     const auto stay = UINT(SWP_FRAMECHANGED | SWP_NOOWNERZORDER | SWP_NOACTIVATE | (quiet ? SWP_NOZORDER : 0));
-    // 全屏时系统不要切圆角
-    const auto corner = [&](DWORD kind) { DwmSetWindowAttribute(hwnd, 33, &kind, sizeof kind); };
     if (on) {
         MONITORINFO about{sizeof about};
         if (!GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &about)) return;
         m_full = true;
-        corner(1);
         SetWindowLongPtrW(hwnd, GWL_STYLE, m_style & ~qintptr(WS_MAXIMIZE | WS_CAPTION | WS_THICKFRAME));
         const auto &all = about.rcMonitor;
         SetWindowPos(hwnd, HWND_TOP, all.left, all.top, all.right - all.left, all.bottom - all.top, stay);
     } else {
         m_full = false;
-        corner(2);
         SetWindowLongPtrW(hwnd, GWL_STYLE, (GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_VISIBLE) | (m_style & ~qintptr(WS_VISIBLE)));
         SetWindowPos(hwnd, nullptr, m_back.left(), m_back.top(), m_back.right() - m_back.left(), m_back.bottom() - m_back.top(), stay | SWP_NOZORDER);
     }

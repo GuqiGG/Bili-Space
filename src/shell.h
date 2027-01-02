@@ -33,6 +33,8 @@ public:
     // 已经开着一个了，就让它出来，返回 true
     static bool wakeOther();
     void start(QQuickWindow *window);
+    // 开机自动打开的：窗口先不露面，待在托盘里
+    void begin() { m_tucked = m_fresh = true; }
     double zoom() const { return m_zoom; }
     bool tucked() const { return m_tucked; }
     // 关窗口时该不该缩进托盘
@@ -70,6 +72,8 @@ private:
     // 不算滚轮调的，这时候该多大。big：最大化时自动放大在管
     double base(bool *big = nullptr) const;
     void arm();
+    // 开机自动启动：照设置写进或者拿出系统的启动项
+    void boot();
 
     App *m_app;
     Prefs *m_prefs;
@@ -77,6 +81,8 @@ private:
     std::unique_ptr<Native> m_native;
     QVariantAnimation m_glide;
     bool m_skim = false;
+    // 还一次都没露过面
+    bool m_fresh = false;
     QTimer m_later;
     QElapsedTimer m_notch;
     // manual：自动放大管着的时候，滚轮在它上面再调多少

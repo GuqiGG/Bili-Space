@@ -134,6 +134,21 @@ Column {
         }
         HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
         Tap { onTapped: body.open(body.card) }
+        // 稍后再看：和首页一样，鼠标放上去才出来
+        Loader {
+            x: film.coverW - (item?.width ?? 0) - 8; y: body.card?.badge ? 32 : 8
+            active: over.hovered && !!body.card?.aid && !film.small
+            sourceComponent: Item {
+                objectName: "momentLater"
+                readonly property bool on: body.desk.laters?.[String(body.card?.aid)] === true
+                width: warm.hovered && film.coverW >= 180 ? words_.implicitWidth + 32 : 28; height: 28
+                Plate { anchors.fill: parent; radius: 6; plain: true; color: "#cc212121" }
+                Glyph { x: 3; y: 3; name: parent.on ? "check" : "watchNext"; size: 22 }
+                Label { id: words_; visible: parent.width > 28; x: 29; anchors.verticalCenter: parent.verticalCenter; text: parent.on ? "已添加稍后再看" : "添加至稍后再看"; color: "white"; px: 14 }
+                HoverHandler { id: warm; cursorShape: Qt.PointingHandCursor }
+                Tap { gesturePolicy: Tap.ReleaseWithinBounds; onTapped: body.desk.keep(body.card.aid) }
+            }
+        }
     }
     // ---- 源动态没了，或者要充电才能看
     Item {

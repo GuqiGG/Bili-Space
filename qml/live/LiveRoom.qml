@@ -93,8 +93,12 @@ Item {
             for (const q of Array.from(url?.g_qn_desc ?? [])) names[q.qn] = q.desc
             for (const s of Array.from(url?.stream ?? [])) for (const f of Array.from(s.format ?? [])) for (const c of Array.from(f.codec ?? [])) all.push({ flv: f.format_name === "flv", kind: c.codec_name, codec: c })
             if (!living || !all.length) { if (living) wrong = "这个直播间暂时放不出来"; return }
-            const can = view.codecs(), best = all.filter(a => a.kind === "avc" || can.includes(a.kind)).sort((a, b) => (b.flv - a.flv) || ((b.kind === "hevc") - (a.kind === "hevc")))[0] ?? all[0]
-            qualities = Array.from(best.codec.accept_qn ?? []).map(q => ({ id: q, name: names[q] ?? String(q) }))
+            const can = view.codecs(), able = all.filter(a => a.kind === "avc" || can.includes(a.kind)), pool = able.length ? able : all
+            // 同一个直播间，两种编码能选的清晰度常常不一样（原画多半只有 AVC 有）：合在一起列，再挑真给了想要那一档的
+            const fits = a => a.codec.current_qn === (want || 10000), best = pool.sort((a, b) => (fits(b) - fits(a)) || (b.codec.current_qn - a.codec.current_qn) || (b.flv - a.flv) || ((b.kind === "hevc") - (a.kind === "hevc")))[0]
+            const grades = new Set()
+            for (const a of pool) for (const q of Array.from(a.codec.accept_qn ?? [])) grades.add(q)
+            qualities = [...grades].sort((a, b) => b - a).map(q => ({ id: q, name: names[q] ?? String(q) }))
             quality = best.codec.current_qn
             lines = Array.from(best.codec.url_info ?? []).map(u => u.host + best.codec.base_url + u.extra)
             line = Math.min(line, Math.max(0, lines.length - 1))
@@ -244,7 +248,7 @@ Item {
             Row {
                 anchors { right: parent.right; rightMargin: 12 } y: 42; spacing: 4
                 StageButton { id: route_; objectName: "liveLine"; visible: room.lines.length > 1; text: "线路" + (room.line + 1); menu: StageMenu { button: route_; width: 110; height: lineList.implicitHeight; MenuList { id: lineList; tag: "line"; items: room.lines.map((l, i) => ({ name: String(i), text: "线路 " + (i + 1), on: room.line === i, act: () => room.shift(i) })) } } }
-                StageButton { id: sharp; objectName: "liveQuality"; visible: room.qualities.length > 0; text: room.qualities.find(q => q.id === room.quality)?.name ?? "清晰度"; menu: StageMenu { button: sharp; width: 110; height: sharpList.implicitHeight; MenuList { id: sharpList; tag: "qn"; items: room.qualities.map(q => ({ name: String(q.id), text: q.name, on: room.quality === q.id, act: () => room.pick(q.id) })) } } }
+                StageButton { id: sharp; objectName: "liveQuality"; visible: room.qualities.length > 0; text: room.qualities.find(q => q.id === room.quality)?.name ?? "清晰度"; menu: StageMenu { button: sharp; width: Math.max(110, 40 + 13 * Math.max(0, ...room.qualities.map(q => q.name.length))); height: sharpList.implicitHeight; MenuList { id: sharpList; tag: "qn"; items: room.qualities.map(q => ({ name: String(q.id), text: q.name, on: room.quality === q.id, act: () => room.pick(q.id) })) } } }
                 StageButton { objectName: "livePip"; icon: "pip"; tip: room.floating ? "退出画中画" : "开启画中画"; onClicked: room.floating = !room.floating }
                 StageButton { objectName: "liveWeb"; icon: room.mode === "web" ? "webOut" : "webIn"; tip: room.mode === "web" ? "退出网页全屏" : "网页全屏"; onClicked: room.ask(room.mode === "web" ? "normal" : "web") }
                 StageButton { objectName: "liveFull"; icon: room.mode === "full" ? "fullOut" : "fullIn"; tip: room.mode === "full" ? "退出全屏 (f)" : "进入全屏 (f)"; onClicked: room.ask(room.mode === "full" ? "normal" : "full") }

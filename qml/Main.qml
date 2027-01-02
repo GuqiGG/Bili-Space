@@ -277,7 +277,7 @@ FrameWindow {
     function extraState() {
         const s = video.stage, c = s.captions, t = s.thrill
         return { extra: true, mini: video.miniBox, paused: video.view.paused, typing: !video.stage.activeFocus, tracks: c.tracks.map(t => t.name), lan: c.lan, line: c.at >= 0 ? c.lines[c.at].text : "", points: t.points, warning: t.next, barUp: s.barUp, shown: s.shown, hint: s.said, balance: s.view.facts.balance ?? 0, position: s.view.position,
-            style: [Prefs.dmSendSize, Prefs.dmSendMode, Prefs.dmSendColor] }
+            style: [Prefs.dmSendSize, Prefs.dmSendMode, Prefs.dmSendColor], beside: video.beside, room: video.room, wide: s.width, queued: video.queued, online: s.online, scroll: video.offset, remarks: video.talk.rows.count }
     }
     function stillNow(n) { const r = video.stage.danmaku, was = r.showing(); for (let i = 0; i < n; i++) r.pop("固定弹幕 " + i, 5, 25, "white", ({})); return r.showing() - was }
     function sayTalk(text) { video.talk.send(text, null, null, null, () => {}); return true }

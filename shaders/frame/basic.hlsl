@@ -67,6 +67,20 @@ RWTexture2D<unorm float4> dst:register(u0);
 }
 #endif
 
+#ifdef STIR
+// 和上一张比，每一小块里有几个点明显变了。整张平均看不出鼠标、小字这种只占一点点的动静
+Texture2D<float4> now:register(t0);Texture2D<float4> old:register(t1);
+RWBuffer<float> dst:register(u0);
+[numthreads(8,8,1)] void main(uint3 g:SV_DispatchThreadID){
+    const uint2 grid=uint2(48,27);
+    if(any(g.xy>=grid))return;
+    const int2 a=int2(float2(g.xy)*from/grid),b=int2(float2(g.xy+1)*from/grid);const int gap=max(1,(b.y-a.y)/20);
+    uint n=0;
+    for(int y=a.y;y<b.y;y+=gap)for(int x=a.x;x<b.x;x+=gap)n+=abs(dot(now.Load(int3(x,y,0)).rgb-old.Load(int3(x,y,0)).rgb,K))>.08;
+    dst[g.y*grid.x+g.x]=n;
+}
+#endif
+
 #ifdef THUMB
 // 48×27 的亮度缩略图：判断重复帧、换镜头
 Texture2D<float4> src:register(t0);

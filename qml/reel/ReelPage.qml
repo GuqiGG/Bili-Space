@@ -222,6 +222,7 @@ FocusScope {
         case Qt.Key_F: if (!event.isAutoRepeat) page.full(); break
         case Qt.Key_Return: case Qt.Key_Enter: if (words.visible && box.visible) { page.wake(); words.forceActiveFocus() } break
         case Qt.Key_M: Prefs.playerMuted = !Prefs.playerMuted; page.hint(Prefs.playerMuted ? "已静音" : "已取消静音"); break
+        case Qt.Key_C: if (!event.isAutoRepeat) page.speak(); break
         case Qt.Key_D: Prefs.dmOn = !Prefs.dmOn; page.hint(Prefs.dmOn ? "弹幕已打开" : "弹幕已关闭"); break
         case Qt.Key_Escape: if (page.talking) page.talking = false; else if (page.clean) page.clean = false; else page.home(); break
         default: event.accepted = false

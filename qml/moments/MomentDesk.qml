@@ -25,6 +25,17 @@ Item {
     signal bond(string mid, bool on)
     function amount(n) { return Words.amount(n ?? 0) }
     function able() { if (Account.signedIn) return true; login(); return false }
+    // 点过稍后再看的
+    property var laters: ({})
+    function keep(aid) {
+        if (!able() || !aid) return
+        const id = String(aid), on = !laters[id]
+        Account.post(on ? "/x/v2/history/toview/add" : "/x/v2/history/toview/del", { aid: id }, (data, error, code) => {
+            if (error) return say(code === 90001 ? "稍后再看满了，先清理一些" : error)
+            laters = Object.assign({}, laters, { [id]: on })
+            say(on ? "已添加至稍后再看" : "已从稍后再看列表中移除")
+        })
+    }
 
     // ---- 浮层放在触发它的东西下面，下面放不下就放上面
     function place(box, from, dx) {

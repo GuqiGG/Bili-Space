@@ -85,7 +85,7 @@ if(WIN32)
     frame_shader(rife-advance rife ADVANCE)
     frame_shader(rife-reduce rife REDUCE)
     frame_shader(rife-merge rife MERGE)
-    foreach(step SCALE SPREAD THUMB POLISH COARSE FINE BLEND)
+    foreach(step SCALE SPREAD THUMB STIR POLISH COARSE FINE BLEND)
         string(TOLOWER ${step} low)
         frame_shader(basic-${low} basic ${step})
     endforeach()
@@ -139,7 +139,7 @@ qt_add_qml_module(Bili-Space ${FAST}
     DEPENDENCIES QtQuick
     QML_FILES ${QML_SOURCES}
     RESOURCES ${LANGUAGES} assets/settings.json assets/whats-new.json assets/open/api.js assets/search-quips.txt assets/fonts/DouyinSansBold.ttf assets/branding/bili-space-512.png)
-qt_add_shaders(Bili-Space "shaders" PREFIX "/qt/qml/BiliSpace" GLSL "300es,330" HLSL 50 BATCHABLE FILES shaders/squircle.frag shaders/paint.vert shaders/paint.frag shaders/photo.vert shaders/photo.frag shaders/picture.frag shaders/dmmask.frag shaders/frost.frag shaders/cornercut.vert shaders/cornercut.frag shaders/pq.vert shaders/pq.frag shaders/glow.frag shaders/fx.frag)
+qt_add_shaders(Bili-Space "shaders" PREFIX "/qt/qml/BiliSpace" GLSL "300es,330" HLSL 50 BATCHABLE FILES shaders/squircle.frag shaders/paint.vert shaders/paint.frag shaders/photo.vert shaders/photo.frag shaders/picture.frag shaders/dmmask.frag shaders/frost.frag shaders/cornercut.vert shaders/cornercut.frag shaders/cornershade.frag shaders/pq.vert shaders/pq.frag shaders/glow.frag shaders/fx.frag)
 # 快速版能接 qmlprofiler，量界面脚本用
 if(BILI_FAST_BUILD)
   target_compile_definitions(Bili-Space PRIVATE QT_QML_DEBUG)

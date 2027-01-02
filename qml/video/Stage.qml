@@ -110,6 +110,13 @@ FocusScope {
     signal holding(bool down)
     signal type
     signal copyAt
+    // 按 C：打开、收起评论。chatting 是评论正开在全屏旁边
+    signal chat
+    property bool chatting: false
+    // 多少人正在看
+    property string online
+    // 键盘还给播放器。输入框也在播放器这个焦点范围里，不先放掉它，键盘又会回到它那儿
+    function rest() { words.focus = false; forceActiveFocus() }
     function write() { if (stage.big && words.visible && words.parent.visible && Account.signedIn) words.forceActiveFocus(); else type() }
     Keys.onPressed: event => {
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
@@ -129,7 +136,8 @@ FocusScope {
         case Qt.Key_W: if (once) stage.deed("coin"); break
         case Qt.Key_E: if (once) stage.deed("favorite"); break
         case Qt.Key_Return: case Qt.Key_Enter: if (once) stage.write(); break
-        case Qt.Key_Escape: if (keys.open || stats.open || context.open) keys.open = stats.open = context.open = false; else if (stage.big) stage.ask("normal"); else event.accepted = false; break
+        case Qt.Key_C: if (once) stage.chat(); break
+        case Qt.Key_Escape: if (keys.open || stats.open || context.open) keys.open = stats.open = context.open = false; else if (stage.chatting) stage.chat(); else if (stage.big) stage.ask("normal"); else event.accepted = false; break
         case Qt.Key_M: if (once) { Prefs.playerMuted = !Prefs.playerMuted; stage.hint("音量 " + stage.loud + "%") } break
         case Qt.Key_D: if (once) { Prefs.dmOn = !Prefs.dmOn; stage.hint(Prefs.dmOn ? "弹幕已打开" : "弹幕已关闭") } break
         case Qt.Key_BracketLeft: case Qt.Key_MediaPrevious: if (stage.hasPrev) stage.prev(); break
@@ -219,7 +227,7 @@ FocusScope {
         cursorShape: stage.shown ? Qt.ArrowCursor : Qt.BlankCursor
         onPositionChanged: stage.wake()
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onPressed: stage.forceActiveFocus()
+        onPressed: stage.rest()
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) { context.x = Math.min(mouse.x, stage.width - context.width - 4); context.y = Math.min(mouse.y, stage.height - context.height - 4); context.open = true }
             else if (context.open) context.open = false
@@ -314,6 +322,7 @@ FocusScope {
         Behavior on opacity { NumberAnimation { duration: 200 } }
         Rectangle { anchors.fill: parent; rotation: 180; gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: "#99000000" } } }
         Label { x: 24; y: 18; width: parent.width - 48; raw: true; text: stage.title; color: "white"; px: 18; bold: true; elide: Text.ElideRight }
+        Label { objectName: "bigOnline"; visible: !!stage.online; x: 24; y: 46; height: 20; text: stage.online + "人正在看"; color: "#ccffffff"; px: 13 }
     }
 
     // ---- 控制栏
@@ -332,6 +341,7 @@ FocusScope {
         // 鼠标停在进度条上时控制栏不能收：收了鼠标就落回画面上，它又弹出来，来回闪
         SeekBar { id: bar; objectName: "seekBar"; onHoveredChanged: stage.wake(); view: view; shots: stage.shots; hot: thrill.on ? thrill.points : []; u: stage.u; x: 12 * stage.u; width: parent.width - 24 * stage.u; y: parent.height - 60 * stage.u }
         Row {
+            id: lead
             x: 12 * stage.u
             y: parent.height - 35 * stage.u
             StageButton { objectName: "prevPart"; visible: stage.hasPrev; u: stage.u; icon: "back1"; tip: "上一个 ([)"; onClicked: stage.prev() }
@@ -341,24 +351,30 @@ FocusScope {
         }
         // 网页全屏和全屏时，下面那条发弹幕的看不到了，搬一份进来
         Row {
-            visible: stage.big
-            x: 12 * stage.u + (36 + (stage.hasNext ? 36 : 0) + (stage.hasPrev ? 36 : 0)) * stage.u + 150
+            id: quill
+            // 让开左边的时间和右边那排按钮：超过一小时的视频时间更长，窗口窄时先缩短输入框，再不够就收起来
+            readonly property real start: Math.max(12 * stage.u + (36 + (stage.hasNext ? 36 : 0) + (stage.hasPrev ? 36 : 0)) * stage.u + 150, Math.ceil((lead.x + lead.width + 10) / 12) * 12)
+            readonly property real spare: tail_.x - 14 - start
+            readonly property real knobs: 4 * 36 * stage.u
+            visible: stage.big && spare > knobs
+            x: start
             y: parent.height - 35 * stage.u
             StageButton { u: stage.u; icon: Prefs.dmOn ? "dmOn" : "dmOff"; tip: Prefs.dmOn ? "关闭弹幕 (d)" : "开启弹幕 (d)"; onClicked: Prefs.dmOn = !Prefs.dmOn }
             StageButton { objectName: "bigThrill"; u: stage.u; icon: "bolt"; lit: thrill.on; tip: thrill.on ? "前方高能提醒：开" : "前方高能提醒：关"; onClicked: thrill.flip() }
             StageButton { id: pen; objectName: "bigDmPen"; u: stage.u; icon: "letter"; menu: DmStyle { button: pen } }
-            StageButton { id: style; objectName: "bigDmStyle"; u: stage.u; icon: "dmSet"; menu: DanmakuPanel { button: style; shadeable: !!stage.shadeAddress; onSay: text => stage.say(text); onCalm: stage.forceActiveFocus() } }
+            StageButton { id: style; objectName: "bigDmStyle"; u: stage.u; icon: "dmSet"; menu: DanmakuPanel { button: style; shadeable: !!stage.shadeAddress; onSay: text => stage.say(text); onCalm: stage.rest() } }
             Item {
-                width: Math.min(420, stage.width * .28); height: 32
-                visible: stage.width > 1100
+                objectName: "bigDmBox"
+                width: Math.min(420, stage.width * .28, quill.spare - quill.knobs); height: 32
+                visible: quill.spare - quill.knobs > 190
                 y: -5
                 Rectangle { anchors.fill: parent; radius: 8; color: "#33ffffff" }
-                TextLine { id: words; name: "bigDmInput"; x: 12; width: parent.width - 74; height: 28; anchors.verticalCenter: parent.verticalCenter; px: 13; maximumLength: 100; color: "white"; hintColor: "#b3ffffff"; hint: Account.signedIn ? "发个友善的弹幕见证当下" : "请先登录"; onAccepted: { shoot.fire(); stage.forceActiveFocus() } onEscaped: stage.forceActiveFocus() }
+                TextLine { id: words; name: "bigDmInput"; x: 12; width: parent.width - 74; height: 28; anchors.verticalCenter: parent.verticalCenter; px: 13; maximumLength: 100; color: "white"; hintColor: "#b3ffffff"; hint: Account.signedIn ? "发个友善的弹幕见证当下" : "请先登录"; onAccepted: { shoot.fire(); stage.rest() } onEscaped: stage.rest() }
                 Item {
                     id: shoot
                     anchors.right: parent.right
                     width: 58; height: 32
-                    function fire() { if (!words.text.trim()) return; stage.send(words.text.trim()); words.text = ""; stage.forceActiveFocus() }
+                    function fire() { if (!words.text.trim()) return; stage.send(words.text.trim()); words.text = ""; stage.rest() }
                     Plate { anchors.fill: parent; topLeft: 0; bottomLeft: 0; topRight: 8; bottomRight: 8; plain: true; color: "#00aeec" }
                     Label { anchors.centerIn: parent; text: "发送"; color: "white"; px: 13; bold: true }
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -367,6 +383,8 @@ FocusScope {
             }
         }
         Row {
+            id: tail_
+            objectName: "stageTail"
             anchors { right: parent.right; rightMargin: 12 * stage.u }
             y: parent.height - 35 * stage.u
             spacing: 0

@@ -39,6 +39,8 @@ struct Rife::Plan {
     std::vector<std::shared_ptr<Ready>> spare;
     std::unique_ptr<Stopwatch> watch;
     double cost = 0;
+    // 量过几次。头两次多半赶上驱动还在编，慢得离谱，不算数
+    int weighed = 0;
     int runs = 0;
 };
 
@@ -253,7 +255,7 @@ std::shared_ptr<Rife::Ready> Rife::prepare(const Picture &frame, QSize inner) {
 
 void Rife::between(const Ready &a, const Ready &b, double t, const Picture &frameA, const Picture &frameB, const Picture &out) {
     auto &p = *a.plan;
-    if (const auto ms = p.watch->take(); ms > 0 && ms < 1000) p.cost = p.cost > 0 ? p.cost * .8 + ms * .2 : ms;
+    if (const auto ms = p.watch->take(); ms > 0 && ms < 1000 && ++p.weighed > 2) p.cost = p.cost > 0 ? p.cost * .8 + ms * .2 : ms;
     const bool timed = !p.watch->busy() && p.runs++ % 8 == 0;
     if (timed) p.watch->start();
     const float now[4]{float(t)};

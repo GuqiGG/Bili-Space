@@ -129,10 +129,13 @@ private:
     std::deque<Frame> m_frames;
     double m_lastFill = 0, m_shift = 0, m_gap = 0, m_detail = 1, m_measured = 0;
     std::vector<float> m_thumb;
+    // 上一张不重复的画面
+    SheetPtr m_kept;
     std::vector<double> m_drops;
     int m_votes = 0, m_serial = 0;
     double m_vote = 1, m_slowSince = 0, m_lastRepeat = -9;
     bool m_flowOnly = false, m_needRing = false;
+    int m_retries = 0;
     std::deque<double> m_raw, m_gaps;
     QSize m_inner;
     double m_innerSince = 0;
