@@ -54,7 +54,9 @@ def film(name, curve, transfer, seconds=6, dolby=None):
         e = curve(rgb); y = e @ (.2627, .678, .0593); cb, cr = (e[..., 2] - y) / 1.8814, (e[..., 0] - y) / 1.4746
         planes = [np.round(64 + 876 * y), *(np.round(512 + 896 * c)[::2, ::2] for c in (cb, cr))]
         raw = b''.join(p.astype('<u2').tobytes() for p in planes)
-        done = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p10le', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-c:v', 'libx265', '-preset', 'ultrafast', '-crf', '8', '-pix_fmt', 'yuv420p10le', '-tag:v', 'hvc1',
+        done = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p10le', '-s', f'{W}x{H}', '-r', '30',
+            # 先说清楚送进去的是什么颜色，不然新的 ffmpeg 会当成 BT.601 自己转一遍
+            '-color_primaries', 'bt2020', '-color_trc', transfer, '-colorspace', 'bt2020nc', '-color_range', 'tv', '-i', '-', '-c:v', 'libx265', '-preset', 'ultrafast', '-crf', '8', '-pix_fmt', 'yuv420p10le', '-tag:v', 'hvc1',
             '-color_primaries', 'bt2020', '-color_trc', transfer, '-colorspace', 'bt2020nc', '-color_range', 'tv', '-x265-params', f'log-level=error:keyint=30:colorprim=bt2020:transfer={transfer}:colormatrix=bt2020nc:range=limited' + (':hdr10=1:max-cll=1000,400:master-display=G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,50)' if transfer == 'smpte2084' else ''),
             '-movflags', '+frag_keyframe+empty_moov+default_base_moof', str(path)], input=raw * (30 * seconds), capture_output=True); assert done.returncode == 0, done.stderr.decode('utf-8', 'replace')
         if dolby: lace(path, dolby)
@@ -116,7 +118,8 @@ def pq_():
     for want, have in zip(LEVELS, levels): assert abs(have - want) <= max(6, want * .04), ('亮度不对', LEVELS, levels)
     # 软件自己的白字还是普通白，不能跟着变亮
     top = np.asarray(picture.crop((0, 0, picture.width, int(50 * picture.width / 1440)))).max(); assert abs(top - 255 * WHITE / PEAK) <= 3, ('界面的白不对', top)
-    red, green, blue, white = (at((i + .5) / 4, .75) for i in range(4)); assert red[0] > 50 and red[1] < 4 and green[1] > 35 and blue[2] > 45 and abs(white - 51).max() < 3, (red, green, blue, white)
+    red, green, blue, white = (at((i + .5) / 4, .75) for i in range(4)); # 200 尼特的 BT.2020 纯色换到 BT.709：红 332、绿 227、蓝 224 尼特
+    assert abs(red[0] - 85) < 8 and red[1] < 4 and abs(green[1] - 58) < 7 and abs(blue[2] - 57) < 7 and abs(white - 51).max() < 3, (red, green, blue, white)
     print('HDR10 通过')
 
 
